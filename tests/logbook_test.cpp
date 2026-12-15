@@ -58,6 +58,11 @@ int main() {
   require(book.record(R"({"kind":"atc","text":"ACA4096, colación correcta.","english":"ACA4096, readback correct.","language":"es","station":"Toronto Clearance","at":"2026-11-22T22:51:05.123Z"})"),
           "a redelivery is accepted");
   require(!book.record(R"({"kind":"atc","at":"2026-11-22T22:52:00Z"})"), "a payload with no words is no line");
+  // Another aircraft's exchange on the frequency, either side of it: not kept.
+  require(!book.record(R"({"kind":"atc","text":"JZA450, taxi via Alpha.","overheard":true,"addressedTo":"JZA450","station":"Toronto Ground","at":"2026-11-22T22:52:10Z"})"),
+          "an overheard controller is not recorded");
+  require(!book.record(R"({"kind":"pilot","text":"Taxi via Alpha, JZA450","overheard":true,"spokenBy":"JZA450","at":"2026-11-22T22:52:15Z"})"),
+          "an overheard pilot is not recorded");
 
   const std::string english = slurp(root / "ACA4096-2026-11-22.log");
   const std::string spanish = slurp(root / "es" / "ACA4096-2026-11-22.log");

@@ -290,16 +290,16 @@ const Row kRows[] = {
     {"Logbook", "Registro de vuelo", "Carnet de vol", "Registro di volo"},
     {"Logs kept", "Registros guardados", "Journaux conservés", "Registri conservati"},
     {"All", "Todos", "Tous", "Tutti"},
-    {"Every transmission of a flight is written to the logbook folder inside the zoal-atc plugin "
+    {"Your conversation with ATC is written to the logbook folder inside the zoal-atc plugin "
      "folder, one file per callsign and day, in English and in the reply language. Only the newest "
      "files are kept; past 100 keeps them all.",
-     "Cada transmisión de un vuelo se escribe en la carpeta logbook dentro de la carpeta del plugin "
+     "Su conversación con el ATC se escribe en la carpeta logbook dentro de la carpeta del plugin "
      "zoal-atc, un archivo por indicativo y día, en inglés y en el idioma de las respuestas. Solo se "
      "guardan los archivos más recientes; por encima de 100 se guardan todos.",
-     "Chaque transmission d'un vol est écrite dans le dossier logbook du dossier du plugin zoal-atc, "
+     "Votre conversation avec l'ATC est écrite dans le dossier logbook du dossier du plugin zoal-atc, "
      "un fichier par indicatif et par jour, en anglais et dans la langue des réponses. Seuls les "
      "fichiers les plus récents sont conservés ; au-delà de 100, tous le sont.",
-     "Ogni trasmissione di un volo viene scritta nella cartella logbook dentro la cartella "
+     "La conversazione con l'ATC viene scritta nella cartella logbook dentro la cartella "
      "del plugin zoal-atc, un file per nominativo e giorno, in inglese e nella lingua delle "
      "risposte. Si conservano solo i file più recenti; oltre 100 si conservano tutti."},
     // The HUD.

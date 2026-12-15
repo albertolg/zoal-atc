@@ -95,14 +95,15 @@ bool Logbook::record(const std::string &payload_json) {
   if (text.empty()) {
     return false;
   }
+  // Another aircraft's exchange on the frequency is no part of this flight's log.
+  if (transport::json_bool_field(payload_json, "overheard").value_or(false)) {
+    return false;
+  }
   const std::string kind = field(payload_json, "kind");
   const std::string at = field(payload_json, "at");
   const std::string english = field(payload_json, "english");
   const std::string spoken_by = field(payload_json, "spokenBy");
   const std::string station = field(payload_json, "station");
-  const std::string addressed_to = field(payload_json, "addressedTo");
-  const bool overheard =
-      transport::json_bool_field(payload_json, "overheard").value_or(false);
 
   std::lock_guard<std::mutex> lock(mutex_);
   const std::string key = at + "|" + kind + "|" + spoken_by + "|" + text;
@@ -122,12 +123,8 @@ bool Logbook::record(const std::string &payload_json) {
     speaker = !spoken_by.empty() ? spoken_by : (!callsign_.empty() ? callsign_ : "PILOT");
   } else {
     speaker = !station.empty() ? station : (!spoken_by.empty() ? spoken_by : "ATC");
-    if (overheard && !addressed_to.empty()) {
-      speaker += " \xE2\x86\x92 " + addressed_to;  // an arrow: who it was for
-    }
   }
-  const std::string prefix =
-      "[" + clock_of(at) + "] " + (overheard ? "(overheard) " : "") + speaker + ": ";
+  const std::string prefix = "[" + clock_of(at) + "] " + speaker + ": ";
   const std::string file = logbook_file_name(callsign_, date_of(at));
 
   bool ok = append(root_, file, prefix + (english.empty() ? text : english));

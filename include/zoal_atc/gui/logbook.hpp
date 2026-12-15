@@ -9,7 +9,7 @@
 
 namespace zoal_atc::gui {
 
-// Logbook keeps every line of a flight's radio log on the pilot's own disk,
+// Logbook keeps a flight's own conversation with ATC on the pilot's own disk,
 // under the plugin folder:
 //
 //   logbook/<callsign>-<date>.log         in English, always
@@ -18,7 +18,8 @@ namespace zoal_atc::gui {
 //                                          chose a language other than English
 //
 // A line is what the console pushes as comm_log: the pilot's own calls and
-// every controller transmission on their frequency, the overheard ones marked.
+// what controllers say to them. Overheard lines, other aircraft's exchanges on
+// the frequency, are not kept; only the panel and the HUD show those.
 // Its English is the line's "english" where the pilot heard another language,
 // and its text where they did not; a line with no English beside it — the
 // open lookup tier, a typed call — is written in the English file as said.
@@ -46,7 +47,7 @@ public:
 
   // record writes one comm_log payload. A line already written — the console
   // delivers at least once — is not written twice. Returns false when the
-  // payload is not a line or could not be written.
+  // payload is not a line, was overheard, or could not be written.
   bool record(const std::string &payload_json);
 
   const std::string &root() const { return root_; }
