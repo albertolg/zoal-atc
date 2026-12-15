@@ -28,7 +28,7 @@ source is Markdown in [`guide/`](guide/); see [Writing the guide](#writing-the-g
   </tr>
   <tr>
     <td><b>The HUD.</b> The pilot's request and the controller's IFR clearance.</td>
-    <td><b>The radio panel.</b> Own-ship readouts, the radio log, and a composer for typing a transmission or tuning COM1.</td>
+    <td><b>The radio panel.</b> Your flight and its plan, your hours, the radio log, and a composer for typing a transmission or tuning COM1.</td>
   </tr>
 </table>
 
@@ -82,7 +82,7 @@ SimBrief, authentication and troubleshooting.
 | **Telemetry** | Samples own-ship state and aircraft identity at a rate the console commands, with a local fallback. It reports only this aircraft, never the TCAS traffic around it. |
 | **Traffic** | Draws other pilots and the console's AI flights with CSL models through XPMP2, and puts them on TCAS. It replaces X-Plane's AI and does not mix with other traffic plugins; see [INSTALL.md](INSTALL.md#other-traffic-plugins). |
 | **Weather** | Sends the newest METAR from X-Plane's real-weather download on airport change, on reconnect and every ten minutes. |
-| **Panel** | A resizable Dear ImGui window: own-ship readouts, the radio log, a composer to type a transmission or tune COM1, and Settings (theme, console token, SimBrief pilot ID, flight-plan import). |
+| **Panel** | A resizable Dear ImGui window: your flight and filed plan, the radio log, a composer to type a transmission or tune COM1, a Logbook of your flights and hours, and Settings (theme, console token, SimBrief pilot ID, flight-plan import). |
 | **HUD** | A compact bar at the top right — callsign, console status, a menu to reload the plan, start a new flight or open the panel — and the last three transmissions. |
 | **Themes** | Graphite, Daylight and Night, shared by panel and HUD. |
 

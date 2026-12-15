@@ -2,6 +2,8 @@
 
 #include "hud_window.hpp"
 #include "imgui_window.hpp"
+#include "plugin_flight_log.hpp"
+#include "plugin_runtime.hpp"
 #include "traffic_layer.hpp"
 #include "zoal_atc/gui/panel_paths.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
@@ -28,10 +30,10 @@ namespace zoal_atc::xplane {
 
 namespace {
 
-// The size it opens at: six readouts across and room for a conversation.
+// The size it opens at: the flight and its figures across and room for a conversation.
 constexpr int kOpenWidth = 1120;
 constexpr int kOpenHeight = 740;
-// Below this the composer and the readouts stop fitting.
+// Below this the composer and the cards stop fitting.
 constexpr int kMinWidth = 760;
 constexpr int kMinHeight = 480;
 
@@ -94,6 +96,10 @@ void build() {
     traffic = traffic_layer::panel(g_panel->state.traffic_filter);
   }
   frame.traffic = &traffic;
+  frame.logbook = plugin::logbook_figures(g_panel->state.logbook_range);
+  frame.read_log = [](const gui::LoggedFlight &flight) {
+    return plugin::g_logbook ? plugin::g_logbook->read_log(flight) : std::nullopt;
+  };
   frame.traffic_actions = &kTrafficActions;
   g_panel->last = ui::draw_panel(*g_panel->session, g_panel->state,
                                  g_panel->face, frame);

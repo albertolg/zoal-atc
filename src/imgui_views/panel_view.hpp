@@ -2,11 +2,14 @@
 #define ZOAL_ATC_UI_PANEL_VIEW_HPP
 
 #include "kit.hpp"
+#include "zoal_atc/gui/flight_stats.hpp"
+#include "zoal_atc/gui/logbook.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
 #include "zoal_atc/gui/traffic_panel.hpp"
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,13 +23,22 @@ namespace zoal_atc::ui {
 
 inline constexpr int kHomeTab = 0;
 inline constexpr int kTrafficTab = 1;
-inline constexpr int kSettingsTab = 2;
+inline constexpr int kLogbookTab = 2;
+inline constexpr int kSettingsTab = 3;
+
+// The flight whose radio log is open on the Logbook tab.
+struct OpenFlight {
+  gui::LoggedFlight flight;
+  std::optional<gui::FlightLog> log;  // nullopt when it is no longer kept
+};
 
 // What the view keeps between frames that the session has no business
 // holding: which tab is up, what is half-typed, where the log is scrolled.
 struct PanelViewState {
-  int tab = 0; // kHomeTab, kTrafficTab, kSettingsTab
+  int tab = 0; // kHomeTab, kTrafficTab, kLogbookTab, kSettingsTab
   gui::TrafficFilter traffic_filter = gui::TrafficFilter::all;
+  gui::LogbookRange logbook_range = gui::LogbookRange::months_12;
+  std::optional<OpenFlight> open_flight;
   // The CSL folder being typed, and whether the picker is open over a
   // running list (it is always shown when there are no models).
   char csl_path[1024] = {};
@@ -78,6 +90,11 @@ struct PanelFrame {
   // one): the tab says so.
   const gui::TrafficPanel *traffic = nullptr;
   const TrafficActions *traffic_actions = nullptr;
+  // What the logbook adds up to over state.logbook_range. Null without one: the
+  // figures read as no flights yet.
+  const gui::LogbookStats *logbook = nullptr;
+  // Reads a flight's radio log from disk, after the frame. A null one opens none.
+  std::optional<gui::FlightLog> (*read_log)(const gui::LoggedFlight &) = nullptr;
 };
 
 

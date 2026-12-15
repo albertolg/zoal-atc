@@ -30,7 +30,7 @@ make install-plugin  # build and install into ~/X-Plane 12/Resources/plugins/zoa
 | --- | --- |
 | `make test` | Builds and runs the SDK-free C++ core tests in `build/` (no X-Plane SDK, no ImGui). |
 | `make gate` | `make test`; the check to pass before calling work done. |
-| `make preview` | Builds `tools/panel_preview` and renders Home and Settings in Graphite, Daylight and Night to `build-preview/` — the same `PanelSession` and drawing code the plugin runs, fed a scripted console. |
+| `make preview` | Builds `tools/panel_preview` and renders every tab in Graphite, Daylight and Night to `build-preview/` — the same `PanelSession` and drawing code the plugin runs, fed a scripted console. |
 | `make plugin` | Builds `build-plugin/zoal_atc.xpl`, fetching its dependencies first (below). |
 | `make models` | Fetches the whisper model and the Kokoro voices into `.cache/models`. |
 | `make install-plugin` | `plugin` + `models`, then assembles and verifies the install with the release scripts. Override the destination with `LOCAL_XPLANE_PLUGIN_DIR=/path/to/plugins/zoal-atc`. |

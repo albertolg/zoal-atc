@@ -43,6 +43,9 @@ namespace {
 
 using zoal_atc::gui::LocalAnswer;
 
+// Fuel in pounds on the Logbook tab and in the logs; kilograms until chosen.
+bool g_fuel_in_lb = false;
+
 // The HUD's line to type a call in. Shown unless the pilot turns it off.
 bool g_hud_typing = true;
 // The HUD's last few transmissions. Shown unless the pilot turns them off.
@@ -124,6 +127,7 @@ std::string settings_json() {
       << R"(,"hudRight":)" << g_hud_right
       << R"(,"hudTop":)" << g_hud_top
       << R"(,"logbookKeep":)" << g_logbook_keep
+      << R"(,"fuelUnit":")" << (g_fuel_in_lb ? "lb" : "kg") << R"(")"
       << R"(,"sttModel":")"
       << zoal_atc::models::stt_size_or_default(
              config_value(text, "stt_model").value_or(std::string()))
@@ -177,8 +181,10 @@ void load_call_settings(const std::string &text) {
       g_logbook_keep = n;
     }
   }
+  g_fuel_in_lb = config_value(text, "fuel_unit").value_or("") == "lb";
   if (g_logbook) {
     g_logbook->set_keep(static_cast<std::size_t>(g_logbook_keep));
+    g_logbook->set_fuel_in_lb(g_fuel_in_lb);
     g_logbook->set_language(zoal_atc::gui::ui_language());
   }
 }
@@ -248,6 +254,18 @@ LocalAnswer save_settings(const std::string &payload_json) {
     g_logbook_keep = *keep;
     if (g_logbook) {
       g_logbook->set_keep(static_cast<std::size_t>(g_logbook_keep));
+    }
+  }
+  if (const auto unit = json::json_string_field(payload_json, "fuelUnit")) {
+    if (*unit != "kg" && *unit != "lb") {
+      return refused("unknown fuel unit: " + *unit);
+    }
+    if (auto failed = save("fuel_unit", *unit)) {
+      return *failed;
+    }
+    g_fuel_in_lb = *unit == "lb";
+    if (g_logbook) {
+      g_logbook->set_fuel_in_lb(g_fuel_in_lb);
     }
   }
   if (const auto my_voice = json::json_uint_field(payload_json, "myVoice")) {

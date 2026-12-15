@@ -2,8 +2,8 @@
 // X-Plane: the same PanelSession and the same draw_panel the plugin runs, fed a
 // scripted console, rasterized in software.
 //
-//   panel_preview <fonts-dir> <out.ppm> [home|settings] [graphite|daylight|night]
-//                 [width height] [scale] [full|empty|unreachable|armed|nocsl|tcas-held]
+//   panel_preview <fonts-dir> <out.ppm> [home|traffic|logbook|settings] [graphite|daylight|night]
+//                 [width height] [scale] [full|empty|unreachable|armed|nocsl|tcas-held|30-days|all|flight|flight-gone|lb]
 //                 [mouse_x mouse_y]
 //   panel_preview <fonts-dir> <out.ppm> hud [graphite|daylight|night]
 //                 [width height] [scale] <scene.json> [open-choice-key] [typed]
@@ -21,6 +21,7 @@
 #include "../src/imgui_views/kit.hpp"
 #include "../src/imgui_views/panel_view.hpp"
 #include "../src/imgui_views/traffic_labels_view.hpp"
+#include "zoal_atc/gui/flight_stats.hpp"
 #include "zoal_atc/gui/gui_bridge.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
@@ -31,6 +32,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -224,6 +226,58 @@ std::string entry(const std::string &kind, const std::string &text,
     out += R"(,"overheard":true,"addressedTo":")" + to + "\"";
   }
   return out + "}";
+}
+
+// --- a scripted logbook --------------------------------------------------------------
+
+// Fourteen months of somebody's flying up to the scene's day, 2026-11-07.
+std::string logbook_csv() {
+  struct Leg {
+    const char *callsign, *type, *registration, *from, *to;
+    int block, nm, kg, alt;
+  };
+  const Leg legs[] = {
+      {"ACA21", "DH8D", "C-GGOY", "CYQT", "CYYZ", 128, 498, 1840, 24000},
+      {"ACA401", "A320", "C-FDSN", "CYUL", "CYYZ", 82, 273, 2900, 34000},
+      {"ACA181", "A320", "C-FDSN", "CYYZ", "CYHZ", 131, 699, 5200, 37000},
+      {"CGABC", "C172", "C-GABC", "CYOW", "CYOW", 58, 41, 32, 2500},
+      {"DAL855", "B739", "N855DN", "KJFK", "KBOS", 74, 162, 2650, 23000},
+      {"ACA422", "A320", "C-FDSN", "CYYZ", "CYUL", 79, 273, 2780, 33000},
+      {"CGABC", "C172", "C-GABC", "CYOW", "CYUL", 71, 82, 41, 4500},
+      {"ACA22", "DH8D", "C-GGOY", "CYYZ", "CYQT", 134, 498, 1910, 23000},
+  };
+  std::string csv = gui::kFlightsColumns;
+  const std::int64_t today = gui::day_of(1'794'052'800'000);
+  int i = 0;
+  for (int ago = 425; ago >= 1; ago -= 3 + (i * 7) % 11, ++i) {
+    if (ago < 250 && ago > 205) {
+      continue;  // a month off
+    }
+    const Leg &leg = legs[static_cast<std::size_t>((i * 5 + i / 8) % 8)];
+    const int block = leg.block + (i * 13) % 17 - 8;
+    const int air = block - 14 - i % 6;
+    const bool night = i % 4 == 1;
+    const int out = night ? 22 * 60 + i % 40 : 13 * 60 + (i * 37) % 300;
+    const auto clock = [](int minutes) {
+      char text[16];
+      std::snprintf(text, sizeof(text), "%02d:%02dZ", minutes / 60 % 24, minutes % 60);
+      return std::string(text);
+    };
+    const std::time_t when = static_cast<std::time_t>((today - ago) * 86'400);
+    char date[16];
+    std::strftime(date, sizeof(date), "%Y-%m-%d", std::gmtime(&when));
+    const bool circuits = std::string(leg.from) == leg.to;
+    csv += std::string(date) + "," + leg.callsign + "," + leg.type + "," + leg.registration + "," +
+           leg.from + "," + leg.to + "," + clock(out) + "," + clock(out + 10) + "," +
+           clock(out + 10 + air) + "," + clock(out + block) + "," +
+           gui::format_hours(static_cast<std::uint64_t>(block)) + "," +
+           gui::format_hours(static_cast<std::uint64_t>(air)) + "," +
+           gui::format_hours(static_cast<std::uint64_t>(night ? block : 0)) + "," +
+           (night ? "0,1" : circuits ? "5,0" : "1,0") + "," + std::to_string(leg.nm) + "," +
+           std::to_string(leg.kg) + "," + std::to_string(leg.alt) + "," +
+           (ago < 150 ? "kept.log" : "") + "\n";
+  }
+  return csv;
 }
 
 // --- the HUD, from a scene ----------------------------------------------------
@@ -430,7 +484,7 @@ int render_labels(const std::string &fonts, const std::string &out, const std::s
 
 int main(int argc, char **argv) {
   if (argc < 3) {
-    std::cerr << "usage: panel_preview <fonts-dir> <out.ppm> [home|settings] "
+    std::cerr << "usage: panel_preview <fonts-dir> <out.ppm> [home|traffic|logbook|settings] "
                  "[graphite|daylight|night] [width height] [scale] "
                  "[full|empty|unreachable|armed] "
                  "[mouse_x mouse_y]\n";
@@ -460,6 +514,8 @@ int main(int argc, char **argv) {
   const float mouse_x = argc > 10 ? static_cast<float>(std::atof(argv[9])) : -1.0f;
   const float mouse_y = argc > 10 ? static_cast<float>(std::atof(argv[10])) : -1.0f;
 
+  const bool mode_lb = mode == "lb";
+
   // The plugin's local answers, as xplane_plugin.cpp gives them.
   gui::GuiBridge bridge;
   bridge.set_local_action([&](const std::string &action, const std::string &)
@@ -468,7 +524,7 @@ int main(int argc, char **argv) {
       return gui::LocalAnswer{
           true,
           R"({"simbriefPilotId":"412933","theme":")" + theme +
-              R"(","sttModel":"medium","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true})",
+              R"(","sttModel":"medium","fuelUnit":")" + std::string(mode_lb ? "lb" : "kg") + R"(","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true})",
           ""};
     }
     if (action == "connection_settings") {
@@ -494,6 +550,7 @@ int main(int argc, char **argv) {
   ui::PanelViewState state;
   state.tab = tab == "settings"  ? ui::kSettingsTab
               : tab == "traffic" ? ui::kTrafficTab
+              : tab == "logbook" ? ui::kLogbookTab
                                  : ui::kHomeTab;
 
   const std::int64_t wall = 1'794'052'800'000;
@@ -607,6 +664,38 @@ int main(int argc, char **argv) {
   const ui::TrafficActions actions{};
   frame.traffic = &traffic;
   frame.traffic_actions = &actions;
+  state.logbook_range = mode == "30-days" ? gui::LogbookRange::days_30
+                        : mode == "all"   ? gui::LogbookRange::all
+                                          : gui::LogbookRange::months_12;
+  std::vector<gui::LoggedFlight> logged =
+      gui::parse_flights(mode == "empty" ? "" : logbook_csv());
+  for (gui::LoggedFlight &flight : logged) {
+    flight.log_kept = !flight.log.empty();
+  }
+  const gui::LogbookStats logbook =
+      gui::logbook_stats(logged,
+                         state.logbook_range, gui::day_of(wall));
+  frame.logbook = &logbook;
+  frame.read_log = [](const gui::LoggedFlight &) { return std::optional<gui::FlightLog>(); };
+  if (mode == "flight" || mode == "flight-gone") {
+    const gui::LoggedFlight &flight = logbook.flights[1];
+    state.open_flight = ui::OpenFlight{flight, std::nullopt};
+    if (mode == "flight") {
+      state.open_flight->log = gui::parse_flight_log(
+          "======== FLIGHT PLAN ========\nCallsign      ACA181\nAircraft      A320\n"
+          "From          CYYZ\nTo            CYHZ\nCruise        37000 ft\n"
+          "Route         DEDKI Q907 EBONY TUSKY4\n=============================\n"
+          "[14:51:02Z] ACA181: Toronto Clearance, Air Canada one eight one, gate one four one, IFR to Halifax\n"
+          "[14:51:11Z] Toronto Clearance: Air Canada one eight one, cleared to Halifax via the DEDKI departure, squawk two four one six\n"
+          "[14:51:24Z] ACA181: Cleared to Halifax, DEDKI departure, squawk two four one six, Air Canada one eight one\n"
+          "[15:02:40Z] Toronto Ground: Air Canada one eight one, taxi runway two three via Delta, Alpha\n"
+          "[15:02:49Z] ACA181: Runway two three via Delta, Alpha, Air Canada one eight one\n"
+          "[15:12:05Z] Toronto Tower: Air Canada one eight one, wind two five zero at one two, runway two three, cleared for takeoff\n"
+          "[15:12:12Z] ACA181: Cleared for takeoff runway two three, Air Canada one eight one\n"
+          "[15:13:30Z] Toronto Departure: Air Canada one eight one, radar identified, climb flight level two three zero\n",
+          flight.callsign);
+    }
+  }
   Image image;
   for (int i = 0; i < 4; ++i) {
     session.pump(0, wall);

@@ -8,7 +8,9 @@
 #include <cctype>
 #include <cfloat>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -206,7 +208,8 @@ constexpr float kRadius = 10.0f;
 constexpr float kRadiusLg = 14.0f;
 constexpr float kButtonHeight = 34.0f;
 constexpr float kInputHeight = 36.0f;
-constexpr float kTileMin = 170.0f;
+// From here Home's cards stand in one row.
+constexpr float kHomeOneRow = 980.0f;
 constexpr float kTileGap = 6.0f;
 constexpr float kTileHeight = 80.0f;
 constexpr float kLabelTracking = 0.07f;
@@ -529,8 +532,8 @@ constexpr float kTabsHeight = 36.0f;
 
 void tabs(const Ui &ui, PanelViewState &state, ImVec2 min) {
   const Palette &p = ui.p;
-  const char *labels[] = {tr("Home"), tr("Traffic"), tr("Settings")};
-  constexpr int kTabs = 3;
+  const char *labels[] = {tr("Home"), tr("Traffic"), tr("Logbook"), tr("Settings")};
+  constexpr int kTabs = 4;
   const float px = ui.css(13.0f);
   float width = 3.0f * 2.0f + 2.0f * (kTabs - 1);
   float widths[kTabs];
@@ -550,6 +553,7 @@ void tabs(const Ui &ui, PanelViewState &state, ImVec2 min) {
     ImGui::PushID(i);
     if (ImGui::InvisibleButton("tab", bsize)) {
       state.tab = i;
+      state.open_flight.reset();  // the tab again is the way back
     }
     const bool hovered = ImGui::IsItemHovered();
     ImGui::PopID();
@@ -569,6 +573,55 @@ void tabs(const Ui &ui, PanelViewState &state, ImVec2 min) {
                      fg, labels[i]);
     x += widths[i] + 2.0f;
   }
+}
+
+// A segmented chooser, the tabs' look at a smaller size, ending at `right`.
+// Returns which is chosen.
+int segmented(const Ui &ui, const char *id, float right, float y,
+              const std::vector<std::string> &labels, int selected, float *out_width) {
+  const Palette &p = ui.p;
+  const float px = ui.css(12.0f);
+  const float height = 28.0f;
+  float width = 6.0f + 2.0f * static_cast<float>(labels.size() - 1);
+  for (const std::string &label : labels) {
+    width += measure(ui.face.semibold, px, label).x + 24.0f;
+  }
+  const ImVec2 min(right - width, y);
+  const ImVec2 max(right, y + height);
+  ui.draw->AddRectFilled(min, max, p.glass_well, height * 0.5f);
+  ui.draw->AddRect(min, max, p.border, height * 0.5f, 1.0f);
+  int chosen = selected;
+  float x = min.x + 3.0f;
+  for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
+    const std::string &label = labels[static_cast<std::size_t>(i)];
+    const float tw = measure(ui.face.semibold, px, label).x;
+    const ImVec2 bmin(x, y + 3.0f);
+    const ImVec2 bsize(tw + 24.0f, height - 6.0f);
+    const ImVec2 bmax(bmin.x + bsize.x, bmin.y + bsize.y);
+    ImGui::SetCursorScreenPos(bmin);
+    ImGui::PushID(i);
+    if (ImGui::InvisibleButton(id, bsize)) {
+      chosen = i;
+    }
+    const bool hovered = ImGui::IsItemHovered();
+    ImGui::PopID();
+    ImU32 fg = p.text_dim;
+    if (i == selected) {
+      ui.draw->AddRectFilled(bmin, bmax, p.accent_container, bsize.y * 0.5f);
+      fg = p.on_accent_container;
+    } else if (hovered) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+      ui.draw->AddRectFilled(bmin, bmax, faded(p.accent, 0.08f), bsize.y * 0.5f);
+      fg = p.text;
+    }
+    ui.draw->AddText(ui.face.semibold, px, ImVec2(bmin.x + 12.0f, centred(bmin.y, bsize.y, px)),
+                     fg, label.c_str());
+    x += bsize.x + 2.0f;
+  }
+  if (out_width != nullptr) {
+    *out_width = width;
+  }
+  return chosen;
 }
 
 // --- the stale banner: a caution annunciator -------------------------------------------
@@ -598,13 +651,17 @@ struct TileAction {
   Variant variant = Variant::text;
 };
 
+void card(const Ui &ui, ImVec2 min, ImVec2 max) {
+  ui.draw->AddRectFilled(min, max, ui.p.glass_card, kRadiusLg);
+  ui.draw->AddRect(min, max, ui.p.border, kRadiusLg, 1.0f);
+}
+
+// A label, a value and a detail, on whatever card they stand.
 void tile(const Ui &ui, const char *id, ImVec2 min, ImVec2 size,
           const std::string &label, const std::string &value,
           const std::string &detail, bool dim, const TileAction *action) {
   const Palette &p = ui.p;
   const ImVec2 max(min.x + size.x, min.y + size.y);
-  ui.draw->AddRectFilled(min, max, p.glass_card, kRadiusLg);
-  ui.draw->AddRect(min, max, p.border, kRadiusLg, 1.0f);
   const float inner = size.x - 24.0f;
 
   const float label_box = 16.0f;
@@ -857,73 +914,171 @@ void comm_log(const Ui &ui, PanelSession &session, PanelViewState &state,
   }
 }
 
+// --- the logbook's figures --------------------------------------------------------------
+
+const gui::LogbookStats &figures(const Ui &ui) {
+  static const gui::LogbookStats kNone;
+  return ui.frame.logbook != nullptr ? *ui.frame.logbook : kNone;
+}
+
+std::string count_flights(std::size_t n) {
+  return n == 0   ? tr("No flights yet")
+         : n == 1 ? tr("1 flight")
+                  : gui::format_thousands(static_cast<double>(n)) + tr(" flights");
+}
+
+std::string month_name(int month) {
+  static const char *const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  return month >= 1 && month <= 12 ? tr(kMonths[month - 1]) : "";
+}
+
+// "22 Nov 2026", or the file's own words for a date that is not one.
+std::string date_name(const std::string &iso) {
+  if (iso.size() != 10 || iso[4] != '-' || iso[7] != '-') {
+    return iso;
+  }
+  return std::to_string(std::atoi(iso.c_str() + 8)) + " " +
+         month_name(std::atoi(iso.c_str() + 5)) + " " + iso.substr(0, 4);
+}
+
+std::string route_name(const gui::LoggedFlight &flight) {
+  return (flight.from.empty() ? gui::kUnknown : flight.from) + " \xE2\x86\x92 " +
+         (flight.to.empty() ? gui::kUnknown : flight.to);
+}
+
+// A column from the baseline, its top corners eased.
+void column(ImDrawList *draw, float x, float width, float base, float height, ImU32 colour) {
+  if (height <= 0.0f) {
+    return;
+  }
+  draw->AddRectFilled(ImVec2(x, base - height), ImVec2(x + width, base), colour,
+                      std::min({4.0f, width * 0.5f, height}), ImDrawFlags_RoundCornersTop);
+}
+
+std::uint64_t most_minutes(const std::vector<gui::FlightBar> &bars) {
+  std::uint64_t most = 0;
+  for (const gui::FlightBar &bar : bars) {
+    most = std::max(most, bar.minutes);
+  }
+  return most;
+}
+
+// The shape of the last 30 days in a corner: no axis, the Logbook tab has that.
+void sparkline(const Ui &ui, const std::vector<gui::FlightBar> &bars, ImVec2 min, ImVec2 max) {
+  const std::uint64_t most = most_minutes(bars);
+  if (bars.empty()) {
+    return;
+  }
+  const float slot = (max.x - min.x) / static_cast<float>(bars.size());
+  const float width = std::max(1.5f, slot - 2.0f);
+  for (std::size_t i = 0; i < bars.size(); ++i) {
+    const float x = min.x + slot * static_cast<float>(i);
+    ui.draw->AddRectFilled(ImVec2(x, max.y - 1.0f), ImVec2(x + width, max.y),
+                           ui.p.border_strong);
+    if (bars[i].minutes > 0) {
+      const float share = static_cast<float>(bars[i].minutes) / static_cast<float>(most);
+      column(ui.draw, x, width, max.y, std::max(2.0f, share * (max.y - min.y)), ui.p.accent);
+    }
+  }
+}
+
+// A card that opens the Logbook tab.
+void logbook_tile(const Ui &ui, PanelViewState &state, const char *id, ImVec2 min, ImVec2 size,
+                  const std::string &label, const std::string &value,
+                  const std::string &detail) {
+  const ImVec2 max(min.x + size.x, min.y + size.y);
+  card(ui, min, max);
+  ImGui::SetCursorScreenPos(min);
+  if (ImGui::InvisibleButton(id, size)) {
+    state.tab = kLogbookTab;
+    state.open_flight.reset();
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    ui.draw->AddRectFilled(min, max, faded(ui.p.accent, 0.06f), kRadiusLg);
+  }
+  tile(ui, id, min, size, label, value, detail, false, nullptr);
+}
+
+// Home's top: the flight and its plan on one card, then what the logbook says.
+// One row, or the flight above its figures in a narrow window. Returns its height.
+float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImVec2 min,
+                 float width) {
+  const Palette &p = ui.p;
+  const std::uint64_t steady = ui.frame.steady_ms;
+  const std::int64_t wall = ui.frame.wall_ms;
+  const bool dim = !session.reachable();
+  const bool busy = session.home().busy();
+  const bool one_row = width >= kHomeOneRow;
+  const float unit = one_row ? (width - kTileGap * 3.0f) / 5.0f : (width - kTileGap * 2.0f) / 3.0f;
+
+  // ---- the flight ----
+  const ImVec2 flight_size(one_row ? unit * 2.0f : width, kTileHeight);
+  const ImVec2 flight_max(min.x + flight_size.x, min.y + kTileHeight);
+  card(ui, min, flight_max);
+  // Armed is a warning colour: the next press throws a clearance away.
+  const TileAction new_flight{session.armed() ? tr("Confirm") : tr("New flight"), !busy,
+                              [&session, steady, wall] { session.press_new_flight(steady, wall); },
+                              session.armed() ? Variant::warn : Variant::text};
+  const auto &plan = session.plan();
+  const TileAction import{plan.has_value() && plan->has_plan ? tr("Reload") : "SimBrief", !busy,
+                          [&session, steady] { session.import_plan(steady); }};
+  const float left = std::floor(flight_size.x * 0.42f);
+  tile(ui, "flight", min, ImVec2(left, kTileHeight), tr("Flight"),
+       session.callsign().empty() ? tr("waiting") : session.callsign(), session.lifecycle(), dim,
+       &new_flight);
+  ui.draw->AddLine(ImVec2(min.x + left, min.y + 12.0f),
+                   ImVec2(min.x + left, flight_max.y - 12.0f), p.border_strong, 1.0f);
+  tile(ui, "plan", ImVec2(min.x + left, min.y), ImVec2(flight_size.x - left, kTileHeight),
+       tr("Filed plan"), gui::format_plan_route(plan), gui::format_plan_detail(plan), dim,
+       &import);
+
+  // ---- the logbook ----
+  const gui::LogbookStats &stats = figures(ui);
+  const float y = one_row ? min.y : min.y + kTileHeight + kTileGap;
+  float x = one_row ? flight_max.x + kTileGap : min.x;
+  const ImVec2 size(unit, kTileHeight);
+  const std::string hours = gui::format_hours(stats.recent.block_minutes);
+  logbook_tile(ui, state, "recent", ImVec2(x, y), size, tr("Last 30 days"), hours,
+               stats.recent.flights == 0 ? tr("No flights") : count_flights(stats.recent.flights));
+  const float spark_left =
+      x + 12.0f + measure(ui.face.semibold, ui.css(19.0f), hours).x + 20.0f;
+  sparkline(ui, stats.recent_days, ImVec2(std::max(spark_left, x + unit - 12.0f - 120.0f), y + 32.0f),
+            ImVec2(x + unit - 12.0f, y + kTileHeight - 14.0f));
+  x += unit + kTileGap;
+
+  std::string detail = count_flights(stats.career.flights);
+  if (stats.career.landings > 0) {
+    detail += " \xC2\xB7 " + gui::format_thousands(stats.career.landings) + tr(" landings");
+  }
+  logbook_tile(ui, state, "career", ImVec2(x, y), size, tr("Total time"),
+               gui::format_hours(stats.career.block_minutes), detail);
+  x += unit + kTileGap;
+
+  std::string last_route = gui::kUnknown;
+  std::string last_detail = tr("No flights yet");
+  if (stats.last) {
+    last_route = route_name(*stats.last);
+    last_detail = gui::format_hours(stats.last->block_minutes);
+    if (!stats.last->aircraft_type.empty()) {
+      last_detail += " \xC2\xB7 " + stats.last->aircraft_type;
+    }
+    last_detail += " \xC2\xB7 " + date_name(stats.last->date);
+  }
+  logbook_tile(ui, state, "last", ImVec2(x, y), size, tr("Last flight"), last_route, last_detail);
+  return one_row ? kTileHeight : kTileHeight * 2.0f + kTileGap;
+}
+
 void home(const Ui &ui, PanelSession &session, PanelViewState &state,
           ImVec2 min, ImVec2 max) {
   const Palette &p = ui.p;
   const float width = max.x - min.x;
-  const bool dim = !session.reachable();
   const std::uint64_t steady = ui.frame.steady_ms;
-  const std::int64_t wall = ui.frame.wall_ms;
-  const auto &telemetry = session.telemetry();
   const bool busy = session.home().busy();
+  const float y = min.y + home_cards(ui, session, state, min, width) + kGap;
 
-  // ---- readouts: six across when the window is wide, folding as it narrows ----
-  int columns = static_cast<int>((width + kTileGap) / (kTileMin + kTileGap));
-  columns = std::clamp(columns, 1, 6);
-  if (columns == 4 || columns == 5) {
-    columns = 3; // three and three rather than a ragged second row
-  }
-  const int rows = (6 + columns - 1) / columns;
-  const float tile_w =
-      (width - kTileGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
-
-  // Armed is a warning colour: the next press throws a clearance away.
-  TileAction new_flight{session.armed() ? tr("Confirm") : tr("New flight"), !busy,
-                        [&session, steady, wall] {
-                          session.press_new_flight(steady, wall);
-                        },
-                        session.armed() ? Variant::warn : Variant::text};
-  const auto &plan = session.plan();
-  TileAction import{plan.has_value() && plan->has_plan ? tr("Reload") : "SimBrief",
-                    !busy, [&session, steady] { session.import_plan(steady); }};
-
-  struct Readout {
-    const char *id;
-    std::string label, value, detail;
-    TileAction *action;
-  };
-  std::vector<Readout> readouts = {
-      {"flight", tr("Flight"),
-       session.callsign().empty() ? "waiting" : session.callsign(),
-       session.lifecycle(), &new_flight},
-      {"com1", "COM1",
-       gui::format_frequency(telemetry ? telemetry->frequency_mhz : 0.0),
-       telemetry ? gui::format_standby(telemetry->standby_mhz) : "", nullptr},
-      {"alt", tr("Altitude"), telemetry ? gui::format_altitude(*telemetry) : gui::kUnknown,
-       telemetry ? gui::format_groundspeed(telemetry->groundspeed_kts) : "",
-       nullptr},
-      {"traffic", tr("Traffic"),
-       telemetry ? gui::format_traffic(*telemetry) : gui::kUnknown,
-       telemetry ? telemetry->airport : "", nullptr},
-      {"facility", tr("Facility"),
-       gui::format_facility_count(session.facility_count().value_or(0)), "",
-       nullptr},
-      {"plan", tr("Filed plan"), gui::format_plan_route(plan),
-       gui::format_plan_detail(plan), &import},
-  };
-  for (std::size_t i = 0; i < readouts.size(); ++i) {
-    const int col = static_cast<int>(i) % columns;
-    const int row = static_cast<int>(i) / columns;
-    const ImVec2 tmin(min.x + static_cast<float>(col) * (tile_w + kTileGap),
-                      min.y + static_cast<float>(row) * (kTileHeight + kTileGap));
-    const Readout &r = readouts[i];
-    tile(ui, r.id, tmin, ImVec2(tile_w, kTileHeight), r.label, r.value,
-         r.detail, dim, r.action);
-  }
-  float y = min.y + static_cast<float>(rows) * kTileHeight +
-            static_cast<float>(rows - 1) * kTileGap + kGap;
-
-  // ---- the radio: everything the readouts leave ----
+  // ---- the radio: everything the cards leave ----
   const ImVec2 cmin(min.x, y);
   const ImVec2 cmax(max.x, max.y);
   ui.draw->AddRectFilled(cmin, cmax, p.glass_card, kRadiusLg);
@@ -1028,56 +1183,16 @@ void run_follow(const Ui &ui, const std::string &id) {
   }
 }
 
-// A segmented chooser, the tabs' look at a smaller size. Returns the width.
+// The filter's chooser. Returns its width.
 float traffic_filters(const Ui &ui, PanelViewState &state, float right, float y) {
-  const Palette &p = ui.p;
-  struct Choice {
-    gui::TrafficFilter filter;
-    const char *label;
-  };
-  const Choice choices[] = {{gui::TrafficFilter::all, tr("All")},
-                            {gui::TrafficFilter::pilots, tr("Pilots")},
-                            {gui::TrafficFilter::ai, tr("AI")}};
-  const float px = ui.css(12.0f);
-  const float height = 28.0f;
-  float width = 6.0f;
-  float widths[3];
-  for (int i = 0; i < 3; ++i) {
-    widths[i] = measure(ui.face.semibold, px, choices[i].label).x + 24.0f;
-    width += widths[i] + (i > 0 ? 2.0f : 0.0f);
-  }
-  const ImVec2 min(right - width, y);
-  const ImVec2 max(right, y + height);
-  ui.draw->AddRectFilled(min, max, p.glass_well, height * 0.5f);
-  ui.draw->AddRect(min, max, p.border, height * 0.5f, 1.0f);
-  float x = min.x + 3.0f;
-  for (int i = 0; i < 3; ++i) {
-    const ImVec2 bmin(x, y + 3.0f);
-    const ImVec2 bsize(widths[i], height - 6.0f);
-    const ImVec2 bmax(bmin.x + bsize.x, bmin.y + bsize.y);
-    ImGui::SetCursorScreenPos(bmin);
-    ImGui::PushID(i);
-    if (ImGui::InvisibleButton("traffic_filter", bsize)) {
-      state.traffic_filter = choices[i].filter;
-    }
-    const bool hovered = ImGui::IsItemHovered();
-    ImGui::PopID();
-    const bool selected = state.traffic_filter == choices[i].filter;
-    ImU32 fg = p.text_dim;
-    if (selected) {
-      ui.draw->AddRectFilled(bmin, bmax, p.accent_container, bsize.y * 0.5f);
-      fg = p.on_accent_container;
-    } else if (hovered) {
-      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-      ui.draw->AddRectFilled(bmin, bmax, faded(p.accent, 0.08f), bsize.y * 0.5f);
-      fg = p.text;
-    }
-    const float tw = measure(ui.face.semibold, px, choices[i].label).x;
-    ui.draw->AddText(ui.face.semibold, px,
-                     ImVec2(bmin.x + (bsize.x - tw) * 0.5f, centred(bmin.y, bsize.y, px)),
-                     fg, choices[i].label);
-    x += widths[i] + 2.0f;
-  }
+  const gui::TrafficFilter filters[] = {gui::TrafficFilter::all, gui::TrafficFilter::pilots,
+                                        gui::TrafficFilter::ai};
+  const int selected = static_cast<int>(
+      std::find(std::begin(filters), std::end(filters), state.traffic_filter) -
+      std::begin(filters));
+  float width = 0.0f;
+  state.traffic_filter = filters[segmented(ui, "traffic_filter", right, y,
+                                           {tr("All"), tr("Pilots"), tr("AI")}, selected, &width)];
   return width;
 }
 
@@ -1504,6 +1619,520 @@ void traffic_tab(const Ui &ui, PanelViewState &state, ImVec2 min, ImVec2 max) {
   ImGui::EndChild();
 }
 
+// --- Logbook ------------------------------------------------------------------------------
+//
+// What flights.csv adds up to over a range: the figures, the hours through it,
+// what was flown and where, and every flight.
+
+constexpr float kFigureHeight = 80.0f;
+constexpr float kChartHeight = 186.0f;
+constexpr float kFlightRow = 30.0f;
+constexpr int kTopShares = 5;
+
+// A round number of minutes between gridlines, for three of them at most.
+std::uint64_t grid_step(std::uint64_t most) {
+  for (const std::uint64_t hours : {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000}) {
+    if (most <= hours * 60 * 3) {
+      return hours * 60;
+    }
+  }
+  return (most / 180 + 1) * 60;
+}
+
+std::string bar_name(const gui::FlightBar &bar) {
+  if (bar.month == 0) {
+    return std::to_string(bar.year);
+  }
+  return bar.day == 0 ? month_name(bar.month) + " " + std::to_string(bar.year)
+                      : std::to_string(bar.day) + " " + month_name(bar.month);
+}
+
+std::string bar_tick(const gui::FlightBar &bar) {
+  return bar.month == 0 || bar.day != 0 ? bar_name(bar) : month_name(bar.month);
+}
+
+void chart_title(const Ui &ui, ImVec2 min, const std::string &title) {
+  label_text(ui, ImVec2(min.x + 12.0f, centred(min.y + 9.0f, 16.0f, ui.css(11.0f))), title,
+             ui.p.text_dim);
+}
+
+// What a mark stands for, above it.
+void tooltip(const Ui &ui, ImVec2 at, float left, float right, const std::string &value,
+             const std::string &detail) {
+  const float vp = ui.css(14.0f);
+  const float dp = ui.css(12.0f);
+  const float width = std::max(measure(ui.face.semibold, vp, value).x,
+                               measure(ui.face.regular, dp, detail).x) + 20.0f;
+  const float height = 44.0f;
+  const float x = std::clamp(at.x - width * 0.5f, left, std::max(left, right - width));
+  const ImVec2 min(x, at.y - height - 6.0f);
+  const ImVec2 max(x + width, at.y - 6.0f);
+  ImDrawList *draw = ImGui::GetForegroundDrawList();
+  draw->AddRectFilled(min, max, ui.p.raised, 8.0f);
+  draw->AddRect(min, max, ui.p.border_strong, 8.0f, 1.0f);
+  draw->AddText(ui.face.semibold, vp, ImVec2(min.x + 10.0f, centred(min.y + 5.0f, 18.0f, vp)),
+                ui.p.text, value.c_str());
+  draw->AddText(ui.face.regular, dp, ImVec2(min.x + 10.0f, centred(min.y + 23.0f, 16.0f, dp)),
+                ui.p.text_dim, detail.c_str());
+}
+
+// Block time through the range, a column each day, month or year.
+void hours_chart(const Ui &ui, const gui::LogbookStats &stats, ImVec2 min, ImVec2 max) {
+  const Palette &p = ui.p;
+  card(ui, min, max);
+  const bool by_day = !stats.bars.empty() && stats.bars.front().day != 0;
+  const bool by_year = !stats.bars.empty() && stats.bars.front().month == 0;
+  chart_title(ui, min,
+              by_day ? tr("Hours by day") : by_year ? tr("Hours by year") : tr("Hours by month"));
+  if (stats.bars.empty()) {
+    return;
+  }
+  const std::uint64_t most = most_minutes(stats.bars);
+  const std::uint64_t step = grid_step(most);
+  const std::uint64_t top_minutes = std::max(step, (most + step - 1) / step * step);
+  const float tick = ui.css(11.0f);
+  const float axis = measure(ui.face.regular, tick, std::to_string(top_minutes / 60) + " h").x + 10.0f;
+  const float left = min.x + 12.0f + axis;
+  const float right = max.x - 12.0f;
+  const float top = min.y + 48.0f;
+  const float base = max.y - 28.0f;
+  const auto height_of = [&](std::uint64_t minutes) {
+    return (base - top) * static_cast<float>(minutes) / static_cast<float>(top_minutes);
+  };
+  for (std::uint64_t at = 0; at <= top_minutes; at += step) {
+    const float y = std::round(base - height_of(at));
+    ui.draw->AddLine(ImVec2(left, y), ImVec2(right, y), at == 0 ? p.border_strong : p.border, 1.0f);
+    const std::string label = std::to_string(at / 60) + " h";
+    const float w = measure(ui.face.regular, tick, label).x;
+    ui.draw->AddText(ui.face.regular, tick, ImVec2(left - 8.0f - w, y - tick * 0.5f), p.text_dim,
+                     label.c_str());
+  }
+
+  const float slot = (right - left) / static_cast<float>(stats.bars.size());
+  const float width = std::min(24.0f, std::max(2.0f, slot - std::max(2.0f, slot * 0.3f)));
+  // As many dates along the bottom as fit, always with the latest.
+  float widest = 0.0f;
+  for (const gui::FlightBar &bar : stats.bars) {
+    widest = std::max(widest, measure(ui.face.regular, tick, bar_tick(bar)).x);
+  }
+  const std::size_t every =
+      static_cast<std::size_t>(std::max(1.0f, std::ceil((widest + 10.0f) / slot)));
+  bool most_labelled = false;
+  for (std::size_t i = 0; i < stats.bars.size(); ++i) {
+    const gui::FlightBar &bar = stats.bars[i];
+    const float x = left + slot * static_cast<float>(i);
+    const float middle = x + slot * 0.5f;
+    const float height =
+        bar.minutes > 0 ? std::max(2.0f, height_of(bar.minutes)) : 0.0f;
+    ImGui::SetCursorScreenPos(ImVec2(x, top));
+    ImGui::PushID(static_cast<int>(i));
+    ImGui::InvisibleButton("bar", ImVec2(slot, base - top));
+    ImGui::PopID();
+    const bool hovered = ImGui::IsItemHovered();
+    if (hovered) {
+      ui.draw->AddRectFilled(ImVec2(x, top), ImVec2(x + slot, base), faded(p.accent, 0.10f));
+      // Above the plot, where it hides no other bar.
+      tooltip(ui, ImVec2(middle, top), min.x, max.x, gui::format_hours(bar.minutes),
+              bar_name(bar) + " \xC2\xB7 " +
+                  (bar.flights == 0 ? tr("No flights") : count_flights(bar.flights)));
+    }
+    column(ui.draw, middle - width * 0.5f, width, base, height, p.accent);
+    // The busiest says how much; the rest are read off the grid or pointed at.
+    if (bar.minutes == most && most > 0 && !most_labelled) {
+      most_labelled = true;
+      const std::string label = gui::format_hours(most);
+      const float w = measure(ui.face.semibold, tick, label).x;
+      ui.draw->AddText(ui.face.semibold, tick,
+                       ImVec2(std::clamp(middle - w * 0.5f, left, right - w),
+                              base - height - tick - 2.0f),
+                       p.text, label.c_str());
+    }
+    if ((stats.bars.size() - 1 - i) % every == 0) {
+      const std::string label = bar_tick(bar);
+      const float w = measure(ui.face.regular, tick, label).x;
+      ui.draw->AddText(ui.face.regular, tick,
+                       ImVec2(std::clamp(middle - w * 0.5f, left, right - w), base + 7.0f),
+                       p.text_dim, label.c_str());
+    }
+  }
+}
+
+// The most of something, a bar each: aircraft by time, airports by flights.
+void share_chart(const Ui &ui, ImVec2 min, ImVec2 max, const std::string &title,
+                 const std::vector<gui::FlightShare> &shares, bool by_time) {
+  const Palette &p = ui.p;
+  card(ui, min, max);
+  chart_title(ui, min, title);
+  if (shares.empty()) {
+    return;
+  }
+  const auto amount = [by_time](const gui::FlightShare &s) {
+    return static_cast<float>(by_time ? s.minutes : s.flights);
+  };
+  const auto said = [by_time](const gui::FlightShare &s) {
+    return by_time ? gui::format_hours(s.minutes) : std::to_string(s.flights);
+  };
+  const float px = ui.css(13.0f);
+  const std::size_t n = std::min<std::size_t>(kTopShares, shares.size());
+  float names = 0.0f;
+  float values = 0.0f;
+  for (std::size_t i = 0; i < n; ++i) {
+    names = std::max(names, measure(ui.face.semibold, px, shares[i].name).x);
+    values = std::max(values, measure(ui.face.regular, px, said(shares[i])).x);
+  }
+  names = std::min(names, (max.x - min.x) * 0.35f);
+  const float left = min.x + 12.0f + names + 10.0f;
+  const float right = max.x - 12.0f - values - 8.0f;
+  const float most = std::max(1.0f, amount(shares.front()));
+  const float row = (max.y - 12.0f - (min.y + 34.0f)) / static_cast<float>(kTopShares);
+  for (std::size_t i = 0; i < n; ++i) {
+    const float y = min.y + 34.0f + row * static_cast<float>(i);
+    const float ty = centred(y, row, px);
+    ui.draw->AddText(ui.face.semibold, px, ImVec2(min.x + 12.0f, ty), p.text,
+                     fit(ui.face.semibold, px, shares[i].name, names + 1.0f).c_str());
+    const float length = std::max(3.0f, (right - left) * amount(shares[i]) / most);
+    const float by = centred(y, row, 8.0f);
+    ui.draw->AddRectFilled(ImVec2(left, by), ImVec2(left + length, by + 8.0f), p.accent,
+                           std::min(4.0f, length * 0.5f), ImDrawFlags_RoundCornersRight);
+    ui.draw->AddText(ui.face.regular, px, ImVec2(left + length + 8.0f, ty), p.text_feed,
+                     said(shares[i]).c_str());
+  }
+}
+
+std::string percent_of_block(std::uint64_t minutes, std::uint64_t block) {
+  return std::to_string(block == 0 ? 0 : (minutes * 100 + block / 2) / block) + tr("% of block");
+}
+
+struct Figure {
+  const char *id;
+  std::string label, value, detail;
+};
+
+// Seven figures on one card: a row, or two in a narrow window. Returns its height.
+float figure_card(const Ui &ui, const std::vector<Figure> &figures, ImVec2 min, float width) {
+  const std::size_t columns = width >= kHomeOneRow ? figures.size() : 4;
+  const std::size_t rows = (figures.size() + columns - 1) / columns;
+  const float height = kFigureHeight * static_cast<float>(rows);
+  card(ui, min, ImVec2(min.x + width, min.y + height));
+  const float each = width / static_cast<float>(columns);
+  for (std::size_t i = 0; i < figures.size(); ++i) {
+    const Figure &f = figures[i];
+    tile(ui, f.id,
+         ImVec2(min.x + each * static_cast<float>(i % columns),
+                min.y + kFigureHeight * static_cast<float>(i / columns)),
+         ImVec2(each, kFigureHeight), f.label, f.value, f.detail, false, nullptr);
+  }
+  return height;
+}
+
+std::string fuel_per_hour(double kg, std::uint64_t minutes, bool in_lb) {
+  const double hours = static_cast<double>(minutes) / 60.0;
+  return gui::format_fuel(hours > 0.0 ? kg / hours : 0.0, in_lb) + tr(" per hour");
+}
+
+std::vector<Figure> range_figures(const gui::LogbookStats &stats, bool in_lb) {
+  const gui::FlightTotals &t = stats.totals;
+  return {
+      {"block", tr("Block"), gui::format_hours(t.block_minutes),
+       tr("average ") + gui::format_hours(t.flights == 0 ? 0 : t.block_minutes / t.flights)},
+      {"air", tr("Air"), gui::format_hours(t.air_minutes),
+       percent_of_block(t.air_minutes, t.block_minutes)},
+      {"night", tr("Night"), gui::format_hours(t.night_minutes),
+       percent_of_block(t.night_minutes, t.block_minutes)},
+      {"flights", tr("Flights"), gui::format_thousands(static_cast<double>(t.flights)),
+       std::to_string(stats.airports.size()) +
+           (stats.airports.size() == 1 ? tr(" airport") : tr(" airports"))},
+      {"landings", tr("Landings"), gui::format_thousands(t.landings),
+       std::to_string(t.night_landings) + tr(" at night")},
+      {"distance", tr("Distance"), gui::format_thousands(t.distance_nm) + " nm",
+       tr("longest ") + gui::format_thousands(t.longest_nm) + " nm"},
+      {"fuel", tr("Fuel used"), gui::format_fuel(t.fuel_used_kg, in_lb),
+       fuel_per_hour(t.fuel_used_kg, t.block_minutes, in_lb)},
+  };
+}
+
+// "22:05Z – 23:20Z", with a dash for an end that never came.
+std::string between(const std::string &from, const std::string &to) {
+  return (from.empty() ? gui::kUnknown : from) + " \xE2\x80\x93 " +
+         (to.empty() ? gui::kUnknown : to);
+}
+
+std::vector<Figure> flight_figures(const gui::LoggedFlight &f, bool in_lb) {
+  return {
+      {"aircraft", tr("Aircraft"), f.aircraft_type.empty() ? gui::kUnknown : f.aircraft_type,
+       f.registration},
+      {"block", tr("Block"), gui::format_hours(f.block_minutes), between(f.out, f.in)},
+      {"air", tr("Air"), gui::format_hours(f.air_minutes), between(f.off, f.on)},
+      {"night", tr("Night"), gui::format_hours(f.night_minutes),
+       percent_of_block(f.night_minutes, f.block_minutes)},
+      {"landings", tr("Landings"), std::to_string(f.day_landings + f.night_landings),
+       std::to_string(f.night_landings) + tr(" at night")},
+      {"distance", tr("Distance"), gui::format_thousands(f.distance_nm) + " nm",
+       tr("up to ") + gui::format_thousands(f.max_altitude_ft) + " ft"},
+      {"fuel", tr("Fuel used"), gui::format_fuel(f.fuel_used_kg, in_lb),
+       fuel_per_hour(f.fuel_used_kg, f.block_minutes, in_lb)},
+  };
+}
+
+// Two centred lines where there is nothing to list.
+void nothing_here(const Ui &ui, ImVec2 min, ImVec2 max, const std::string &title,
+                  const std::string &hint) {
+  const float middle = (min.x + max.x) * 0.5f;
+  const float y = min.y + (max.y - min.y) * 0.4f;
+  const float tp = ui.css(15.0f);
+  const float hp = ui.css(13.0f);
+  ui.draw->AddText(ui.face.semibold, tp,
+                   ImVec2(middle - measure(ui.face.semibold, tp, title).x * 0.5f, y),
+                   ui.p.text_feed, title.c_str());
+  ui.draw->AddText(ui.face.regular, hp,
+                   ImVec2(middle - measure(ui.face.regular, hp, hint).x * 0.5f, y + 24.0f),
+                   ui.p.text_dim, hint.c_str());
+}
+
+// One flight: its figures, its plan, and all that was said to and by it.
+void flight_log(const Ui &ui, PanelViewState &state, bool in_lb, ImVec2 min, ImVec2 max) {
+  const Palette &p = ui.p;
+  const OpenFlight &open = *state.open_flight;
+  const gui::LoggedFlight &f = open.flight;
+  float y = min.y;
+
+  const std::string back = std::string("\xE2\x86\x90  ") + tr("All flights");
+  const float bw = button_width(ui, back, 12.0f, 12.0f);
+  const bool leave = button(ui, "flight_back", ImVec2(min.x, y), ImVec2(bw, 28.0f), back,
+                            Variant::outlined, true, 12.0f);
+  float x = min.x + bw + 14.0f;
+  const float tp = ui.css(16.0f);
+  const std::string title = f.callsign.empty() ? route_name(f) : f.callsign + "  " + route_name(f);
+  ui.draw->AddText(ui.face.semibold, tp, ImVec2(x, centred(y, 28.0f, tp)), p.text, title.c_str());
+  x += measure(ui.face.semibold, tp, title).x + 12.0f;
+  const float dp = ui.css(13.0f);
+  ui.draw->AddText(ui.face.regular, dp, ImVec2(x, centred(y, 28.0f, dp)), p.text_dim,
+                   date_name(f.date).c_str());
+  y += 28.0f + kGap;
+
+  const float width = max.x - min.x;
+  y += figure_card(ui, flight_figures(f, in_lb), ImVec2(min.x, y), width) + kTileGap;
+
+  if (open.log && !open.log->plan.empty()) {
+    const float height = 36.0f;
+    card(ui, ImVec2(min.x, y), ImVec2(max.x, y + height));
+    const std::string label = tr("Filed plan");
+    label_text(ui, ImVec2(min.x + 12.0f, centred(y, height, ui.css(11.0f))), label, p.text_dim);
+    const float px = min.x + 12.0f + label_width(ui, label) + 14.0f;
+    ui.draw->AddText(ui.face.regular, dp, ImVec2(px, centred(y, height, dp)), p.text,
+                     fit(ui.face.regular, dp, open.log->plan, max.x - 12.0f - px).c_str());
+    y += height + kTileGap;
+  }
+
+  const ImVec2 lmin(min.x, y);
+  card(ui, lmin, max);
+  if (!open.log) {
+    nothing_here(ui, lmin, max, tr("This flight's radio log is no longer kept"),
+                 tr("Settings has how many logs are kept."));
+  } else if (open.log->lines.empty()) {
+    nothing_here(ui, lmin, max, tr("No radio calls"), tr("Nothing was said on this flight."));
+  } else {
+    ImGui::SetCursorScreenPos(ImVec2(lmin.x + 12.0f, lmin.y + 10.0f));
+    // Its own scroll for each flight.
+    ImGui::PushID((f.date + f.out + f.log).c_str());
+    ImGui::BeginChild("flight_log", ImVec2(width - 24.0f, max.y - lmin.y - 20.0f),
+                      ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
+    const Ui inner{ui.face, ui.p, ImGui::GetWindowDrawList(), ui.frame};
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float avail = ImGui::GetContentRegionAvail().x;
+    const float top = ImGui::GetWindowPos().y;
+    const float bottom = top + ImGui::GetWindowHeight();
+    float ly = origin.y + 2.0f;
+    for (const gui::FlightLogLine &line : open.log->lines) {
+      HudEntry entry;
+      entry.kind = line.pilot ? "pilot" : "atc";
+      entry.text = line.text;
+      entry.spoken_by = line.position;
+      Bubble b = measure_bubble(inner, entry, line.speaker, std::floor(avail * 0.82f));
+      b.speaker = upper(line.speaker);
+      b.tag = line.time;
+      if (ly + b.height >= top && ly <= bottom) {
+        bubble(inner, entry, b, origin.x + 2.0f, origin.x + avail - 8.0f, ly);
+      }
+      ly += b.height + 10.0f;
+    }
+    ImGui::SetCursorScreenPos(origin);
+    ImGui::Dummy(ImVec2(1.0f, ly - origin.y));
+    ImGui::EndChild();
+    ImGui::PopID();
+  }
+  if (leave) {
+    state.open_flight.reset();
+  }
+}
+
+// Every flight of the range, newest first; one whose radio log is kept opens it.
+// Returns its height.
+float flight_table(const Ui &ui, PanelViewState &state, const gui::LogbookStats &stats, ImVec2 min, float width,
+                   float at_least) {
+  const Palette &p = ui.p;
+  const float height = std::max(
+      at_least, 8.0f + kTrafficHead + 4.0f + kFlightRow * static_cast<float>(stats.flights.size()) + 8.0f);
+  card(ui, min, ImVec2(min.x + width, min.y + height));
+  const float ix = min.x + 12.0f;
+  const float chevron = 18.0f;  // at the end of a row that opens
+  const float iw = width - 24.0f - chevron;
+  struct Column {
+    std::string label;
+    float at;
+    float next;
+    bool right;  // numbers stand under each other from the right
+  };
+  // A narrow window leaves out when it left and arrived.
+  const bool wide = width >= kHomeOneRow;
+  const std::vector<Column> columns =
+      wide ? std::vector<Column>{{tr("Date"), 0.0f, 0.115f, false},
+                                 {tr("Flight"), 0.115f, 0.21f, false},
+                                 {tr("Aircraft"), 0.21f, 0.365f, false},
+                                 {tr("Route"), 0.365f, 0.52f, false},
+                                 {tr("Block"), 0.65f, 0.715f, true},
+                                 {tr("Air"), 0.715f, 0.78f, true},
+                                 {tr("Night"), 0.78f, 0.845f, true},
+                                 {tr("Ldg"), 0.845f, 0.90f, true},
+                                 {tr("Distance"), 0.90f, 1.0f, true},
+                                 {tr("Out"), 0.52f, 0.585f, false},
+                                 {tr("In"), 0.585f, 0.65f, false}}
+           : std::vector<Column>{{tr("Date"), 0.0f, 0.145f, false},
+                                 {tr("Flight"), 0.145f, 0.26f, false},
+                                 {tr("Aircraft"), 0.26f, 0.455f, false},
+                                 {tr("Route"), 0.455f, 0.635f, false},
+                                 {tr("Block"), 0.635f, 0.705f, true},
+                                 {tr("Air"), 0.705f, 0.765f, true},
+                                 {tr("Night"), 0.765f, 0.835f, true},
+                                 {tr("Ldg"), 0.835f, 0.885f, true},
+                                 {tr("Distance"), 0.885f, 1.0f, true}};
+  float y = min.y + 8.0f;
+  for (const Column &c : columns) {
+    const float w = label_width(ui, c.label, 10.0f);
+    const float x = c.right ? ix + c.next * iw - w : ix + c.at * iw;
+    label_text(ui, ImVec2(x, centred(y, kTrafficHead, ui.css(10.0f))), c.label, p.text_dim, 10.0f);
+  }
+  y += kTrafficHead;
+  ui.draw->AddLine(ImVec2(ix, y), ImVec2(ix + iw + chevron, y), p.border, 1.0f);
+  y += 4.0f;
+
+  int row_id = 0;
+  const float px = ui.css(13.0f);
+  const float top = ImGui::GetWindowPos().y;
+  const float bottom = top + ImGui::GetWindowHeight();
+  for (const gui::LoggedFlight &f : stats.flights) {
+    ++row_id;
+    // Only what is on screen is drawn; the rest only takes its height.
+    if (y + kFlightRow >= top && y <= bottom) {
+      if (f.log_kept && ui.frame.read_log != nullptr) {
+        const ImVec2 rmin(ix - 6.0f, y);
+        const ImVec2 size(iw + chevron + 12.0f, kFlightRow);
+        ImGui::SetCursorScreenPos(rmin);
+        ImGui::PushID(row_id);
+        if (ImGui::InvisibleButton("open", size)) {
+          ui.later([&state, flight = f, read = ui.frame.read_log] {
+            state.open_flight = OpenFlight{flight, read(flight)};
+          });
+        }
+        ImGui::PopID();
+        const bool hovered = ImGui::IsItemHovered();
+        if (hovered) {
+          ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+          ui.draw->AddRectFilled(rmin, ImVec2(rmin.x + size.x, rmin.y + size.y),
+                                 faded(p.accent, 0.08f), 8.0f);
+        }
+        const ImVec2 tip(ix + iw + chevron - 2.0f, y + kFlightRow * 0.5f);
+        const ImVec2 points[] = {{tip.x - 4.0f, tip.y - 4.0f}, tip, {tip.x - 4.0f, tip.y + 4.0f}};
+        ui.draw->AddPolyline(points, 3, hovered ? p.accent : p.text_dim, 1.5f);
+      }
+      std::string aircraft = f.aircraft_type;
+      if (!f.registration.empty()) {
+        aircraft += (aircraft.empty() ? "" : " \xC2\xB7 ") + f.registration;
+      }
+      const std::string values[] = {
+          date_name(f.date), f.callsign, aircraft, route_name(f),
+          gui::format_hours(f.block_minutes), gui::format_hours(f.air_minutes),
+          gui::format_hours(f.night_minutes), std::to_string(f.day_landings + f.night_landings),
+          gui::format_thousands(f.distance_nm) + " nm", f.out, f.in};
+      for (std::size_t i = 0; i < columns.size(); ++i) {
+        const Column &c = columns[i];
+        const bool strong = i == 1 || i == 4;
+        // No night flown is said quietly.
+        const bool quiet = i == 0 || i == 2 || (i == 6 && f.night_minutes == 0);
+        ImFont *font = strong ? ui.face.semibold : ui.face.regular;
+        const std::string said = fit(font, px, values[i], (c.next - c.at) * iw - 8.0f);
+        const float x =
+            c.right ? ix + c.next * iw - measure(font, px, said).x : ix + c.at * iw;
+        ui.draw->AddText(font, px, ImVec2(x, centred(y, kFlightRow, px)),
+                         quiet ? p.text_dim : p.text, said.c_str());
+      }
+    }
+    y += kFlightRow;
+  }
+  return height;
+}
+
+void logbook_tab(const Ui &ui, PanelSession &session, PanelViewState &state, ImVec2 min,
+                 ImVec2 max) {
+  const Palette &p = ui.p;
+  if (state.open_flight) {
+    flight_log(ui, state, session.fuel_in_lb(), min, max);
+    return;
+  }
+  const gui::LogbookStats &stats = figures(ui);
+  if (stats.career.flights == 0) {
+    card(ui, min, max);
+    nothing_here(ui, min, max, tr("No flights yet"),
+                 tr("A flight is added when you have landed, stopped and shut down the engines."));
+    return;
+  }
+
+  // ---- the range, which everything under it follows ----
+  label_text(ui, ImVec2(min.x + 4.0f, centred(min.y, 28.0f, ui.css(11.0f))),
+             stats.bars.empty() ? ""
+                                : bar_name(stats.bars.front()) + " \xE2\x80\x93 " +
+                                      bar_name(stats.bars.back()),
+             p.text_dim);
+  state.logbook_range = static_cast<gui::LogbookRange>(
+      segmented(ui, "logbook_range", max.x, min.y, {tr("30 days"), tr("12 months"), tr("All")},
+                static_cast<int>(state.logbook_range), nullptr));
+
+  ImGui::SetCursorScreenPos(ImVec2(min.x, min.y + 28.0f + kGap));
+  ImGui::BeginChild("logbook", ImVec2(max.x - min.x, max.y - min.y - 28.0f - kGap),
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
+  const Ui inner{ui.face, ui.p, ImGui::GetWindowDrawList(), ui.frame};
+  const ImVec2 origin = ImGui::GetCursorScreenPos();
+  const float width = ImGui::GetContentRegionAvail().x - (ImGui::GetScrollMaxY() > 0.0f ? 6.0f : 0.0f);
+  float y = origin.y;
+
+  y += figure_card(inner, range_figures(stats, session.fuel_in_lb()), ImVec2(origin.x, y), width) +
+       kTileGap;
+
+  // Side by side, or the hours above the other two in a narrow window.
+  const bool one_row = width >= kHomeOneRow;
+  const float chart_w = one_row ? std::floor((width - kTileGap * 2.0f) * 0.54f) : width;
+  hours_chart(inner, stats, ImVec2(origin.x, y), ImVec2(origin.x + chart_w, y + kChartHeight));
+  float x = origin.x + chart_w + kTileGap;
+  float share_w = (width - chart_w - kTileGap * 2.0f) * 0.5f;
+  if (!one_row) {
+    y += kChartHeight + kTileGap;
+    x = origin.x;
+    share_w = (width - kTileGap) * 0.5f;
+  }
+  share_chart(inner, ImVec2(x, y), ImVec2(x + share_w, y + kChartHeight), tr("Aircraft by hours"),
+              stats.aircraft, true);
+  x += share_w + kTileGap;
+  share_chart(inner, ImVec2(x, y), ImVec2(x + share_w, y + kChartHeight),
+              tr("Airports by flights"), stats.airports, false);
+  y += kChartHeight + kTileGap;
+
+  y += flight_table(inner, state, stats, ImVec2(origin.x, y), width,
+                    ImGui::GetWindowHeight() - (y - origin.y));
+  ImGui::SetCursorScreenPos(origin);
+  ImGui::Dummy(ImVec2(1.0f, y - origin.y));
+  ImGui::EndChild();
+}
+
 // --- Settings -------------------------------------------------------------------------
 
 struct Flow {
@@ -1786,6 +2415,24 @@ void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
                "reply language, with the filed plan and the flight's times. flights.csv there "
                "lists every flight and is always kept. Only the newest files are kept; past 100 "
                "keeps them all."));
+  flow.end_setting();
+
+  flow.begin_setting();
+  flow.label(tr("Fuel in"));
+  flow.gap();
+  const bool in_lb = session.fuel_in_lb();
+  const float uw = std::max(button_width(inner, "kg"), button_width(inner, "lb"));
+  if (button(inner, "fuel_kg", ImVec2(flow.x + 2.0f, flow.y), ImVec2(uw, kButtonHeight), "kg",
+             in_lb ? Variant::outlined : Variant::filled, ready)) {
+    flow.ui.later([&session, steady] { session.set_fuel_in_lb(false, steady); });
+  }
+  if (button(inner, "fuel_lb", ImVec2(flow.x + 2.0f + uw + 8.0f, flow.y),
+             ImVec2(uw, kButtonHeight), "lb", in_lb ? Variant::filled : Variant::outlined, ready)) {
+    flow.ui.later([&session, steady] { session.set_fuel_in_lb(true, steady); });
+  }
+  flow.y += kButtonHeight;
+  flow.gap();
+  flow.help(tr("For the Logbook tab and the flight logs. flights.csv is always in kg."));
   flow.end_setting();
 }
 
@@ -2223,6 +2870,8 @@ PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
     home(ui, session, state, content_min, content_max);
   } else if (state.tab == kTrafficTab) {
     traffic_tab(ui, state, content_min, content_max);
+  } else if (state.tab == kLogbookTab) {
+    logbook_tab(ui, session, state, content_min, content_max);
   } else {
     settings(ui, session, state, content_min, content_max);
   }

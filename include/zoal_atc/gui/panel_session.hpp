@@ -159,6 +159,8 @@ public:
   bool auto_readback() const { return auto_readback_; }
   // How many radio logs each logbook folder keeps; zero keeps all.
   std::uint64_t logbook_keep() const { return logbook_keep_; }
+  // Whether fuel is shown in pounds rather than kilograms.
+  bool fuel_in_lb() const { return fuel_in_lb_; }
   bool hud_typing() const { return hud_typing_; }
   bool hud_transcript() const { return hud_transcript_; }
   bool hud_overheard() const { return hud_overheard_; }
@@ -211,6 +213,7 @@ public:
                      std::uint64_t steady_ms);
   void set_auto_readback(bool on, std::uint64_t steady_ms);
   void set_logbook_keep(std::uint64_t keep, std::uint64_t steady_ms);
+  void set_fuel_in_lb(bool in_lb, std::uint64_t steady_ms);
   void set_hud_typing(bool on, std::uint64_t steady_ms);
   void set_hud_transcript(bool on, std::uint64_t steady_ms);
   void set_hud_overheard(bool on, std::uint64_t steady_ms);
@@ -288,6 +291,7 @@ private:
   std::string language_ = "en";
   bool auto_readback_ = false;
   std::uint64_t logbook_keep_ = 20;
+  bool fuel_in_lb_ = false;
   bool hud_typing_ = true;
   bool hud_transcript_ = true;
   bool hud_overheard_ = true;

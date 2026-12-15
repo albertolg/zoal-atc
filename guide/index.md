@@ -67,7 +67,7 @@ System Settings → Privacy & Security → Microphone).
 
 ## 3. Connect SimBrief
 
-![The radio panel's Home tab: cards for the flight, COM1, altitude, traffic, facility and filed plan above the radio log, with a box to type a transmission at the bottom](images/panel-home.png)
+![The radio panel's Home tab: cards for the flight and its filed plan, the last 30 days' hours, total time and last flight above the radio log, with a box to type a transmission at the bottom](images/panel-home.png)
 *The radio panel. Screenshots in this guide are drawn by the plugin's own
 code from a scripted session, not a live flight.*
 

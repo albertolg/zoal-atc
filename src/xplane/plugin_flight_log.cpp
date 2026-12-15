@@ -32,6 +32,12 @@ std::uint64_t g_last_sample_ms = 0;
 std::mutex g_plan_mutex;
 std::optional<std::string> g_pending_plan;
 
+std::int64_t wall_ms() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::system_clock::now().time_since_epoch())
+      .count();
+}
+
 void log_flight(const std::optional<telemetry::FlightRecord> &flight) {
   if (!flight || !g_logbook) {
     return;
@@ -77,9 +83,7 @@ void tick_flight_log() {
 
   telemetry::FlightSample s;
   s.steady_ms = now;
-  s.wall_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                  std::chrono::system_clock::now().time_since_epoch())
-                  .count();
+  s.wall_ms = wall_ms();
   s.held = read_i(g_datarefs.paused) != 0 || read_i(g_datarefs.in_replay) != 0;
   s.on_ground = read_i(g_datarefs.onground_any) != 0;
   const auto engines = read_array_i(g_datarefs.engine_burning, kMaxEngines);
@@ -95,6 +99,23 @@ void tick_flight_log() {
   s.aircraft_type = aircraft_name(g_datarefs.acf_icao);
   s.registration = aircraft_name(g_datarefs.acf_tailnum);
   log_flight(g_flight_timer.sample(s));
+}
+
+const gui::LogbookStats *logbook_figures(gui::LogbookRange range) {
+  static gui::LogbookStats stats;
+  static std::uint64_t seen_revision = 0;
+  static std::int64_t seen_day = 0;
+  if (!g_logbook) {
+    return nullptr;
+  }
+  const std::uint64_t revision = g_logbook->flights_revision();
+  const std::int64_t today = gui::day_of(wall_ms());
+  if (revision == 0 || revision != seen_revision || range != stats.range || today != seen_day) {
+    stats = gui::logbook_stats(g_logbook->flights(), range, today);
+    seen_revision = g_logbook->flights_revision();
+    seen_day = today;
+  }
+  return &stats;
 }
 
 void end_flight_log() {

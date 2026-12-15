@@ -1,16 +1,36 @@
 #ifndef ZOAL_ATC_GUI_LOGBOOK_HPP
 #define ZOAL_ATC_GUI_LOGBOOK_HPP
 
+#include "zoal_atc/gui/flight_stats.hpp"
 #include "zoal_atc/telemetry/flight_timer.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace zoal_atc::gui {
+
+// FlightLog is one flight's radio log, read back.
+struct FlightLogLine {
+  std::string time;      // "HH:MM:SSZ"
+  std::string speaker;   // a callsign, or the station's name
+  std::string position;  // the station's seat ("tower", ...); empty when unknown
+  std::string text;
+  bool pilot = false;
+};
+struct FlightLog {
+  std::string plan;  // the filed plan on one line; empty without one
+  std::vector<FlightLogLine> lines;
+};
+
+// parse_flight_log reads a log this plugin wrote, for the flight of callsign.
+FlightLog parse_flight_log(const std::string &text, const std::string &callsign);
 
 // Logbook keeps a flight's own conversation with ATC on the pilot's own disk,
 // under the plugin folder:
@@ -73,6 +93,18 @@ public:
   // told by their name: "<callsign>-<date>.log". Returns how many went.
   std::size_t remove_daily_logs();
 
+  // flights is every row of flights.csv, as of the last flight written, and
+  // flights_revision a number that changes when it does.
+  std::vector<LoggedFlight> flights();
+  std::uint64_t flights_revision() const;
+
+  // set_fuel_in_lb writes the logs' fuel in pounds. flights.csv is always in kg.
+  void set_fuel_in_lb(bool in_lb);
+
+  // read_log is a flight's radio log as the pilot heard it, or in English where
+  // only that is kept; nullopt when it is gone.
+  std::optional<FlightLog> read_log(const LoggedFlight &flight) const;
+
   const std::string &root() const { return root_; }
 
 private:
@@ -81,15 +113,19 @@ private:
   // The log of the flight now flown, named by its first line.
   const std::string &flight_file(const std::string &at);
   void prune(const std::string &dir) const;
+  void read_flights();
 
   std::string root_;
   mutable std::mutex mutex_;
   std::string callsign_;
   std::string language_ = "en";
+  bool fuel_in_lb_ = false;
   std::string plan_;  // the filed plan as it is written; empty without one
   std::string file_;  // the flight's log; empty until its first line
   // The plan each of the flight's files was last given.
   std::unordered_map<std::string, std::string> headed_;
+  std::vector<LoggedFlight> flights_;
+  std::uint64_t flights_revision_ = 0;  // zero until flights.csv is read
   std::size_t keep_ = kDefaultKeep;
   std::unordered_set<std::string> written_;
   std::deque<std::string> written_order_;

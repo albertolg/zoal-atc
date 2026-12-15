@@ -140,7 +140,7 @@ int main() {
                                  "Night         0:05\n"
                                  "Landings      1 day, 0 night\n"
                                  "Distance      273 nm\n"
-                                 "Fuel used     2901 kg\n"
+                                 "Fuel used     2,901 kg\n"
                                  "Max altitude  34010 ft\n"
                                  "Total         1:15 in 1 flight\n"
                                  "=============================\n";
@@ -160,10 +160,56 @@ int main() {
 
     const std::string csv = slurp(dir / "flights.csv");
     require(csv.find("\n2026-11-22,ACA401,A320,C-FD SN,CYUL,CYYZ,22:05Z,22:15Z,23:15Z,23:20Z,"
-                     "1:15,1:00,0:05,1,0,273,2901,34010\n") != std::string::npos,
+                     "1:15,1:00,0:05,1,0,273,2901,34010,ACA401-2026-11-22-2200Z.log\n") != std::string::npos,
             "flights.csv:\n" + csv);
+    require(flown.flights().size() == 2 && Logbook(dir.string()).flights().size() == 2,
+            "read back, now and after a restart");
+    const auto logged = flown.flights();
+    require(logged[0].log_kept && logged[1].log_kept, "both logs are there");
+    const auto log = flown.read_log(logged[0]);
+    require(log && log->lines.size() == 3, "a log is read back");
+    require(log->plan == "CYUL \xE2\x86\x92 CYYZ \xC2\xB7 A320 \xC2\xB7 34000 ft \xC2\xB7 DUNUP Q905 LEPOS",
+            "with its plan: " + log->plan);
+    require(log->lines[2].time == "00:10:00Z" && log->lines[2].speaker == "Tower" &&
+                log->lines[2].position == "tower" && !log->lines[2].pilot &&
+                log->lines[2].text == "ACA401, cleared to land.",
+            "and who said what");
+    auto elsewhere = logged[0];
+    elsewhere.log = "../flights/" + elsewhere.log;
+    require(!flown.read_log(elsewhere), "a row reaches no other folder");
     flown.set_keep(1);
+    require(!flown.flights()[0].log_kept && !flown.read_log(logged[0]) && flown.flights()[1].log_kept,
+            "a log that was cleared away is gone");
     require(std::filesystem::exists(dir / "flights.csv"), "flights.csv is not pruned");
+  }
+
+  // Who a line is from, the log as heard, and fuel in pounds.
+  {
+    const auto log = zoal_atc::gui::parse_flight_log(
+        "[10:00:00Z] C-GABC: Ottawa Ground, taxi: ready\r\n"
+        "[10:00:05Z] Ottawa Clearance: roger\nsecond line\n",
+        "C-GABC");
+    require(log.lines.size() == 2 && log.lines[0].pilot &&
+                log.lines[0].text == "Ottawa Ground, taxi: ready",
+            "the pilot's line");
+    require(log.lines[1].position == "delivery" && log.lines[1].text == "roger second line" &&
+                log.plan.empty(),
+            "a line run over, and no plan");
+
+    Logbook heard((root / "heard").string());
+    heard.set_callsign("AC1");
+    heard.set_language("es");
+    heard.set_fuel_in_lb(true);
+    heard.record(R"({"kind":"atc","text":"hola","english":"hello","at":"2026-11-22T10:00:00Z"})");
+    zoal_atc::telemetry::FlightRecord flight;
+    flight.out_ms = 1795385100000;
+    flight.fuel_used_kg = 1000;
+    require(heard.record_flight(flight), "written");
+    const auto back = heard.read_log(heard.flights()[0]);
+    require(back && back->lines[0].text == "hola", "as the pilot heard it");
+    require(slurp(root / "heard" / "AC1-2026-11-22-1000Z.log").find("2,205 lb") != std::string::npos &&
+                slurp(root / "heard" / "flights.csv").find(",1000,") != std::string::npos,
+            "pounds in the log, kilograms in flights.csv");
   }
 
   // Set up, then started over before leaving: another file, the same plan.
