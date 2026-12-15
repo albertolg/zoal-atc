@@ -4,8 +4,8 @@
 #include "zoal_atc/gui/hud_layout.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
 #include "zoal_atc/gui/panel_paths.hpp"
-#include "../ui/hud_view.hpp"
-#include "../ui/kit.hpp"
+#include "../imgui_views/hud_view.hpp"
+#include "../imgui_views/kit.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>

@@ -82,7 +82,7 @@ The code is split so that almost everything builds and tests without X-Plane:
 | `src/weather/` | METAR extraction from X-Plane's real-weather files. |
 | `src/transport/` | WebSocket client, endpoint/config parsing, reconnect pacing, bounded queues, JSON helpers. |
 | `src/gui/` | Panel and HUD *models*: `PanelSession`, `HudSession`, `GuiBridge` (the `console.request` / `console.event` bridge), frame codecs, themes, layout, font metrics. |
-| `src/ui/` | ImGui drawing for the panel (`panel_view`) and a small widget kit — shared by the plugin and `panel_preview`. |
+| `src/imgui_views/` | ImGui drawing for the panel (`panel_view`) and a small widget kit — shared by the plugin and `panel_preview`. |
 | `src/xplane/` | The only code that touches the SDK: plugin entry points, commands, menus, datarefs, the ImGui window host, panel and HUD windows. |
 | `tools/panel_preview.cpp` | Off-screen panel renderer used by `make preview`. |
 | `tests/` | One test executable per area, registered in `CMakeLists.txt` with `zoal_atc_add_test`. |

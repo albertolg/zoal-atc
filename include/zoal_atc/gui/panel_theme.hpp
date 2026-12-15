@@ -8,7 +8,7 @@
 namespace zoal_atc::gui {
 
 // The colour themes the panel and HUD ship, by name (the palettes are in
-// src/ui/panel_view.cpp and src/xplane/hud_window.cpp). Stored as
+// src/imgui_views/panel_view.cpp and src/xplane/hud_window.cpp). Stored as
 // `panel_theme` in zoal_atc.cfg, so both windows agree on one.
 inline constexpr std::string_view kDefaultPanelTheme = "graphite";
 

@@ -155,22 +155,22 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
 
     # The HUD's and the panel's drawing: Dear ImGui and the SDK-free core,
     # no X-Plane, so tools/panel_preview can render the same frames.
-    add_library(zoal_atc_ui STATIC
-        src/ui/kit.cpp
-        src/ui/panel_view.cpp
-        src/ui/hud_view.cpp
-        src/ui/traffic_labels_view.cpp
+    add_library(zoal_atc_imgui_views STATIC
+        src/imgui_views/kit.cpp
+        src/imgui_views/panel_view.cpp
+        src/imgui_views/hud_view.cpp
+        src/imgui_views/traffic_labels_view.cpp
     )
-    target_link_libraries(zoal_atc_ui PUBLIC zoal_atc_imgui zoal_atc_core)
-    set_target_properties(zoal_atc_ui PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_link_libraries(zoal_atc_imgui_views PUBLIC zoal_atc_imgui zoal_atc_core)
+    set_target_properties(zoal_atc_imgui_views PROPERTIES POSITION_INDEPENDENT_CODE ON)
     if(NOT MSVC)
-        target_compile_options(zoal_atc_ui PRIVATE -Wall -Wextra -Wpedantic -fvisibility=hidden)
+        target_compile_options(zoal_atc_imgui_views PRIVATE -Wall -Wextra -Wpedantic -fvisibility=hidden)
     endif()
 endif()
 
 if(ZOAL_ATC_BUILD_PREVIEW)
     add_executable(panel_preview tools/panel_preview.cpp)
-    target_link_libraries(panel_preview PRIVATE zoal_atc_ui)
+    target_link_libraries(panel_preview PRIVATE zoal_atc_imgui_views)
 endif()
 
 if(ZOAL_ATC_BUILD_PLUGIN)
@@ -209,7 +209,7 @@ if(ZOAL_ATC_BUILD_PLUGIN)
     include(cmake/XPMP2.cmake)
     target_link_libraries(zoal_atc PRIVATE xpmp2)
 
-    target_link_libraries(zoal_atc PRIVATE zoal_atc_ui)
+    target_link_libraries(zoal_atc PRIVATE zoal_atc_imgui_views)
 
     target_link_libraries(zoal_atc PRIVATE zoal_atc_core)
     target_include_directories(zoal_atc PRIVATE

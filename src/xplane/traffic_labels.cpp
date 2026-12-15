@@ -5,8 +5,8 @@
 #include "panel_window.hpp"
 #include "zoal_atc/gui/panel_paths.hpp"
 #include "zoal_atc/traffic/screen_projection.hpp"
-#include "../ui/kit.hpp"
-#include "../ui/traffic_labels_view.hpp"
+#include "../imgui_views/kit.hpp"
+#include "../imgui_views/traffic_labels_view.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>

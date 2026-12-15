@@ -9,7 +9,7 @@
 
 // The tags over the traffic: one full-screen Dear ImGui overlay that takes no
 // input (imgui_window.hpp, overlay), drawn in the HUD's style
-// (src/ui/traffic_labels_view.cpp) in place of XPMP2's bitmap labels.
+// (src/imgui_views/traffic_labels_view.cpp) in place of XPMP2's bitmap labels.
 //
 // Main thread only. traffic_layer owns it: it starts and stops it with the
 // traffic, and says what to tag.

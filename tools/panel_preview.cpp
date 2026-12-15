@@ -17,10 +17,10 @@
 // It exists so a change to the panel's look can be checked -- and compared
 // across the three themes -- without starting the sim.
 
-#include "../src/ui/hud_view.hpp"
-#include "../src/ui/kit.hpp"
-#include "../src/ui/panel_view.hpp"
-#include "../src/ui/traffic_labels_view.hpp"
+#include "../src/imgui_views/hud_view.hpp"
+#include "../src/imgui_views/kit.hpp"
+#include "../src/imgui_views/panel_view.hpp"
+#include "../src/imgui_views/traffic_labels_view.hpp"
 #include "zoal_atc/gui/gui_bridge.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
 #include "zoal_atc/gui/panel_session.hpp"

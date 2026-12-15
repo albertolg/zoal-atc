@@ -9,7 +9,7 @@ namespace zoal_atc::gui {
 
 // The tag drawn over each aircraft this plugin renders, in place of XPMP2's
 // one-line bitmap label. What it says depends on how far the camera is: the
-// near ones say the most. No ImGui and no X-Plane; src/ui/traffic_labels_view
+// near ones say the most. No ImGui and no X-Plane; src/imgui_views/traffic_labels_view
 // draws it, src/xplane/traffic_labels places it.
 
 enum class LabelDetail {

@@ -11,7 +11,7 @@ namespace zoal_atc::gui {
 
 // What the panel's Traffic tab shows: the aircraft this plugin draws for the
 // console, in the words the panel writes them in. No ImGui and no X-Plane;
-// src/ui/panel_view.cpp draws it and src/xplane fills it once a frame.
+// src/imgui_views/panel_view.cpp draws it and src/xplane fills it once a frame.
 
 enum class TrafficFilter { all, pilots, ai };
 
