@@ -1,5 +1,5 @@
 // Command mockconsole is a stand-in for the console's traffic component, for
-// developing the plugin before atc.zoal.app serves `traffic` frames.
+// developing the plugin without a console.
 //
 // It speaks just enough of /plugin: it waits for the aircraft's first frame
 // (the client discards anything sharing a segment with the handshake), reads
@@ -12,7 +12,7 @@
 //     reported, standing in for console-controlled traffic.
 //
 // Usage: go run ./tools/mockconsole -listen :8766 -ai 4
-// and in <plugin>/zoal-mp.cfg:  url = ws://127.0.0.1:8766/plugin
+// and in <X-Plane>/Output/preferences/zoal_atc.cfg:  url = ws://127.0.0.1:8766/plugin
 package main
 
 import (
@@ -56,7 +56,7 @@ type inbound struct {
 	Telemetry *telemetry `json:"telemetry"`
 }
 
-// target is one element of a traffic frame, in docs/protocol.md order.
+// target is one element of a traffic frame, in docs/traffic-protocol.md order.
 type target struct {
 	ID       string  `json:"id"`
 	Kind     string  `json:"kind"`

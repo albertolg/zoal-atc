@@ -66,10 +66,6 @@ void lowest_cloud_layer(int &type_out, double &base_ft_out) {
   }
 }
 
-// The traffic picture changes far more slowly than ownship kinematics, so on
-// the 5 Hz surface profile it is decimated to ~2 Hz (docs/data-sources.md's
-// separate traffic column) and the previous extract is reused in between.
-//
 TelemetrySnapshot sample_telemetry() {
   namespace tel = zoal_atc::telemetry;
   TelemetrySnapshot s;

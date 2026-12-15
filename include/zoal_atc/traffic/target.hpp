@@ -27,8 +27,8 @@ struct Identity {
   std::string airline; // ICAO operator designator, e.g. "UAL"
   std::string livery;
   // 24-bit address the console assigned or the participant reports. The
-  // renderer passes it to XPMP2 so the aircraft shows on TCAS with an address
-  // the console recognises as its own (see docs/protocol.md, echo suppression).
+  // renderer passes it to XPMP2 so the aircraft shows on TCAS with it
+  // (docs/traffic-protocol.md).
   std::uint32_t mode_s = 0;
   // The field the aircraft filed to, e.g. "KSFO"; "" where nothing was
   // filed or the console predates it. A label, not a model.

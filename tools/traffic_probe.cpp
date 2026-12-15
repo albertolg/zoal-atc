@@ -1,4 +1,4 @@
-// traffic_probe: a headless zoal-mp client. Connects to a console (or
+// traffic_probe: a headless traffic client. Connects to a console (or
 // tools/mockconsole), reports a fixed ownship position, and prints the traffic
 // it receives through the same TrafficRegistry the plugin uses.
 //

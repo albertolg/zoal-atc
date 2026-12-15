@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-// The dataref-sampling half of the plugin edge (docs/data-sources.md): an
+// The dataref-sampling half of the plugin edge: an
 // SDK-free snapshot of the starter dataref subset, its wire-frame JSON builder
 // (the explicit plugin<->console contract in console/internal/pluginws
 // TelemetrySnapshot — snake_case keys, shared with the Go side), and the
@@ -110,8 +110,7 @@ struct TelemetrySnapshot {
 std::string build_telemetry_frame(const TelemetrySnapshot &snapshot,
                                   std::string_view session_id);
 
-// TelemetryRatePolicy is the state-dependent sampling baseline from
-// docs/data-sources.md ("Sampling rates"): surface ops sample fast, terminal
+// TelemetryRatePolicy is the state-dependent sampling baseline: surface ops sample fast, terminal
 // slower, enroute slow. Values are tunable config, not design constants.
 struct TelemetryRatePolicy {
   double surface_interval_secs = 0.2;  // 5 Hz — taxi/runway incursion monitoring
