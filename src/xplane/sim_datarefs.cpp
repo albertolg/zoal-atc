@@ -63,6 +63,13 @@ void TelemetryDatarefs::resolve() {
   tcas_modeS_id = XPLMFindDataRef("sim/cockpit2/tcas/targets/modeS_id");
   tcas_flight_id = XPLMFindDataRef("sim/cockpit2/tcas/targets/flight_id");
   tcas_icao_type = XPLMFindDataRef("sim/cockpit2/tcas/targets/icao_type");
+
+  engine_burning = XPLMFindDataRef("sim/flightmodel2/engines/engine_is_burning_fuel");
+  fuel_total_kg = XPLMFindDataRef("sim/flightmodel/weight/m_fuel_total");
+  sun_pitch_deg = XPLMFindDataRef("sim/graphics/scenery/sun_pitch_degrees");
+  in_replay = XPLMFindDataRef("sim/time/is_in_replay");
+  acf_icao = XPLMFindDataRef("sim/aircraft/view/acf_ICAO");
+  acf_tailnum = XPLMFindDataRef("sim/aircraft/view/acf_tailnum");
 }
 
 double read_d(XPLMDataRef ref) { return ref ? XPLMGetDatad(ref) : 0.0; }

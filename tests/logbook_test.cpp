@@ -77,6 +77,96 @@ int main() {
               "[22:52:00Z] Toronto Clearance: ACA4096, roger.\n",
           "the Spanish log:\n" + spanish);
 
+  // A flight: its plan, what was said, its times, and its row in flights.csv.
+  {
+    const auto dir = root / "flights";
+    const std::string plan =
+        R"({"hasPlan":true,"callsign":"ACA401","origin":"CYUL","destination":"CYYZ","cruiseAltFt":34000,"aircraftIcao":"A320","route":"DUNUP Q905 LEPOS","importedAt":"2026-11-22T21:00:00Z","newFlight":false})";
+    const std::string plan_text =
+        "======== FLIGHT PLAN ========\n"
+        "Callsign      ACA401\n"
+        "Aircraft      A320\n"
+        "From          CYUL\n"
+        "To            CYYZ\n"
+        "Cruise        34000 ft\n"
+        "Route         DUNUP Q905 LEPOS\n"
+        "=============================\n";
+    const auto file = dir / "ACA401-2026-11-22.log";
+    {
+      Logbook flown(dir.string());
+      flown.set_callsign("ACA401");
+      require(!flown.record_plan(R"({"hasPlan":false})"), "no plan is no plan");
+      require(flown.record_plan(plan), "a plan is taken");
+      require(!std::filesystem::exists(file), "a plan alone leaves no file");
+      flown.record(R"({"kind":"atc","text":"ACA401, roger.","station":"Ground","at":"2026-11-22T22:00:00Z"})");
+      flown.record_plan(plan);  // reloaded: the same plan is not written again
+      flown.record(R"({"kind":"atc","text":"ACA401, taxi.","station":"Ground","at":"2026-11-22T22:01:00Z"})");
+    }
+    // The plugin restarted in the middle of the flight.
+    Logbook flown(dir.string());
+    flown.set_callsign("ACA401");
+    flown.record_plan(plan);
+    flown.record(R"({"kind":"atc","text":"ACA401, cleared to land.","station":"Tower","at":"2026-11-22T23:10:00Z"})");
+    zoal_atc::telemetry::FlightRecord flight;
+    flight.aircraft_type = "A320";
+    flight.registration = "C-FD,SN";
+    flight.from = "CYUL";
+    flight.to = "CYYZ";
+    flight.out_ms = 1795385100000;  // 2026-11-22T22:05:00Z
+    flight.off_ms = flight.out_ms + 10 * 60'000;
+    flight.on_ms = flight.out_ms + 70 * 60'000;
+    flight.in_ms = flight.out_ms + 75 * 60'000;
+    flight.block_ms = 75 * 60'000;
+    flight.air_ms = 60 * 60'000;
+    flight.night_ms = 5 * 60'000;
+    flight.day_landings = 1;
+    flight.distance_nm = 273.4;
+    flight.fuel_used_kg = 2900.6;
+    flight.max_altitude_ft = 34010;
+    require(flown.record_flight(flight), "the flight is written");
+    const std::string once = slurp(file);
+    const std::string expected = plan_text +
+                                 "[22:00:00Z] Ground: ACA401, roger.\n"
+                                 "[22:01:00Z] Ground: ACA401, taxi.\n"
+                                 "[23:10:00Z] Tower: ACA401, cleared to land.\n"
+                                 "======== FLIGHT TIMES =======\n"
+                                 "Aircraft      A320\n"
+                                 "Registration  C-FD,SN\n"
+                                 "From          CYUL\n"
+                                 "To            CYYZ\n"
+                                 "Out           22:05Z\n"
+                                 "Off           22:15Z\n"
+                                 "On            23:15Z\n"
+                                 "In            23:20Z\n"
+                                 "Block         1:15\n"
+                                 "Air           1:00\n"
+                                 "Night         0:05\n"
+                                 "Landings      1 day, 0 night\n"
+                                 "Distance      273 nm\n"
+                                 "Fuel used     2901 kg\n"
+                                 "Max altitude  34010 ft\n"
+                                 "Total         1:15 in 1 flight\n"
+                                 "=============================\n";
+    require(once == expected, "the flight's log:\n" + once);
+
+    // The same plan flown again the same day stands under its own header.
+    flown.record_plan(plan);
+    flown.record(R"({"kind":"atc","text":"ACA401, hello again.","station":"Ground","at":"2026-11-22T23:40:00Z"})");
+    require(slurp(file) == once + "\n" + plan_text + "[23:40:00Z] Ground: ACA401, hello again.\n",
+            "a second flight has its own header");
+    flight.in_ms = 0;  // left running on the taxiway
+    require(flown.record_flight(flight), "the second flight is written");
+    require(slurp(file).find("Total         2:30 in 2 flights") != std::string::npos,
+            "hours are totalled");
+
+    const std::string csv = slurp(dir / "flights.csv");
+    require(csv.find("\n2026-11-22,ACA401,A320,C-FD SN,CYUL,CYYZ,22:05Z,22:15Z,23:15Z,23:20Z,"
+                     "1:15,1:00,0:05,1,0,273,2901,34010\n") != std::string::npos,
+            "flights.csv:\n" + csv);
+    flown.set_keep(1);
+    require(std::filesystem::exists(dir / "flights.csv"), "flights.csv is not pruned");
+  }
+
   // English only for a pilot who hears English.
   Logbook english_only((root / "en-only").string());
   english_only.set_callsign("DAL141");

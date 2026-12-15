@@ -8,6 +8,7 @@
 //   plugin_receiver   the thread reading the console's frames
 //   plugin_ptt        the push-to-talk command
 //   plugin_new_flight a new flight noticed in the sim
+//   plugin_flight_log the flight's hours, timed for the logbook
 //   atc_speech        replies and own calls played on the COM radio
 //   sim_datarefs      the datarefs and the radios
 //   sim_telemetry     the telemetry stream, queries and tunes
@@ -17,6 +18,7 @@
 #include "hud_window.hpp"
 #include "panel_window.hpp"
 #include "plugin_config.hpp"
+#include "plugin_flight_log.hpp"
 #include "plugin_models.hpp"
 #include "plugin_new_flight.hpp"
 #include "plugin_ptt.hpp"
@@ -117,6 +119,7 @@ float flight_loop_callback(float, float, int, void *) {
 
   const double now_secs = read_f(g_datarefs.total_running_time_sec);
   check_nearest_airport(now_secs);
+  tick_flight_log();
   process_pending_radio_tunes();
   sample_and_send_telemetry(now_secs);
   process_pending_queries();
@@ -161,6 +164,8 @@ void start_logbook(const std::string &plugin_root) {
   g_gui_bridge.set_event_observer([](const zoal_atc::gui::GuiEvent &event) {
     if (event.event == "comm_log" && g_logbook) {
       g_logbook->record(event.payload_json);
+    } else if (event.event == "flight_plan" && g_logbook) {
+      g_logbook->record_plan(event.payload_json);
     }
   });
 }
@@ -319,6 +324,7 @@ PLUGIN_API void XPluginStop() {
   g_websocket.reset();
   // The receiver thread is gone, so nothing can be writing a line.
   g_gui_bridge.set_event_observer(nullptr);
+  end_flight_log();
   g_logbook.reset();
   release_recorder();
   log_line("plugin stopped");
@@ -335,6 +341,12 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID in_from, int message,
                                       void *param) {
   if (in_from != XPLM_PLUGIN_XPLANE) {
     return;
+  }
+  // Another aircraft, or this one put at another airport: either way the flight
+  // being timed is over.
+  if (message == XPLM_MSG_AIRPORT_LOADED ||
+      (message == XPLM_MSG_PLANE_LOADED && reinterpret_cast<std::intptr_t>(param) == 0)) {
+    end_flight_log();
   }
   if (message == XPLM_MSG_PLANE_LOADED &&
       reinterpret_cast<std::intptr_t>(param) == 0) {

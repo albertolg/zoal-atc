@@ -4,8 +4,13 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -37,6 +42,92 @@ std::string date_of(const std::string &at) {
     return at.substr(0, 10);
   }
   return "undated";
+}
+
+constexpr const char *kPlanTitle = "======== FLIGHT PLAN ========\n";
+constexpr const char *kTimesTitle = "======== FLIGHT TIMES =======\n";
+constexpr const char *kRule = "=============================\n";
+
+constexpr const char *kFlightsFile = "flights.csv";
+constexpr const char *kFlightsColumns =
+    "date,callsign,type,registration,from,to,out,off,on,in,block,air,night,"
+    "day_landings,night_landings,distance_nm,fuel_used_kg,max_altitude_ft\n";
+constexpr int kBlockColumn = 10;
+
+// "YYYY-MM-DDTHH:MM:SS" in UTC.
+std::string utc(std::int64_t wall_ms) {
+  const std::time_t seconds = static_cast<std::time_t>(wall_ms / 1000);
+  std::tm parts{};
+#ifdef _WIN32
+  gmtime_s(&parts, &seconds);
+#else
+  gmtime_r(&seconds, &parts);
+#endif
+  char text[32] = {};
+  std::strftime(text, sizeof(text), "%Y-%m-%dT%H:%M:%S", &parts);
+  return text;
+}
+
+// "HH:MMZ", or nothing for a time that never happened.
+std::string clock_minutes(std::int64_t wall_ms) {
+  return wall_ms == 0 ? "" : utc(wall_ms).substr(11, 5) + "Z";
+}
+
+std::uint64_t minutes_of(std::uint64_t ms) { return (ms + 30'000) / 60'000; }
+
+// "H:MM", as a logbook has it.
+std::string hours(std::uint64_t minutes) {
+  const std::string rest = std::to_string(minutes % 60);
+  return std::to_string(minutes / 60) + (rest.size() < 2 ? ":0" : ":") + rest;
+}
+
+std::string whole(double value) {
+  return std::to_string(static_cast<long long>(std::llround(value)));
+}
+
+// One "Name        value" line, or nothing without a value.
+std::string row(const std::string &name, const std::string &value) {
+  return value.empty() ? "" : name + std::string(14 - name.size(), ' ') + value + "\n";
+}
+
+// A value that cannot break a row of flights.csv apart.
+std::string cell(std::string value) {
+  std::replace_if(
+      value.begin(), value.end(),
+      [](char c) { return c == ',' || c == '"' || c == '\n' || c == '\r'; }, ' ');
+  return value;
+}
+
+std::string read_all(const std::filesystem::path &path) {
+  std::ifstream in(path, std::ios::binary);
+  return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+struct Totals {
+  std::size_t flights = 0;
+  std::uint64_t minutes = 0;
+};
+
+// Every flight in flights.csv. A row with no block time in it is not one.
+Totals totals_of(const std::filesystem::path &path) {
+  Totals totals;
+  std::ifstream in(path, std::ios::binary);
+  std::string line;
+  while (std::getline(in, line)) {
+    std::size_t start = 0;
+    for (int i = 0; i < kBlockColumn && start != std::string::npos; ++i) {
+      start = line.find(',', start);
+      start = start == std::string::npos ? start : start + 1;
+    }
+    unsigned h = 0;
+    unsigned m = 0;
+    if (start != std::string::npos &&
+        std::sscanf(line.c_str() + start, "%u:%u", &h, &m) == 2) {
+      ++totals.flights;
+      totals.minutes += static_cast<std::uint64_t>(h) * 60 + m;
+    }
+  }
+  return totals;
 }
 
 } // namespace
@@ -134,16 +225,109 @@ bool Logbook::record(const std::string &payload_json) {
   return ok;
 }
 
+bool Logbook::record_plan(const std::string &payload_json) {
+  if (!transport::json_bool_field(payload_json, "hasPlan").value_or(false)) {
+    return false;
+  }
+  const double cruise =
+      transport::json_number_field(payload_json, "cruiseAltFt").value_or(0.0);
+  const std::string plan =
+      kPlanTitle + row("Callsign", field(payload_json, "callsign")) +
+      row("Aircraft", field(payload_json, "aircraftIcao")) +
+      row("From", field(payload_json, "origin")) +
+      row("To", field(payload_json, "destination")) +
+      row("Cruise", cruise > 0.0 ? whole(cruise) + " ft" : "") +
+      row("Route", field(payload_json, "route")) + kRule;
+  std::lock_guard<std::mutex> lock(mutex_);
+  plan_ = plan;
+  return true;
+}
+
+bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
+  const std::string out = utc(flight.out_ms);
+  const std::int64_t ended =
+      std::max({flight.out_ms, flight.off_ms, flight.on_ms, flight.in_ms});
+  const std::string block = hours(minutes_of(flight.block_ms));
+  const std::string air = hours(minutes_of(flight.air_ms));
+  const std::string night = hours(minutes_of(flight.night_ms));
+
+  std::lock_guard<std::mutex> lock(mutex_);
+  std::error_code error;
+  std::filesystem::create_directories(root_, error);
+  const std::filesystem::path flights = std::filesystem::path(root_) / kFlightsFile;
+  const bool fresh = !std::filesystem::exists(flights, error);
+  bool ok = false;
+  {
+    std::ofstream csv(flights, std::ios::app | std::ios::binary);
+    if (fresh) {
+      csv << kFlightsColumns;
+    }
+    csv << date_of(out) << ',' << cell(callsign_) << ',' << cell(flight.aircraft_type) << ','
+        << cell(flight.registration) << ',' << cell(flight.from) << ',' << cell(flight.to)
+        << ',' << clock_minutes(flight.out_ms) << ',' << clock_minutes(flight.off_ms) << ','
+        << clock_minutes(flight.on_ms) << ',' << clock_minutes(flight.in_ms) << ',' << block
+        << ',' << air << ',' << night << ',' << flight.day_landings << ','
+        << flight.night_landings << ',' << whole(flight.distance_nm) << ','
+        << whole(flight.fuel_used_kg) << ',' << whole(flight.max_altitude_ft) << '\n';
+    csv.flush();
+    ok = csv.good();
+  }
+  const Totals totals = totals_of(flights);
+
+  const std::string times =
+      kTimesTitle + row("Aircraft", flight.aircraft_type) +
+      row("Registration", flight.registration) + row("From", flight.from) +
+      row("To", flight.to) + row("Out", clock_minutes(flight.out_ms)) +
+      row("Off", clock_minutes(flight.off_ms)) + row("On", clock_minutes(flight.on_ms)) +
+      row("In", clock_minutes(flight.in_ms)) + row("Block", block) + row("Air", air) +
+      row("Night", night) +
+      row("Landings", std::to_string(flight.day_landings) + " day, " +
+                          std::to_string(flight.night_landings) + " night") +
+      row("Distance", whole(flight.distance_nm) + " nm") +
+      row("Fuel used", whole(flight.fuel_used_kg) + " kg") +
+      row("Max altitude", whole(flight.max_altitude_ft) + " ft") +
+      row("Total", hours(totals.minutes) + " in " + std::to_string(totals.flights) +
+                       (totals.flights == 1 ? " flight" : " flights")) +
+      "=============================";
+  const std::string file = logbook_file_name(callsign_, date_of(utc(ended)));
+  ok = append(root_, file, times) && ok;
+  if (language_ != "en") {
+    ok = append(root_ + "/" + language_, file, times) && ok;
+  }
+  // That plan is flown. The next flight's is fetched anew, even if the same.
+  plan_.clear();
+  headed_.clear();
+  return ok;
+}
+
+// needs_plan says whether the plan is still to be written in a file. After a
+// restart the file itself says: the plan is there, with no flight ended since.
+bool Logbook::needs_plan(const std::string &path) {
+  std::string &headed = headed_[path];
+  if (plan_.empty() || headed == plan_) {
+    return false;
+  }
+  headed = plan_;
+  const std::string written = read_all(path);
+  const auto at = written.rfind(kPlanTitle);
+  return at == std::string::npos || written.compare(at, plan_.size(), plan_) != 0 ||
+         written.find(kTimesTitle, at) != std::string::npos;
+}
+
 bool Logbook::append(const std::string &dir, const std::string &file,
                      const std::string &line) {
   std::error_code error;
   std::filesystem::create_directories(dir, error);
   const std::filesystem::path path = std::filesystem::path(dir) / file;
   const bool fresh = !std::filesystem::exists(path, error);
+  const bool with_plan = needs_plan(path.string());
   {
     std::ofstream out(path, std::ios::app | std::ios::binary);
     if (!out) {
       return false;
+    }
+    if (with_plan) {
+      out << (fresh ? "" : "\n") << plan_;
     }
     out << line << '\n';
   }

@@ -54,6 +54,14 @@ struct TelemetryDatarefs {
   XPLMDataRef tcas_flight_id = nullptr;
   XPLMDataRef tcas_icao_type = nullptr;
 
+  // What only the pilot's logbook reads (plugin_flight_log).
+  XPLMDataRef engine_burning = nullptr;
+  XPLMDataRef fuel_total_kg = nullptr;
+  XPLMDataRef sun_pitch_deg = nullptr;
+  XPLMDataRef in_replay = nullptr;
+  XPLMDataRef acf_icao = nullptr;
+  XPLMDataRef acf_tailnum = nullptr;
+
   void resolve();
 };
 

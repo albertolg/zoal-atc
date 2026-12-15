@@ -47,6 +47,7 @@ add_library(zoal_atc_core STATIC
     src/tts/voice_catalogue.cpp
     src/gui/i18n.cpp
     src/gui/logbook.cpp
+    src/telemetry/flight_timer.cpp
     src/telemetry/telemetry_frame.cpp
     src/telemetry/ownship_identity.cpp
     src/transport/async_websocket_ptt_sink.cpp
@@ -189,6 +190,7 @@ if(ZOAL_ATC_BUILD_PLUGIN)
         src/xplane/xplane_plugin.cpp
         src/xplane/atc_speech.cpp
         src/xplane/plugin_config.cpp
+        src/xplane/plugin_flight_log.cpp
         src/xplane/plugin_models.cpp
         src/xplane/plugin_new_flight.cpp
         src/xplane/plugin_ptt.cpp
@@ -424,6 +426,7 @@ if(ZOAL_ATC_BUILD_TESTS)
     zoal_atc_add_test(zoal_atc_voice_catalogue_tests tests/voice_catalogue_test.cpp)
     zoal_atc_add_test(zoal_atc_i18n_tests tests/i18n_test.cpp)
     zoal_atc_add_test(zoal_atc_logbook_tests tests/logbook_test.cpp)
+    zoal_atc_add_test(zoal_atc_flight_timer_tests tests/flight_timer_test.cpp)
     zoal_atc_add_test(zoal_atc_display_numbers_tests tests/display_numbers_test.cpp)
     zoal_atc_add_test(zoal_atc_traffic_frame_tests tests/traffic_frame_wire_test.cpp)
     zoal_atc_add_test(zoal_atc_track_smoother_tests tests/track_smoother_test.cpp)

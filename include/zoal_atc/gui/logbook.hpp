@@ -1,10 +1,13 @@
 #ifndef ZOAL_ATC_GUI_LOGBOOK_HPP
 #define ZOAL_ATC_GUI_LOGBOOK_HPP
 
+#include "zoal_atc/telemetry/flight_timer.hpp"
+
 #include <cstddef>
 #include <deque>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace zoal_atc::gui {
@@ -24,8 +27,12 @@ namespace zoal_atc::gui {
 // and its text where they did not; a line with no English beside it — the
 // open lookup tier, a typed call — is written in the English file as said.
 //
+// A flight's lines stand under the plan filed for it and end with its times. The
+// plan is written with the flight's first line, so a plan loaded and never flown
+// leaves no file. flights.csv, beside the logs, has a row for every flight.
+//
 // Only the newest files are kept in each folder: keep, 20 unless the pilot
-// changed it in Settings. Zero keeps every file. A file is a day of one
+// changed it in Settings. Zero keeps every file, and flights.csv is always kept. A file is a day of one
 // callsign's flying, so a second flight the same day continues it.
 class Logbook {
 public:
@@ -50,16 +57,29 @@ public:
   // payload is not a line, was overheard, or could not be written.
   bool record(const std::string &payload_json);
 
+  // record_plan takes one flight_plan payload as the plan of the flight that
+  // follows. Returns false when it holds no plan.
+  bool record_plan(const std::string &payload_json);
+
+  // record_flight writes a flight's times under its last line, and its row in
+  // flights.csv. Returns false when either could not be written.
+  bool record_flight(const telemetry::FlightRecord &flight);
+
   const std::string &root() const { return root_; }
 
 private:
+  // Writes a line, under the plan when the file does not have it yet.
   bool append(const std::string &dir, const std::string &file, const std::string &line);
+  bool needs_plan(const std::string &path);
   void prune(const std::string &dir) const;
 
   std::string root_;
   mutable std::mutex mutex_;
   std::string callsign_;
   std::string language_ = "en";
+  std::string plan_;  // the filed plan as it is written; empty without one
+  // The plan each file was last seen to have.
+  std::unordered_map<std::string, std::string> headed_;
   std::size_t keep_ = kDefaultKeep;
   std::unordered_set<std::string> written_;
   std::deque<std::string> written_order_;
