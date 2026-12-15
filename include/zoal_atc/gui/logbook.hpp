@@ -15,8 +15,8 @@ namespace zoal_atc::gui {
 // Logbook keeps a flight's own conversation with ATC on the pilot's own disk,
 // under the plugin folder:
 //
-//   logbook/<callsign>-<date>.log         in English, always
-//   logbook/<language>/<callsign>-<date>.log
+//   logbook/<callsign>-<date>-<time>.log   in English, always
+//   logbook/<language>/<callsign>-<date>-<time>.log
 //                                          as the pilot heard it, where they
 //                                          chose a language other than English
 //
@@ -32,8 +32,8 @@ namespace zoal_atc::gui {
 // leaves no file. flights.csv, beside the logs, has a row for every flight.
 //
 // Only the newest files are kept in each folder: keep, 20 unless the pilot
-// changed it in Settings. Zero keeps every file, and flights.csv is always kept. A file is a day of one
-// callsign's flying, so a second flight the same day continues it.
+// changed it in Settings. Zero keeps every file, and flights.csv is always kept. A file is one flight,
+// so there may be several a day.
 class Logbook {
 public:
   static constexpr std::size_t kDefaultKeep = 20;
@@ -61,16 +61,25 @@ public:
   // follows. Returns false when it holds no plan.
   bool record_plan(const std::string &payload_json);
 
+  // end_flight closes the log: the next line starts another file. The plan stays,
+  // for a flight that never left was only being set up.
+  void end_flight();
+
   // record_flight writes a flight's times under its last line, and its row in
-  // flights.csv. Returns false when either could not be written.
+  // flights.csv, and closes its log. Returns false when either could not be written.
   bool record_flight(const telemetry::FlightRecord &flight);
+
+  // remove_daily_logs deletes the logs of before there was one for each flight,
+  // told by their name: "<callsign>-<date>.log". Returns how many went.
+  std::size_t remove_daily_logs();
 
   const std::string &root() const { return root_; }
 
 private:
-  // Writes a line, under the plan when the file does not have it yet.
+  // Writes a line, under the plan when this flight's log does not have it yet.
   bool append(const std::string &dir, const std::string &file, const std::string &line);
-  bool needs_plan(const std::string &path);
+  // The log of the flight now flown, named by its first line.
+  const std::string &flight_file(const std::string &at);
   void prune(const std::string &dir) const;
 
   std::string root_;
@@ -78,16 +87,18 @@ private:
   std::string callsign_;
   std::string language_ = "en";
   std::string plan_;  // the filed plan as it is written; empty without one
-  // The plan each file was last seen to have.
+  std::string file_;  // the flight's log; empty until its first line
+  // The plan each of the flight's files was last given.
   std::unordered_map<std::string, std::string> headed_;
   std::size_t keep_ = kDefaultKeep;
   std::unordered_set<std::string> written_;
   std::deque<std::string> written_order_;
 };
 
-// logbook_file_name is "<callsign>-<date>.log" with anything a file system
+// logbook_file_name is "<callsign>-<date>-<HHMM>Z.log" for the moment a flight's
+// log began, an RFC 3339 stamp in UTC, with anything a file system
 // would refuse taken out of the callsign; "flight" when there is none.
-std::string logbook_file_name(const std::string &callsign, const std::string &date);
+std::string logbook_file_name(const std::string &callsign, const std::string &at);
 
 }  // namespace zoal_atc::gui
 

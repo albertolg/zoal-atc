@@ -130,7 +130,7 @@ against a running console over a real socket (`live_console_probe <host> <port>
   failed, took more than twelve seconds to start, or could not be played is
   acknowledged `ok:false`.
 - **Logbook.** `logbook/` in the plugin folder holds the pilot's own exchanges
-  with ATC, a file per callsign and UTC day, under the plan from the console's
+  with ATC, a file per flight named for its first line, under the plan from the console's
   `flight_plan` event. `FlightTimer` times the flight in the plugin: out at first
   movement, in at rest after landing with the engines off (or when another
   aircraft or airport is loaded, or the sim closes). Its times end the log and

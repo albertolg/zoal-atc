@@ -291,20 +291,20 @@ const Row kRows[] = {
     {"Logs kept", "Registros guardados", "Journaux conservés", "Registri conservati"},
     {"All", "Todos", "Tous", "Tutti"},
     {"Your conversation with ATC is written to the logbook folder inside the zoal-atc plugin "
-     "folder, one file per callsign and day, in English and in the reply language, with the filed "
+     "folder, one file per flight, in English and in the reply language, with the filed "
      "plan and the flight's times. flights.csv there lists every flight and is always kept. Only "
      "the newest files are kept; past 100 keeps them all.",
      "Su conversación con el ATC se escribe en la carpeta logbook dentro de la carpeta del plugin "
-     "zoal-atc, un archivo por indicativo y día, en inglés y en el idioma de las respuestas, con el "
+     "zoal-atc, un archivo por vuelo, en inglés y en el idioma de las respuestas, con el "
      "plan presentado y los tiempos del vuelo. Allí, flights.csv lista todos los vuelos y se "
      "conserva siempre. Solo se guardan los archivos más recientes; por encima de 100 se guardan todos.",
      "Votre conversation avec l'ATC est écrite dans le dossier logbook du dossier du plugin zoal-atc, "
-     "un fichier par indicatif et par jour, en anglais et dans la langue des réponses, avec le "
+     "un fichier par vol, en anglais et dans la langue des réponses, avec le "
      "plan déposé et les temps de vol. flights.csv y liste tous les vols et est toujours "
      "conservé. Seuls les "
      "fichiers les plus récents sont conservés ; au-delà de 100, tous le sont.",
      "La conversazione con l'ATC viene scritta nella cartella logbook dentro la cartella "
-     "del plugin zoal-atc, un file per nominativo e giorno, in inglese e nella lingua delle "
+     "del plugin zoal-atc, un file per volo, in inglese e nella lingua delle "
      "risposte, con il piano presentato e i tempi del volo. Lì flights.csv elenca tutti i voli "
      "ed è sempre conservato. Si conservano solo i file più recenti; oltre 100 si conservano tutti."},
     // The HUD.

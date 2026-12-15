@@ -64,8 +64,8 @@ int main() {
   require(!book.record(R"({"kind":"pilot","text":"Taxi via Alpha, JZA450","overheard":true,"spokenBy":"JZA450","at":"2026-11-22T22:52:15Z"})"),
           "an overheard pilot is not recorded");
 
-  const std::string english = slurp(root / "ACA4096-2026-11-22.log");
-  const std::string spanish = slurp(root / "es" / "ACA4096-2026-11-22.log");
+  const std::string english = slurp(root / "ACA4096-2026-11-22-2251Z.log");
+  const std::string spanish = slurp(root / "es" / "ACA4096-2026-11-22-2251Z.log");
   require(english ==
               "[22:51:05Z] Toronto Clearance: ACA4096, readback correct.\n"
               "[22:51:20Z] ACA4096: Toronto Clearance, ACA4096, request taxi\n"
@@ -91,10 +91,10 @@ int main() {
         "Cruise        34000 ft\n"
         "Route         DUNUP Q905 LEPOS\n"
         "=============================\n";
-    const auto file = dir / "ACA401-2026-11-22.log";
+    const auto file = dir / "ACA401-2026-11-22-2200Z.log";
+    Logbook flown(dir.string());
+    flown.set_callsign("ACA401");
     {
-      Logbook flown(dir.string());
-      flown.set_callsign("ACA401");
       require(!flown.record_plan(R"({"hasPlan":false})"), "no plan is no plan");
       require(flown.record_plan(plan), "a plan is taken");
       require(!std::filesystem::exists(file), "a plan alone leaves no file");
@@ -102,11 +102,8 @@ int main() {
       flown.record_plan(plan);  // reloaded: the same plan is not written again
       flown.record(R"({"kind":"atc","text":"ACA401, taxi.","station":"Ground","at":"2026-11-22T22:01:00Z"})");
     }
-    // The plugin restarted in the middle of the flight.
-    Logbook flown(dir.string());
-    flown.set_callsign("ACA401");
-    flown.record_plan(plan);
-    flown.record(R"({"kind":"atc","text":"ACA401, cleared to land.","station":"Tower","at":"2026-11-22T23:10:00Z"})");
+    // Past midnight it is still the same flight.
+    flown.record(R"({"kind":"atc","text":"ACA401, cleared to land.","station":"Tower","at":"2026-11-23T00:10:00Z"})");
     zoal_atc::telemetry::FlightRecord flight;
     flight.aircraft_type = "A320";
     flight.registration = "C-FD,SN";
@@ -128,7 +125,7 @@ int main() {
     const std::string expected = plan_text +
                                  "[22:00:00Z] Ground: ACA401, roger.\n"
                                  "[22:01:00Z] Ground: ACA401, taxi.\n"
-                                 "[23:10:00Z] Tower: ACA401, cleared to land.\n"
+                                 "[00:10:00Z] Tower: ACA401, cleared to land.\n"
                                  "======== FLIGHT TIMES =======\n"
                                  "Aircraft      A320\n"
                                  "Registration  C-FD,SN\n"
@@ -149,14 +146,16 @@ int main() {
                                  "=============================\n";
     require(once == expected, "the flight's log:\n" + once);
 
-    // The same plan flown again the same day stands under its own header.
+    // The same plan flown again the same day is another file.
+    const auto second = dir / "ACA401-2026-11-22-2340Z.log";
     flown.record_plan(plan);
     flown.record(R"({"kind":"atc","text":"ACA401, hello again.","station":"Ground","at":"2026-11-22T23:40:00Z"})");
-    require(slurp(file) == once + "\n" + plan_text + "[23:40:00Z] Ground: ACA401, hello again.\n",
-            "a second flight has its own header");
+    require(slurp(file) == once, "the first flight's log is closed");
+    require(slurp(second) == plan_text + "[23:40:00Z] Ground: ACA401, hello again.\n",
+            "the second flight has its own");
     flight.in_ms = 0;  // left running on the taxiway
     require(flown.record_flight(flight), "the second flight is written");
-    require(slurp(file).find("Total         2:30 in 2 flights") != std::string::npos,
+    require(slurp(second).find("Total         2:30 in 2 flights") != std::string::npos,
             "hours are totalled");
 
     const std::string csv = slurp(dir / "flights.csv");
@@ -167,11 +166,47 @@ int main() {
     require(std::filesystem::exists(dir / "flights.csv"), "flights.csv is not pruned");
   }
 
+  // Set up, then started over before leaving: another file, the same plan.
+  {
+    const auto dir = root / "again";
+    Logbook again(dir.string());
+    again.set_callsign("AC1");
+    again.record_plan(R"({"hasPlan":true,"origin":"CYUL","destination":"CYYZ"})");
+    again.record(R"({"kind":"atc","text":"one","at":"2026-11-22T10:00:00Z"})");
+    again.end_flight();
+    again.record(R"({"kind":"atc","text":"two","at":"2026-11-22T10:30:00Z"})");
+    require(logs_in(dir) == 2, "a file each");
+    require(slurp(dir / "AC1-2026-11-22-1030Z.log").find("CYUL") != std::string::npos,
+            "the plan is kept for the flight that leaves");
+  }
+
+  // The old one-a-day logs go, by name, in every folder, and nothing else does.
+  {
+    const auto dir = root / "old";
+    std::filesystem::create_directories(dir / "es");
+    const auto touch = [&dir](const char *name) { std::ofstream(dir / name) << "x\n"; };
+    for (const char *name : {"ACA401-2026-11-22.log", "C-GABC-2026-11-22.log",
+                             "flight-2026-11-22.log", "es/ACA401-2026-11-22.log"}) {
+      touch(name);
+    }
+    for (const char *name : {"ACA401-2026-11-22-2200Z.log", "es/ACA401-2026-11-22-2200Z.log",
+                             "flights.csv", "notes.log", "ACA401-2026-11-22.log.bak"}) {
+      touch(name);
+    }
+    Logbook old(dir.string());
+    require(old.remove_daily_logs() == 4, "four old logs removed");
+    require(logs_in(dir) == 2 && logs_in(dir / "es") == 1, "the new ones kept");
+    require(std::filesystem::exists(dir / "flights.csv") &&
+                std::filesystem::exists(dir / "ACA401-2026-11-22.log.bak"),
+            "and everything else");
+    require(Logbook((root / "nowhere").string()).remove_daily_logs() == 0, "no logbook yet");
+  }
+
   // English only for a pilot who hears English.
   Logbook english_only((root / "en-only").string());
   english_only.set_callsign("DAL141");
   english_only.record(R"({"kind":"atc","text":"DAL141, roger.","at":"2026-11-22T10:00:00Z"})");
-  require(std::filesystem::exists(root / "en-only" / "DAL141-2026-11-22.log"), "the English log");
+  require(std::filesystem::exists(root / "en-only" / "DAL141-2026-11-22-1000Z.log"), "the English log");
   require(!std::filesystem::exists(root / "en-only" / "en"), "and no language folder");
 
   // Only the newest files are kept.
@@ -180,18 +215,19 @@ int main() {
   for (int day = 10; day < 16; ++day) {
     kept.record("{\"kind\":\"atc\",\"text\":\"AC21, roger.\",\"at\":\"2026-11-" +
                 std::to_string(day) + "T10:00:00Z\"}");
+    kept.end_flight();
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
   require(logs_in(root / "kept") == 3, "three files kept");
-  require(std::filesystem::exists(root / "kept" / "flight-2026-11-15.log"), "the newest kept");
-  require(!std::filesystem::exists(root / "kept" / "flight-2026-11-10.log"), "the oldest removed");
+  require(std::filesystem::exists(root / "kept" / "flight-2026-11-15-1000Z.log"), "the newest kept");
+  require(!std::filesystem::exists(root / "kept" / "flight-2026-11-10-1000Z.log"), "the oldest removed");
   kept.set_keep(1);
   require(logs_in(root / "kept") == 1, "a smaller number takes effect at once");
   kept.set_keep(0);
   kept.record(R"({"kind":"atc","text":"AC21, roger.","at":"2026-11-20T10:00:00Z"})");
   require(logs_in(root / "kept") == 2, "zero keeps every file");
 
-  require(zoal_atc::gui::logbook_file_name("a/c 21", "2026-11-22") == "AC21-2026-11-22.log",
+  require(zoal_atc::gui::logbook_file_name("a/c 21", "2026-11-22T09:05:59.123Z") == "AC21-2026-11-22-0905Z.log",
           "a callsign is made safe for a file name");
 
   std::filesystem::remove_all(root);

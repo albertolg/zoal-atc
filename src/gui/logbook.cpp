@@ -10,7 +10,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
+#include <regex>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -98,11 +98,6 @@ std::string cell(std::string value) {
   return value;
 }
 
-std::string read_all(const std::filesystem::path &path) {
-  std::ifstream in(path, std::ios::binary);
-  return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
 struct Totals {
   std::size_t flights = 0;
   std::uint64_t minutes = 0;
@@ -132,7 +127,7 @@ Totals totals_of(const std::filesystem::path &path) {
 
 } // namespace
 
-std::string logbook_file_name(const std::string &callsign, const std::string &date) {
+std::string logbook_file_name(const std::string &callsign, const std::string &at) {
   std::string safe;
   for (const char c : callsign) {
     const auto u = static_cast<unsigned char>(c);
@@ -143,7 +138,10 @@ std::string logbook_file_name(const std::string &callsign, const std::string &da
   if (safe.empty()) {
     safe = "flight";
   }
-  return safe + "-" + date + ".log";
+  const std::string time = clock_of(at);  // "HH:MM:SSZ"
+  const bool timed = time.size() >= 5 && time[2] == ':';
+  return safe + "-" + date_of(at) +
+         (timed ? "-" + time.substr(0, 2) + time.substr(3, 2) + "Z" : "") + ".log";
 }
 
 Logbook::Logbook(std::string root) : root_(std::move(root)) {}
@@ -216,7 +214,7 @@ bool Logbook::record(const std::string &payload_json) {
     speaker = !station.empty() ? station : (!spoken_by.empty() ? spoken_by : "ATC");
   }
   const std::string prefix = "[" + clock_of(at) + "] " + speaker + ": ";
-  const std::string file = logbook_file_name(callsign_, date_of(at));
+  const std::string file = flight_file(at);
 
   bool ok = append(root_, file, prefix + (english.empty() ? text : english));
   if (language_ != "en") {
@@ -245,8 +243,6 @@ bool Logbook::record_plan(const std::string &payload_json) {
 
 bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
   const std::string out = utc(flight.out_ms);
-  const std::int64_t ended =
-      std::max({flight.out_ms, flight.off_ms, flight.on_ms, flight.in_ms});
   const std::string block = hours(minutes_of(flight.block_ms));
   const std::string air = hours(minutes_of(flight.air_ms));
   const std::string night = hours(minutes_of(flight.night_ms));
@@ -289,7 +285,7 @@ bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
       row("Total", hours(totals.minutes) + " in " + std::to_string(totals.flights) +
                        (totals.flights == 1 ? " flight" : " flights")) +
       "=============================";
-  const std::string file = logbook_file_name(callsign_, date_of(utc(ended)));
+  const std::string file = flight_file(out);
   ok = append(root_, file, times) && ok;
   if (language_ != "en") {
     ok = append(root_ + "/" + language_, file, times) && ok;
@@ -297,21 +293,47 @@ bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
   // That plan is flown. The next flight's is fetched anew, even if the same.
   plan_.clear();
   headed_.clear();
+  file_.clear();
   return ok;
 }
 
-// needs_plan says whether the plan is still to be written in a file. After a
-// restart the file itself says: the plan is there, with no flight ended since.
-bool Logbook::needs_plan(const std::string &path) {
-  std::string &headed = headed_[path];
-  if (plan_.empty() || headed == plan_) {
-    return false;
+void Logbook::end_flight() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  headed_.clear();
+  file_.clear();
+}
+
+const std::string &Logbook::flight_file(const std::string &at) {
+  if (file_.empty()) {
+    file_ = logbook_file_name(callsign_, at);
   }
-  headed = plan_;
-  const std::string written = read_all(path);
-  const auto at = written.rfind(kPlanTitle);
-  return at == std::string::npos || written.compare(at, plan_.size(), plan_) != 0 ||
-         written.find(kTimesTitle, at) != std::string::npos;
+  return file_;
+}
+
+std::size_t Logbook::remove_daily_logs() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  std::error_code error;
+  std::vector<std::filesystem::path> dirs{root_};
+  for (const auto &entry : std::filesystem::directory_iterator(root_, error)) {
+    if (entry.is_directory(error)) {
+      dirs.push_back(entry.path());
+    }
+  }
+  static const std::regex daily("[A-Za-z0-9_-]+-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.log");
+  std::vector<std::filesystem::path> old;
+  for (const auto &dir : dirs) {
+    for (const auto &entry : std::filesystem::directory_iterator(dir, error)) {
+      if (entry.is_regular_file(error) &&
+          std::regex_match(entry.path().filename().string(), daily)) {
+        old.push_back(entry.path());
+      }
+    }
+  }
+  std::size_t removed = 0;
+  for (const auto &path : old) {
+    removed += std::filesystem::remove(path, error) ? 1 : 0;
+  }
+  return removed;
 }
 
 bool Logbook::append(const std::string &dir, const std::string &file,
@@ -320,7 +342,8 @@ bool Logbook::append(const std::string &dir, const std::string &file,
   std::filesystem::create_directories(dir, error);
   const std::filesystem::path path = std::filesystem::path(dir) / file;
   const bool fresh = !std::filesystem::exists(path, error);
-  const bool with_plan = needs_plan(path.string());
+  std::string &headed = headed_[path.string()];
+  const bool with_plan = !plan_.empty() && headed != plan_;
   {
     std::ofstream out(path, std::ios::app | std::ios::binary);
     if (!out) {
@@ -328,6 +351,7 @@ bool Logbook::append(const std::string &dir, const std::string &file,
     }
     if (with_plan) {
       out << (fresh ? "" : "\n") << plan_;
+      headed = plan_;
     }
     out << line << '\n';
   }

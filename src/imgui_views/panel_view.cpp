@@ -1782,7 +1782,7 @@ void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
   flow.y += kButtonHeight;
   flow.gap();
   flow.help(tr("Your conversation with ATC is written to the logbook folder inside the "
-               "zoal-atc plugin folder, one file per callsign and day, in English and in the "
+               "zoal-atc plugin folder, one file per flight, in English and in the "
                "reply language, with the filed plan and the flight's times. flights.csv there "
                "lists every flight and is always kept. Only the newest files are kept; past 100 "
                "keeps them all."));

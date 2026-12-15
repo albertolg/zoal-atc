@@ -3,6 +3,7 @@
 #include "hud_window.hpp"
 #include "panel_window.hpp"
 #include "plugin_config.hpp"
+#include "plugin_flight_log.hpp"
 #include "plugin_models.hpp"
 #include "plugin_runtime.hpp"
 #include "sim_datarefs.hpp"
@@ -389,6 +390,14 @@ std::optional<LocalAnswer> handle_local_gui_action(const std::string &action,
     // be the moment the console has gone quiet.
     zoal_atc::xplane::show_panel();
     return LocalAnswer{true, R"({"opened":true})", ""};
+  }
+  if (action == "end_flight_session") {
+    // The console ends the session; here it ends the flight's log. Not in the
+    // air, where the flight and its hours go on.
+    if (read_i(g_datarefs.onground_any) != 0) {
+      end_flight_log();
+    }
+    return std::nullopt;
   }
   if (action == "tune_radio") {
     // The pilot's own radio, so the plugin turns the knob itself. The bridge

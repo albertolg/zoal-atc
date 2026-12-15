@@ -6,11 +6,15 @@
 #include "zoal_atc/telemetry/flight_timer.hpp"
 #include "zoal_atc/telemetry/ownship_identity.hpp"
 #include "zoal_atc/telemetry/telemetry_frame.hpp"
+#include "zoal_atc/transport/json_util.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <mutex>
 #include <optional>
+#include <string>
+#include <utility>
 
 namespace zoal_atc::xplane::plugin {
 
@@ -25,6 +29,9 @@ constexpr double kNightSunPitchDeg = -6.0;
 telemetry::FlightTimer g_flight_timer;
 std::uint64_t g_last_sample_ms = 0;
 
+std::mutex g_plan_mutex;
+std::optional<std::string> g_pending_plan;
+
 void log_flight(const std::optional<telemetry::FlightRecord> &flight) {
   if (!flight || !g_logbook) {
     return;
@@ -38,9 +45,30 @@ std::string aircraft_name(XPLMDataRef ref) {
                                    kAircraftNameWidth);
 }
 
+void take_pending_plan() {
+  std::optional<std::string> plan;
+  {
+    std::lock_guard<std::mutex> lock(g_plan_mutex);
+    plan.swap(g_pending_plan);
+  }
+  if (!plan || !g_logbook) {
+    return;
+  }
+  if (transport::json_bool_field(*plan, "newFlight").value_or(false)) {
+    end_flight_log();
+  }
+  g_logbook->record_plan(*plan);
+}
+
 } // namespace
 
+void queue_flight_plan(std::string payload_json) {
+  std::lock_guard<std::mutex> lock(g_plan_mutex);
+  g_pending_plan = std::move(payload_json);
+}
+
 void tick_flight_log() {
+  take_pending_plan();
   const std::uint64_t now = monotonic_ms();
   if (now - g_last_sample_ms < kSampleEveryMs) {
     return;
@@ -69,6 +97,11 @@ void tick_flight_log() {
   log_flight(g_flight_timer.sample(s));
 }
 
-void end_flight_log() { log_flight(g_flight_timer.finish()); }
+void end_flight_log() {
+  log_flight(g_flight_timer.finish());
+  if (g_logbook) {
+    g_logbook->end_flight();
+  }
+}
 
 } // namespace zoal_atc::xplane::plugin

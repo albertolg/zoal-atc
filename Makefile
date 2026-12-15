@@ -260,7 +260,10 @@ install-plugin: plugin models
 		echo "pass LOCAL_XPLANE_PLUGIN_DIR=/path/to/X-Plane/Resources/plugins/zoal-atc" >&2; \
 		exit 1; \
 	fi
-	rm -rf "$(LOCAL_XPLANE_PLUGIN_DIR)"
+	@# The pilot's logbook lives in here too, and is not ours to replace.
+	if [ -d "$(LOCAL_XPLANE_PLUGIN_DIR)" ]; then \
+		find "$(LOCAL_XPLANE_PLUGIN_DIR)" -mindepth 1 -maxdepth 1 ! -name logbook -exec rm -rf {} +; \
+	fi
 	ZOAL_ATC_MODELS="$(ZOAL_ATC_MODELS)" ./scripts/package-release.sh "$(PLUGIN_PLATFORM_DIR)" "$(PLUGIN_XPL)" "$(LOCAL_XPLANE_PLUGIN_DIR)"
 	./scripts/verify-release-tree.sh "$(LOCAL_XPLANE_PLUGIN_DIR)" "$(PLUGIN_PLATFORM_DIR)"
 	@echo "installed into $(LOCAL_XPLANE_PLUGIN_DIR)"

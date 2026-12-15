@@ -159,13 +159,16 @@ void start_windows() {
 void start_logbook(const std::string &plugin_root) {
   g_logbook = std::make_unique<zoal_atc::gui::Logbook>(
       zoal_atc::gui::join_path(plugin_root, "logbook"));
+  if (const std::size_t removed = g_logbook->remove_daily_logs(); removed > 0) {
+    log_line("logbook: removed " + std::to_string(removed) + " logs in the old one-a-day format");
+  }
   g_logbook->set_keep(static_cast<std::size_t>(g_logbook_keep));
   g_logbook->set_language(zoal_atc::gui::ui_language());
   g_gui_bridge.set_event_observer([](const zoal_atc::gui::GuiEvent &event) {
     if (event.event == "comm_log" && g_logbook) {
       g_logbook->record(event.payload_json);
-    } else if (event.event == "flight_plan" && g_logbook) {
-      g_logbook->record_plan(event.payload_json);
+    } else if (event.event == "flight_plan") {
+      queue_flight_plan(event.payload_json);
     }
   });
 }
