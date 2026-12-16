@@ -45,6 +45,31 @@ struct HudPlanNotice {
 std::optional<HudPlanNotice> parse_plan_notice(const std::string &event,
                                                const std::string &payload_json);
 
+// --- choosing a call with a key or a joystick button --------------------------
+
+// The keys of the two entries of the call menu that are not calls: tuning the
+// channel the position sent the pilot to, and leaving without a call.
+inline constexpr const char *kHudPickNext = "@next";
+inline constexpr const char *kHudPickNone = "@none";
+
+// One entry of the call menu a pilot walks with up and down, in the order the
+// call strip draws them.
+struct HudPick {
+  // The call's key, or kHudPickNext / kHudPickNone.
+  std::string key;
+  // In English: the view translates it.
+  std::string label;
+  // A call is shut while it is in flight and while the channel is busy
+  // (x-z7a/atc#1143); the light skips it.
+  bool enabled = true;
+  // Selecting it shows its options rather than making a call.
+  bool choice = false;
+  bool readback = false;
+};
+
+// How long the call menu stays open with nobody pressing anything.
+inline constexpr std::uint64_t kHudPickIdleMs = 15'000;
+
 // How long a plan notice stays up.
 inline constexpr std::int64_t kHudPlanNoticeMs = 8'000;
 // An event older than this when it arrives is the bridge's cache replaying it,
@@ -105,6 +130,38 @@ public:
   // none is open, or the menu no longer offers it.
   const HudCallItem *open_choice() const;
   void toggle_choice(const std::string &key);
+
+  // --- the call menu, walked with buttons --------------------------------------
+  //
+  // The call strip as a menu a pilot works without the mouse. It is held, like
+  // a push-to-talk key: pressing the button opens it with "No action" lit, up
+  // and down move the light while it is held, and letting go makes the lit
+  // entry. So a press that moves nothing does nothing. A choice shows its
+  // options as the entries once let go on it; the next press carries on there.
+  // What is lit is an entry's key, so a menu that changes under the pilot keeps
+  // the light where it was as long as its entry is still there. Nothing about
+  // the bridge changes: a selected call is a pressed one.
+
+  // The entries now, in the strip's order and ending with "No action"; empty
+  // when there is nothing to choose from.
+  std::vector<HudPick> pick_entries() const;
+  bool picking() const { return picking_; }
+  // Whether the button that opened the menu is still down.
+  bool pick_held() const { return pick_held_; }
+  // The lit entry's key while the menu is open; empty otherwise.
+  std::string pick_lit() const;
+  // The button went down: the menu opens (or carries on, showing a choice's
+  // options) with "No action" lit. Nothing to choose from: nothing opens.
+  void pick_open(std::uint64_t steady_ms);
+  // Moves the light to the next enabled entry, down for a positive step and
+  // up for a negative one, round from the last to the first.
+  void pick_move(int step, std::uint64_t steady_ms);
+  // The button came up: makes the lit call, tunes the lit channel, opens the
+  // lit choice (the menu stays up for the next press), or, on "No action",
+  // shuts the menu and any choice with no call.
+  void pick_select(std::uint64_t steady_ms, std::int64_t wall_ms);
+  // Shuts the menu and any choice it opened, with no call.
+  void pick_cancel();
   // The pilot typed a call in the HUD: sent as a typed turn, and spoken in
   // their own voice once the console takes it, like a pressed one.
   void submit_text(const std::string &text, std::uint64_t steady_ms);
@@ -195,6 +252,9 @@ public:
   HudTheme theme() const { return theme_; }
   // Fixed or minimized, as the pilot chose in the panel.
   HudMode mode() const { return mode_; }
+  // Vertical or horizontal, as the pilot chose in the panel. The view draws
+  // either; nothing here depends on which.
+  HudLayout layout() const { return layout_; }
   // Where the pilot last left the HUD: the corner it hangs from.
   const HudPlacement &placement() const { return placement_; }
   // The pilot let go of the bar here: it is used at once and saved, so the
@@ -239,6 +299,7 @@ private:
   std::string callsign_;
   HudTheme theme_ = HudTheme::graphite;
   HudMode mode_ = HudMode::fixed;
+  HudLayout layout_ = HudLayout::vertical;
   HudPlacement placement_;
   std::unordered_map<std::uint64_t, Pending> pending_;
 
@@ -263,6 +324,10 @@ private:
   std::unordered_map<std::uint64_t, std::int64_t> heard_at_;
   std::string call_error_;
   std::string open_choice_;
+  bool picking_ = false;
+  bool pick_held_ = false;
+  std::string pick_key_;
+  std::uint64_t pick_touched_ms_ = 0;
   bool holds_until_spoken_ = false;
   struct HeldLine {
     HudEntry entry;

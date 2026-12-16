@@ -26,6 +26,24 @@ Hold the push-to-talk key, speak, let go.
 - If the plugin mishears you, the panel's radio log shows exactly what it
   heard.
 
+### The call menu on a button
+
+To choose a call without the mouse, hold the **menu** button
+(`zoal_atc/menu`) as you would push-to-talk. The HUD's call menu stays up while
+you hold it, with **No action** lit. **Menu up** and **menu down**
+(`zoal_atc/menu_up`, `zoal_atc/menu_down`) move the light, and letting go of the
+menu button makes the lit call. The **hat switch** does the same: while the
+menu button is held, the hat's up and down move the light and the plugin keeps
+them from X-Plane, so the view does not pan (left and right are held back too).
+Let go of the menu button and the hat looks around as usual. This works when the
+hat is set, in X-Plane's joystick settings, to one of the general view commands
+(*hat switch*, *rotate*, *tilt* or *pan* up, down, left, right); a hat set to
+X-Plane's built-in *Look around (POV)* has no command the plugin can take, so
+bind it to those commands instead. Let go on **No action** and nothing is sent, so
+a press that moves nothing is harmless. A choice such as an altitude shows its
+options when you let go on it; hold the button again to pick one. The menu only
+works while the HUD is showing.
+
 ### Typing
 
 Type a call instead of speaking it:
@@ -61,6 +79,20 @@ procedure or **No SID**.
 
 Buttons are the most reliable way to fly if speech recognition struggles with
 your accent or microphone.
+
+### How the HUD is laid out
+
+In the panel's **Settings → Layout**, choose **Vertical** or **Horizontal**.
+
+- **Vertical**, the default, stacks the bar and the buttons down the right of
+  the screen, in a column as narrow as your callsign. It leaves most of the
+  instrument panel in view.
+- **Horizontal** is the older arrangement: the bar runs across the top and the
+  buttons follow it in rows that wrap, which leaves more of the sky unobscured
+  on a short screen.
+
+The buttons do the same thing either way, and so does the call menu on a
+button.
 
 ## Reply languages
 
