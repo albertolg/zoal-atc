@@ -288,6 +288,30 @@ const Row kRows[] = {
      "sopra ti dice subito se è stato accettato. A differenza di tutto il resto, è conservato "
      "dal plugin e non dalla console — deve funzionare quando la console è irraggiungibile, "
      "perché è ciò che la rende raggiungibile. Salvalo vuoto per cancellarlo."},
+    // Group flight mode (x-z7a/zoal-atc#95). "Callsign" already has a row.
+    {"Group flight mode", "Modo vuelo en grupo", "Mode vol en groupe", "Modalità volo di gruppo"},
+    {"Group flying: ATC calls you the callsign below instead of the one your simulator reports "
+     "from your SimBrief plan. Your filed plan, route and clearances are the same either way.",
+     "Vuelo en grupo: el controlador le llama con el indicativo de abajo en lugar del que su "
+     "simulador reporta desde su plan de SimBrief. Su plan presentado, su ruta y sus "
+     "autorizaciones son los mismos en ambos casos.",
+     "Vol en groupe : le contrôleur vous appelle avec l'indicatif ci-dessous au lieu de celui "
+     "que votre simulateur annonce depuis votre plan SimBrief. Votre plan déposé, votre route "
+     "et vos autorisations sont les mêmes dans les deux cas.",
+     "Volo di gruppo: il controllore vi chiama con l'indicativo qui sotto invece di quello che "
+     "il simulatore riporta dal vostro piano SimBrief. Il piano presentato, la rotta e le "
+     "autorizzazioni sono gli stessi in entrambi i casi."},
+    {"For example DAL123", "Por ejemplo DAL123", "Par exemple DAL123", "Ad esempio DAL123"},
+    {"Letters, digits and spaces, up to 12; it is saved upper cased. Used only while group flight "
+     "mode is on. Save it empty to go back to the one your simulator reports.",
+     "Letras, dígitos y espacios, hasta 12; se guarda en mayúsculas. Solo se usa mientras el modo "
+     "vuelo en grupo esté activado. Guárdelo vacío para volver al que reporta su simulador.",
+     "Lettres, chiffres et espaces, 12 au maximum ; il est enregistré en majuscules. Utilisé "
+     "seulement tant que le mode vol en groupe est activé. Enregistrez-le vide pour revenir à "
+     "celui que votre simulateur annonce.",
+     "Lettere, cifre e spazi, massimo 12; viene salvato in maiuscolo. Usato solo quando la "
+     "modalità volo di gruppo è attiva. Salvatelo vuoto per tornare a quello che riporta il "
+     "simulatore."},
     {"Flight plan", "Plan de vuelo", "Plan de vol", "Piano di volo"},
     {"SimBrief pilot ID", "ID de piloto de SimBrief", "Identifiant pilote SimBrief", "ID pilota SimBrief"},
     {"Pilot ID", "ID de piloto", "Identifiant pilote", "ID pilota"},

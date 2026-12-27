@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Who this aircraft is, as X-Plane says: slot 0 of the TCAS arrays.
@@ -48,6 +49,40 @@ std::string tcas_string_at(const std::vector<char> &blob, int index,
 // A different callsign replaces the held one at once: that is the pilot
 // changing it, not the array forgetting it.
 std::string held_callsign(const std::string &read, std::string &last);
+
+// The longest callsign this plugin will report, and so the longest it stores.
+// Comfortably more than an airline's, and short enough that a formation callsign
+// still fits on the label every other pilot reads.
+inline constexpr std::size_t kCallsignMaxLength = 12;
+
+// normalise_callsign is a callsign the way ATC reads it: upper cased, letters
+// and digits only, separated by single spaces, with the ends trimmed. It is
+// the one place a typed callsign is cleaned, so that what the config holds,
+// what goes on the wire and what the field shows back are all the same string.
+//
+// A separator -- a space, a tab, a dash, an underscore -- becomes one space and
+// one at either end becomes nothing, so "  dal-123  " is DAL 123. Anything
+// else outside letters and digits is dropped rather than turned into a space:
+// "DAL\"123" is a mis-typed DAL123, and the value is interpolated into a
+// telemetry frame, drawn on every other pilot's screen, and handed to a
+// synthesiser that says it out loud.
+//
+// It does not apply the length limit; refusing one that is too long is the
+// caller's decision, and shortening a hand-edited config line is another's.
+std::string normalise_callsign(std::string_view text);
+
+// group_flight_callsign is the ownship callsign to report (x-z7a/zoal-atc#95).
+//
+// Group flight mode is for people flying together for the fun of it. The
+// callsign they typed is who they are; the one slot 0 holds -- put there by a
+// dispatcher plugin from a SimBrief plan they may not be flying -- is not. On,
+// with a callsign stored, that is what is reported. Off, or with nothing
+// stored, the simulator's is, exactly as before.
+//
+// `own` is expected to have been through normalise_callsign before it is stored;
+// this only chooses, so that the choice can be tested on its own.
+std::string group_flight_callsign(const std::string &held, bool group_flight,
+                                  std::string_view own);
 
 } // namespace zoal_atc::telemetry
 

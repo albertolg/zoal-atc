@@ -47,6 +47,9 @@ struct PanelViewState {
   char say[512] = {};
   char token[512] = {};
   char pilot_id[64] = {};
+  // The callsign group flight mode reports (x-z7a/zoal-atc#95). Short: it is a
+  // label on every other pilot's screen, and the plugin refuses a longer one.
+  char own_callsign[32] = {};
   bool token_revealed = false;
   // The stored values the fields were last filled from. A field reloads only
   // when the plugin's value changes, so saving a theme does not wipe a pilot
@@ -55,6 +58,8 @@ struct PanelViewState {
   std::string token_stored;
   bool pilot_loaded = false;
   std::string pilot_stored;
+  bool own_callsign_loaded = false;
+  std::string own_callsign_stored;
   // Whether the log follows the radio: true until the pilot scrolls up to
   // read something, true again the moment they come back down.
   bool stick = true;

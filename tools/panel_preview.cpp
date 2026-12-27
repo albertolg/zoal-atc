@@ -523,8 +523,13 @@ int main(int argc, char **argv) {
     if (action == "settings") {
       return gui::LocalAnswer{
           true,
+          // Group flight mode shown on, with a callsign typed: the Settings
+          // tab's Callsign section is easier to judge in the state a pilot
+          // would have reached it in.
           R"({"simbriefPilotId":"412933","theme":")" + theme +
-              R"(","sttModel":"medium","fuelUnit":")" + std::string(mode_lb ? "lb" : "kg") + R"(","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true})",
+              R"(","sttModel":"medium","fuelUnit":")" + std::string(mode_lb ? "lb" : "kg") +
+              R"(","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true)"
+              R"(,"groupFlight":true,"ownCallsign":"FLYING1"})",
           ""};
     }
     if (action == "connection_settings") {

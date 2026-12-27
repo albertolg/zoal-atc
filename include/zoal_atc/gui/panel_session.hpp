@@ -166,6 +166,11 @@ public:
   bool hud_overheard() const { return hud_overheard_; }
   // Home's radio log keeps only this cockpit's exchanges with ATC.
   bool radio_own_only() const { return radio_own_only_; }
+  // Group flight mode (x-z7a/zoal-atc#95): the plugin reports own_callsign
+  // rather than the callsign the simulator's TCAS array holds, for people
+  // flying together who are not each filing a SimBrief plan.
+  bool group_flight() const { return group_flight_; }
+  const std::string &own_callsign() const { return own_callsign_; }
   HudMode hud_mode() const { return hud_mode_; }
   HudLayout hud_layout() const { return hud_layout_; }
   // Whisper (x-z7a/zoal-atc#66): the size chosen ("small", "medium",
@@ -221,6 +226,8 @@ public:
   void set_hud_transcript(bool on, std::uint64_t steady_ms);
   void set_hud_overheard(bool on, std::uint64_t steady_ms);
   void set_radio_own_only(bool on, std::uint64_t steady_ms);
+  void set_group_flight(bool on, std::uint64_t steady_ms);
+  void save_own_callsign(const std::string &callsign, std::uint64_t steady_ms);
   void set_hud_mode(HudMode mode, std::uint64_t steady_ms);
   void set_hud_layout(HudLayout layout, std::uint64_t steady_ms);
   // Shown at once, saved behind it. The size is used from the next start; the
@@ -301,6 +308,8 @@ private:
   bool hud_transcript_ = true;
   bool hud_overheard_ = true;
   bool radio_own_only_ = false;
+  bool group_flight_ = false;
+  std::string own_callsign_;
   HudMode hud_mode_ = HudMode::fixed;
   HudLayout hud_layout_ = HudLayout::vertical;
   std::string stt_model_ = "small";

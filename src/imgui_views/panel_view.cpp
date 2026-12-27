@@ -2690,6 +2690,16 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
     state.pilot_stored = session.simbrief_pilot_id();
     set_buffer(state.pilot_id, sizeof(state.pilot_id), state.pilot_stored);
   }
+  // The callsign comes back cleaned, so the field is refilled with what was
+  // saved rather than what was typed: "  dal-123 " is stored as DAL 123.
+  if (session.settings_loaded() &&
+      (!state.own_callsign_loaded ||
+       session.own_callsign() != state.own_callsign_stored)) {
+    state.own_callsign_loaded = true;
+    state.own_callsign_stored = session.own_callsign();
+    set_buffer(state.own_callsign, sizeof(state.own_callsign),
+               state.own_callsign_stored);
+  }
 
   ImGui::SetCursorScreenPos(min);
   ImGui::BeginChild("settings", ImVec2(max.x - min.x, max.y - min.y),
@@ -2827,6 +2837,50 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
             "plugin, not the console \xE2\x80\x94 it has to work while the "
             "console is unreachable, because it is how it becomes reachable. "
             "Save it empty to clear it."));
+  flow.error(session.local().error);
+  flow.end_setting();
+
+  // ---- callsign ----
+  //
+  // Group flight mode (x-z7a/zoal-atc#95), for pilots flying together rather
+  // than filing a plan for the sake of it. Above the flight plan it belongs
+  // to: both are about who this aircraft is, and the mode is what lets the
+  // name come from the pilot instead of from SimBrief.
+  flow.section(tr("Callsign"));
+  flow.begin_setting();
+  flow.label(tr("Group flight mode"));
+  flow.gap();
+  const bool group = session.group_flight();
+  if (button(inner, "group_flight", ImVec2(flow.x + 2.0f, flow.y),
+             ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight),
+             group ? tr("On") : tr("Off"),
+             group ? Variant::filled : Variant::outlined, session.settings_loaded())) {
+    flow.ui.later(
+        [&session, group, steady] { session.set_group_flight(!group, steady); });
+  }
+  flow.y += kButtonHeight;
+  flow.gap();
+  flow.help(tr("Group flying: ATC calls you the callsign below instead of the one "
+            "your simulator reports from your SimBrief plan. Your filed plan, "
+            "route and clearances are the same either way."));
+  flow.end_setting();
+
+  flow.begin_setting();
+  bool save_callsign = false;
+  save_callsign |= control_row(
+      flow, "own_callsign", tr("Callsign"), state.own_callsign,
+      sizeof(state.own_callsign), {tr("For example DAL123"), false, false,
+                                   session.settings_loaded()},
+      {{tr("Save"), Variant::tonal, session.settings_loaded(), &save_callsign}});
+  if (save_callsign && session.settings_loaded()) {
+    const std::string callsign = trimmed(state.own_callsign);
+    ui.later(
+        [&session, callsign, steady] { session.save_own_callsign(callsign, steady); });
+  }
+  flow.gap();
+  flow.help(tr("Letters, digits and spaces, up to 12; it is saved upper cased. "
+            "Used only while group flight mode is on. Save it empty to go back "
+            "to the one your simulator reports."));
   flow.error(session.local().error);
   flow.end_setting();
 

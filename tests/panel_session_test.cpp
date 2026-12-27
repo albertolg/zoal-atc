@@ -70,8 +70,11 @@ struct Rig {
   bool auto_readback = false;
   std::string stt_model = "small";
   std::string stt_device = "gpu";
+  bool group_flight = false;
+  std::string own_callsign;
   std::string token;
   bool refuse_theme = false;
+  bool refuse_callsign = false;
   GuiBridge bridge;
   PanelSession panel{bridge};
 
@@ -84,7 +87,9 @@ struct Rig {
                    theme + R"(","myVoice":)" + std::to_string(my_voice) +
                    R"(,"autoReadback":)" + (auto_readback ? "true" : "false") +
                    R"(,"sttModel":")" + stt_model + R"(","sttModelInUse":"small","sttDevice":")" +
-                   stt_device + R"(","sttGpu":true})";
+                   stt_device + R"(","sttGpu":true)" +
+                   R"(,"groupFlight":)" + (group_flight ? "true" : "false") +
+                   R"(,"ownCallsign":")" + own_callsign + R"("})";
           };
           if (action == "settings") {
             local.push_back({action, payload});
@@ -112,6 +117,15 @@ struct Rig {
             }
             if (const auto device = json_string_field(payload, "sttDevice")) {
               stt_device = *device;
+            }
+            if (const auto on = zoal_atc::transport::json_bool_field(payload, "groupFlight")) {
+              group_flight = *on;
+            }
+            if (const auto own = json_string_field(payload, "ownCallsign")) {
+              if (refuse_callsign) {
+                return LocalAnswer{false, "null", "could not write"};
+              }
+              own_callsign = *own;
             }
             return LocalAnswer{true, settings(), ""};
           }
@@ -475,6 +489,47 @@ void saves_settings_locally() {
   expect_true(rig.panel.theme() == HudTheme::night, "follows a save elsewhere");
 }
 
+// Group flight mode (x-z7a/zoal-atc#95): a toggle and the callsign beside it,
+// both answered by the plugin rather than the console, and both shown at once.
+void saves_group_flight_locally() {
+  Rig rig;
+  rig.bring_up();
+  rig.panel.pump(0, kWall);
+  expect_true(!rig.panel.group_flight(), "off to begin with");
+  expect_str(rig.panel.own_callsign(), "", "no callsign typed yet");
+
+  rig.panel.save_own_callsign("FLYING1", 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.own_callsign, "FLYING1", "stored");
+  expect_str(rig.panel.own_callsign(), "FLYING1", "and shown back");
+  expect_true(!rig.panel.group_flight(), "typing one does not turn the mode on");
+
+  rig.panel.set_group_flight(true, 0);
+  expect_true(rig.panel.group_flight(), "shown at once");
+  rig.panel.pump(0, kWall);
+  expect_true(rig.group_flight, "stored");
+
+  // Clearing it goes back to whatever the simulator reports.
+  rig.panel.save_own_callsign("", 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.panel.own_callsign(), "", "cleared");
+
+  // The mode is a local setting: it saves while the console is down, which is
+  // when a pilot is most likely to be fiddling with it.
+  rig.bridge.set_connected(false, 0);
+  rig.panel.pump(0, kWall);
+  rig.panel.save_own_callsign("FLYING2", 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.panel.own_callsign(), "FLYING2", "saved with no console");
+
+  // A refused save leaves the stored one alone and says why.
+  rig.refuse_callsign = true;
+  rig.panel.save_own_callsign("NOPE", 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.panel.own_callsign(), "FLYING2", "the stored one survives");
+  expect_str(rig.panel.local().error, "could not write", "and the pilot is told");
+}
+
 void splits_a_json_array() {
   using zoal_atc::transport::json_array_elements;
   const auto three = json_array_elements(R"( [1, {"a":[2,3]}, "x,y"] )");
@@ -520,6 +575,7 @@ int main() {
   ends_the_flight_on_the_second_press();
   imports_the_plan();
   saves_settings_locally();
+  saves_group_flight_locally();
   saves_the_call_settings_locally();
   saves_the_speech_settings_locally();
   splits_a_json_array();

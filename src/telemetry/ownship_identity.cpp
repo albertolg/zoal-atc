@@ -53,4 +53,35 @@ std::string held_callsign(const std::string &read, std::string &last) {
   return last;
 }
 
+std::string normalise_callsign(std::string_view text) {
+  std::string out;
+  out.reserve(text.size());
+  // A run of separators is one space, and a separator at either end is nothing
+  // at all: "  dal-123  " is DAL 123.
+  bool pending_space = false;
+  for (const char raw : text) {
+    const char c = (raw >= 'a' && raw <= 'z') ? static_cast<char>(raw - 'a' + 'A')
+                                              : raw;
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+      if (pending_space && !out.empty()) {
+        out.push_back(' ');
+      }
+      pending_space = false;
+      out.push_back(c);
+    } else if (c == ' ' || c == '\t' || c == '-' || c == '_') {
+      pending_space = true;
+    }
+    // Anything else -- an accent, a quote, a control character -- is dropped.
+  }
+  return out;
+}
+
+std::string group_flight_callsign(const std::string &held, bool group_flight,
+                                  std::string_view own) {
+  if (group_flight && !own.empty()) {
+    return std::string(own);
+  }
+  return held;
+}
+
 } // namespace zoal_atc::telemetry

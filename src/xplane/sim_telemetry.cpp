@@ -1,6 +1,7 @@
 #include "sim_telemetry.hpp"
 
 #include "plugin_runtime.hpp"
+#include "plugin_settings.hpp"
 #include "sim_datarefs.hpp"
 #include "sim_weather.hpp"
 #include "traffic_layer.hpp"
@@ -132,9 +133,13 @@ TelemetrySnapshot sample_telemetry() {
       mode_s.empty() ? 0 : mode_s[0],
       read_array_b(g_datarefs.tcas_flight_id, tel::kTcasStringSlotWidth),
       read_array_b(g_datarefs.tcas_icao_type, tel::kTcasStringSlotWidth));
-  // The last callsign slot 0 held, while it holds none (held_callsign).
+  // The last callsign slot 0 held, while it holds none (held_callsign). Held
+  // even in group flight mode, so turning the mode off gives back the callsign
+  // the simulator had rather than one that has to be rebuilt from a blank slot.
   static std::string last_callsign;
-  s.callsign = tel::held_callsign(ownship.callsign, last_callsign);
+  s.callsign = tel::group_flight_callsign(
+      tel::held_callsign(ownship.callsign, last_callsign), g_group_flight,
+      g_own_callsign);
   if (g_logbook) {
     g_logbook->set_callsign(s.callsign);
   }

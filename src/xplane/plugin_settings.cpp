@@ -7,11 +7,13 @@
 #include "plugin_models.hpp"
 #include "plugin_runtime.hpp"
 #include "sim_datarefs.hpp"
+#include "sim_telemetry.hpp"
 #include "zoal_atc/gui/hud_layout.hpp"
 #include "zoal_atc/gui/hud_model.hpp"
 #include "zoal_atc/gui/i18n.hpp"
 #include "zoal_atc/gui/panel_theme.hpp"
 #include "zoal_atc/models/model_provisioner.hpp"
+#include "zoal_atc/telemetry/ownship_identity.hpp"
 #include "zoal_atc/transport/endpoint_config.hpp"
 #include "zoal_atc/transport/json_util.hpp"
 #include "zoal_atc/transport/speech_text.hpp"
@@ -38,6 +40,8 @@ namespace zoal_atc::xplane::plugin {
 std::uint64_t g_my_voice = 0;
 bool g_auto_readback = false;
 std::uint64_t g_logbook_keep = zoal_atc::gui::Logbook::kDefaultKeep;
+bool g_group_flight = false;
+std::string g_own_callsign;
 
 namespace {
 
@@ -128,6 +132,9 @@ std::string settings_json() {
       << R"(,"hudTranscript":)" << (g_hud_transcript ? "true" : "false")
       << R"(,"hudOverheard":)" << (g_hud_overheard ? "true" : "false")
       << R"(,"radioOwnOnly":)" << (g_radio_own_only ? "true" : "false")
+      << R"(,"groupFlight":)" << (g_group_flight ? "true" : "false")
+      << R"(,"ownCallsign":")"
+      << zoal_atc::transport::json_escape(g_own_callsign) << R"(")"
       << R"(,"hudMode":")" << g_hud_mode << R"(")"
       << R"(,"hudLayout":")" << g_hud_layout << R"(")"
       << R"(,"hudRight":)" << g_hud_right
@@ -166,6 +173,15 @@ void load_call_settings(const std::string &text) {
   g_hud_transcript = config_value(text, "hud_transcript").value_or("true") != "false";
   g_hud_overheard = config_value(text, "hud_overheard").value_or("true") != "false";
   g_radio_own_only = config_value(text, "radio_own_only").value_or("false") == "true";
+  g_group_flight = config_value(text, "group_flight").value_or("false") == "true";
+  // Cleaned here as well as on the way in through the panel, so a callsign
+  // hand-edited into the file is reported in the shape the rest of the code
+  // expects, and one too long for a label is shortened rather than flooding it.
+  g_own_callsign = zoal_atc::telemetry::normalise_callsign(
+      config_value(text, "own_callsign").value_or(std::string()));
+  if (g_own_callsign.size() > zoal_atc::telemetry::kCallsignMaxLength) {
+    g_own_callsign.resize(zoal_atc::telemetry::kCallsignMaxLength);
+  }
   g_hud_mode = zoal_atc::gui::hud_mode_name(
       zoal_atc::gui::hud_mode_from_name(config_value(text, "hud_mode").value_or("")));
   g_hud_layout = zoal_atc::gui::hud_layout_name(
@@ -232,6 +248,51 @@ LocalAnswer save_settings(const std::string &payload_json) {
     // sends it with an import explicitly. Dropping a live connection the way
     // a token change does would take a pilot off the air to change a
     // preference that is not about being on the air.
+  }
+  // Group flight mode (x-z7a/zoal-atc#95): pilots flying together for the fun
+  // of it type the callsign they want, and the one a dispatcher plugin put in
+  // the simulator's TCAS array from a SimBrief plan they may not be flying is
+  // not what gets reported. The callsign is interpolated into a telemetry
+  // frame, so it is cleaned before it is stored; normalise_callsign leaves only
+  // letters, digits and spaces, which fences it by construction and needs no
+  // fence of its own the way client_id and the token do.
+  std::optional<std::string> callsign;
+  if (const auto own = json::json_string_field(payload_json, "ownCallsign")) {
+    const std::string cleaned = zoal_atc::telemetry::normalise_callsign(*own);
+    if (cleaned.size() > zoal_atc::telemetry::kCallsignMaxLength) {
+      return refused("a callsign is at most " +
+                     std::to_string(zoal_atc::telemetry::kCallsignMaxLength) +
+                     " characters");
+    }
+    // Nothing usable in it is not a refusal, it is the way to clear the field:
+    // with nothing stored the simulator's callsign is reported whatever the
+    // mode says.
+    if (auto failed = save("own_callsign", cleaned)) {
+      return *failed;
+    }
+    callsign = cleaned;
+    g_own_callsign = cleaned;
+    // The value itself, unlike the token's and the pilot ID's: it is not a
+    // secret -- it is said out loud on the frequency and drawn on every other
+    // pilot's screen -- and "ATC calls me the wrong thing" is the report this
+    // setting will generate.
+    log_line(callsign->empty()
+                 ? "own callsign cleared from the panel"
+                 : "own callsign set to " + *callsign + " from the panel");
+  }
+  const auto group_flight_field = json::json_bool_field(payload_json, "groupFlight");
+  if (group_flight_field.has_value()) {
+    if (auto failed = save("group_flight", bool_text(*group_flight_field))) {
+      return *failed;
+    }
+    g_group_flight = *group_flight_field;
+    log_line(std::string("group flight mode turned ") +
+             (*group_flight_field ? "on" : "off") + " from the panel");
+  }
+  if (callsign.has_value() || group_flight_field.has_value()) {
+    // The callsign rides on every telemetry frame, so put one out now rather
+    // than wait for the rate policy to allow the next.
+    force_next_telemetry_frame();
   }
   if (const auto language_field = json::json_string_field(payload_json, "language")) {
     const std::string language = json::reply_language(*language_field);

@@ -19,6 +19,13 @@ extern std::uint64_t g_my_voice;
 extern bool g_auto_readback;
 // How many files each of the logbook's folders keeps.
 extern std::uint64_t g_logbook_keep;
+// Group flight mode (x-z7a/zoal-atc#95): report the callsign in g_own_callsign
+// rather than the one the simulator's TCAS array holds. Read on every telemetry
+// frame, so the flight loop sees a change on the next one.
+extern bool g_group_flight;
+// The callsign group flight mode reports. Normalised, and empty when the pilot
+// has typed none -- in which case the simulator's is reported whatever the mode.
+extern std::string g_own_callsign;
 
 // stt_size_of is the size a whisper model in the manifest is.
 std::string stt_size_of(const std::string &model);

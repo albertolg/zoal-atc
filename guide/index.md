@@ -101,6 +101,14 @@ Your callsign comes from SimBrief. File as `DAL123` and ATC calls you "Delta
 one two three". To change it, change it in SimBrief, file again and reload the
 plan.
 
+### Flying with a group
+
+Flying for the fun of it with friends, without filing a plan for the sake of
+it? On **Settings → Callsign**, turn on **Group flight mode** and type the
+callsign you want. ATC calls you that instead of the one SimBrief filed. Your
+filed plan, route and clearances are the same either way — the mode changes
+only your name, not what you are flying.
+
 ## Starting another flight
 
 With X-Plane still running, file the new plan in SimBrief, then in the HUD menu

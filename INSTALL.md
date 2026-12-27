@@ -83,6 +83,9 @@ install `curl` if your distribution does not.
 - **New flight:** from the panel or the HUD menu, tells the console this is a
   different flight and clears the radio log.
 - **Theme:** Graphite, Daylight or Night, on **Settings → Appearance**.
+- **Callsign:** on **Settings → Callsign**. ATC calls you the one your simulator
+  reports, which comes from your SimBrief plan. To be called something else,
+  turn on **Group flight mode** and type the callsign you want.
 
 The panel can be dragged from anywhere that is not a control and resized from
 its edges. It takes the keyboard only while you are typing in a field, and gives
@@ -168,6 +171,8 @@ for a newer plugin does not stop an older one from starting.
 | `url` | you | Console endpoint. Commented out means the hosted console. |
 | `token` | you or the panel | Shared secret for a console that requires one (see below). |
 | `simbrief_id` | you or the panel | SimBrief pilot ID the console fetches your flight plan with. |
+| `group_flight` | you or the panel | `true` reports `own_callsign` to ATC instead of the callsign your simulator holds. See [Using it](#using-it). |
+| `own_callsign` | you or the panel | The callsign group flight mode reports. Upper cased, letters, digits and spaces, at most 12 characters. |
 | `panel_theme` | the panel | `graphite`, `daylight` or `night`. |
 | `stt_model` | you or the panel | Which whisper model hears you: `small` (the default, shipped), `medium` or `large`. See [Speech recognition](#speech-recognition). |
 | `stt_device` | you or the panel | Where whisper runs: `gpu` (the default) or `cpu`. The GPU is Metal on macOS and Vulkan on Windows and Linux. |

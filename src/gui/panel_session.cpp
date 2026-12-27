@@ -471,6 +471,19 @@ void PanelSession::set_radio_own_only(bool on, std::uint64_t steady_ms) {
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
+void PanelSession::set_group_flight(bool on, std::uint64_t steady_ms) {
+  group_flight_ = on; // at once: the pill is redrawn before the plugin answers
+  send("save_settings",
+       std::string(R"({"groupFlight":)") + (on ? "true" : "false") + "}",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
+void PanelSession::save_own_callsign(const std::string &callsign,
+                                     std::uint64_t steady_ms) {
+  send("save_settings", R"({"ownCallsign":)" + quoted(callsign) + "}",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
 void PanelSession::set_hud_mode(HudMode mode, std::uint64_t steady_ms) {
   send("save_settings",
        std::string(R"({"hudMode":")") + hud_mode_name(mode) + R"("})",
@@ -730,6 +743,12 @@ void PanelSession::apply_settings(const std::string &payload_json) {
   }
   if (const auto on = json_raw_field(payload_json, "radioOwnOnly")) {
     radio_own_only_ = *on == "true";
+  }
+  if (const auto on = json_raw_field(payload_json, "groupFlight")) {
+    group_flight_ = *on == "true";
+  }
+  if (const auto own = top_string(payload_json, "ownCallsign")) {
+    own_callsign_ = *own;
   }
   if (const auto mode = top_string(payload_json, "hudMode")) {
     hud_mode_ = hud_mode_from_name(*mode);
