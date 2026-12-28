@@ -74,6 +74,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-latest, windows-latest]
+    # The packaging run itself takes ~15 minutes. The bound is for a macOS
+    # runner that is handed a wedged toolchain, not for a slow build: an
+    # unbounded job sits red until someone notices and cancels it, and until
+    # then the release cannot be finished.
+    timeout-minutes: 60
     # Whether the Apple signing and notarization secrets are available here,
     # read once so a step's condition can ask (a step's if cannot read secrets).
     env:
@@ -192,6 +197,21 @@ jobs:
             exit 1
           fi
 
+          # "Re-run failed jobs" re-runs this job alone, so it cannot assume
+          # `prepare-release` ran in this attempt: an earlier attempt that ended
+          # without a publish may well have deleted the draft. Recreate it here
+          # rather than failing the upload, or the only way back is a full
+          # re-run that rebuilds the platforms that already succeeded.
+          if ! gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            echo "No draft release for ${RELEASE_TAG}; recreating it"
+            gh release create "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --draft \
+              --verify-tag \
+              --title "${RELEASE_TAG}" \
+              --generate-notes
+          fi
+
           gh release upload "${RELEASE_TAG}" "${packages[0]}" --repo "${GITHUB_REPOSITORY}" --clobber
 
       - uses: actions/upload-artifact@v4
@@ -226,10 +246,24 @@ jobs:
           printf 'Release package assets:\n'
           printf '  %s\n' "${assets[@]}"
 
-          if [ ${#assets[@]} -ne 3 ]; then
-            echo "::error::Expected 3 release package assets, found ${#assets[@]}"
-            exit 1
+          # One package per platform, and no duplicates: a stale asset from an
+          # abandoned attempt would otherwise slip through a plain count of 3.
+          missing=()
+          for platform in linux macos windows; do
+            printf '%s\n' "${assets[@]}" | grep -q "^zoal-atc-${platform}-" \
+              || missing+=("${platform}")
+          done
+
+          if [ ${#assets[@]} -eq 3 ] && [ ${#missing[@]} -eq 0 ]; then
+            exit 0
           fi
+
+          echo "::error::Expected 3 release package assets, found ${#assets[@]}"
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing: ${missing[*]}"
+          fi
+          echo "::error::Re-run the failed Package job for the missing platform, then re-run this job"
+          exit 1
 
       - name: Publish release
         shell: bash
@@ -271,8 +305,18 @@ jobs:
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
           done
 
-  cleanup-staged-release:
-    name: Delete staged release assets
+  # A release whose macOS leg was queued out is not a failed release: the two
+  # packages that did build are good, and the third is one re-run away. This job
+  # used to delete the draft and its uploaded assets, which is exactly what made
+  # "Re-run failed jobs" useless - the re-run's upload had nothing to upload
+  # into, so the only way back was a dispatch that rebuilt all three platforms
+  # and queued for a macOS runner all over again.
+  #
+  # So the draft stays, and this job says what is missing from it. A draft is
+  # invisible to pilots and `prepare-release` reuses it, so keeping one costs
+  # nothing but a line in the releases list.
+  report-staged-release:
+    name: Report staged release
     needs: [prepare-release, package, publish]
     runs-on: ubuntu-24.04
     if: ${{ always() && needs.prepare-release.result == 'success' && needs.publish.result != 'success' }}
@@ -281,7 +325,7 @@ jobs:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
     steps:
-      - name: Delete partially uploaded package assets
+      - name: Report what the release is missing
         shell: bash
         run: |
           set -euo pipefail
@@ -289,26 +333,22 @@ jobs:
             gh release view "${RELEASE_TAG}" \
               --repo "${GITHUB_REPOSITORY}" \
               --json assets \
-              --jq '.assets[]?.name | select(test("^zoal-atc-.*\\.zip$"))'
+              --jq '.assets[]?.name | select(test("^zoal-atc-.*\\.zip$"))' \
+            || true
           )
 
-          if [ ${#assets[@]} -gt 0 ]; then
-            printf 'Deleting %s staged package assets\n' "${#assets[@]}"
-            for asset in "${assets[@]}"; do
-              gh release delete-asset "${RELEASE_TAG}" "${asset}" --repo "${GITHUB_REPOSITORY}" --yes
-            done
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "::warning::Draft release ${RELEASE_TAG} holds no packages; re-run the failed Package jobs"
+          else
+            printf 'Draft release %s holds:\n' "${RELEASE_TAG}"
+            printf '  %s\n' "${assets[@]}"
           fi
 
-          is_draft="$(
-            gh release view "${RELEASE_TAG}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --json isDraft \
-              --jq '.isDraft'
-          )"
-
-          if [ "${is_draft}" = "true" ]; then
-            gh release delete "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --yes
-          fi
+          for platform in linux macos windows; do
+            if ! printf '%s\n' "${assets[@]}" | grep -q "^zoal-atc-${platform}-"; then
+              echo "::warning::No ${platform} package - re-run the failed Package (${platform}) job, then this release publishes itself"
+            fi
+          done
 
   # Skunkcrafts Updater, as zoal-honeycomb publishes it: the plugin's files on
   # the `release` branch with a CRC32 whitelist, which an installed copy's

@@ -182,6 +182,13 @@ lexicon.
   dispatch for an existing tag): a draft release is created or reused, each
   platform runs `make archive-plugin`, and the `zoal-atc-*.zip` archives are
   uploaded. A published release that already has packages is never overwritten.
+- **A release that half-built is meant to be finished, not restarted.** When one
+  platform's leg fails - a macOS runner queued out is the usual cause - the draft
+  and the packages that did upload are left alone, and `Report staged release`
+  names what is missing. Click **Re-run failed jobs**: the successful legs keep
+  their results, the failed one rebuilds and uploads into the same draft, and
+  `Publish GitHub release` then runs on its own. Only a dispatch rebuilds all
+  three platforms.
 - The project version is in `CMakeLists.txt` (`project(... VERSION ...)`).
 
 ## Conventions
