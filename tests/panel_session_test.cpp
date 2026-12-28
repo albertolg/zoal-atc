@@ -72,6 +72,7 @@ struct Rig {
   std::string stt_device = "gpu";
   bool group_flight = false;
   std::string own_callsign;
+  std::string label_mode = "all";
   std::string token;
   bool refuse_theme = false;
   bool refuse_callsign = false;
@@ -89,7 +90,8 @@ struct Rig {
                    R"(,"sttModel":")" + stt_model + R"(","sttModelInUse":"small","sttDevice":")" +
                    stt_device + R"(","sttGpu":true)" +
                    R"(,"groupFlight":)" + (group_flight ? "true" : "false") +
-                   R"(,"ownCallsign":")" + own_callsign + R"("})";
+                   R"(,"ownCallsign":")" + own_callsign +
+                   R"(","labelMode":")" + label_mode + R"("})";
           };
           if (action == "settings") {
             local.push_back({action, payload});
@@ -126,6 +128,9 @@ struct Rig {
                 return LocalAnswer{false, "null", "could not write"};
               }
               own_callsign = *own;
+            }
+            if (const auto mode = json_string_field(payload, "labelMode")) {
+              label_mode = *mode;
             }
             return LocalAnswer{true, settings(), ""};
           }
@@ -530,6 +535,31 @@ void saves_group_flight_locally() {
   expect_str(rig.panel.local().error, "could not write", "and the pilot is told");
 }
 
+// When the tags over the traffic are drawn. A config from before the setting
+// existed carries no labelMode, and reads as every view.
+void saves_the_label_mode_locally() {
+  Rig rig;
+  rig.bring_up();
+  rig.panel.pump(0, kWall);
+  expect_true(rig.panel.label_mode() == LabelMode::all, "every view to start with");
+
+  rig.panel.set_label_mode(LabelMode::no_cockpit, 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.label_mode, "no_cockpit", "written to the config");
+
+  rig.panel.set_label_mode(LabelMode::off, 0);
+  rig.panel.pump(0, kWall);
+  expect_str(rig.label_mode, "off", "and off");
+  expect_true(rig.panel.label_mode() == LabelMode::off, "and shown at once");
+
+  // The settings read back on the way up are what the panel draws from, so a
+  // mode it cannot make out is every view rather than none.
+  rig.label_mode = "nonsense";
+  rig.panel.save_pilot_id("777", 0);
+  rig.panel.pump(0, kWall);
+  expect_true(rig.panel.label_mode() == LabelMode::all, "an unknown mode is every view");
+}
+
 void splits_a_json_array() {
   using zoal_atc::transport::json_array_elements;
   const auto three = json_array_elements(R"( [1, {"a":[2,3]}, "x,y"] )");
@@ -576,6 +606,7 @@ int main() {
   imports_the_plan();
   saves_settings_locally();
   saves_group_flight_locally();
+  saves_the_label_mode_locally();
   saves_the_call_settings_locally();
   saves_the_speech_settings_locally();
   splits_a_json_array();

@@ -521,6 +521,22 @@ const Row kRows[] = {
      "Las aeronaves que envía la consola aparecen aquí, la más cercana primero.",
      "Les aéronefs envoyés par la console apparaissent ici, le plus proche en premier.",
      "Gli aeromobili inviati dalla console appaiono qui, dal più vicino."},
+    {"All views", "Todas las vistas", "Toutes les vues", "Tutte le viste"},
+    {"Hide in cockpit", "Ocultar en la cabina", "Masquer en cockpit",
+     "Nascondi in cockpit"},
+    {"Traffic labels", "Etiquetas de tráfico", "Étiquettes de trafic",
+     "Etichette del traffico"},
+    {"The callsign tags over other aircraft. Hide in cockpit leaves them for the "
+     "views from outside, where they are read best, and off draws none.",
+     "Las etiquetas con la matrícula sobre otras aeronaves. Ocultar en la cabina las "
+     "deja solo para las vistas desde fuera, donde se leen mejor, y Desactivado no "
+     "dibuja ninguna.",
+     "Les étiquettes avec l'indicatif au-dessus des autres aéronefs. Masquer en cockpit "
+     "les réserve aux vues de l'extérieur, où elles se lisent le mieux, et Non n'en "
+     "dessine aucune.",
+     "Le targette con la matricola sugli altri aeromobili. Nascondi in cockpit le "
+     "lascia solo nelle viste dall'esterno, dove si leggono meglio, e Disattivo non ne "
+     "disegna nessuna."},
     {"Traffic is off", "El tráfico está desactivado", "Le trafic est désactivé",
      "Il traffico è disattivato"},
     {"Traffic is not running in this build.", "El tráfico no funciona en esta versión.",

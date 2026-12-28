@@ -6,6 +6,28 @@
 
 namespace zoal_atc::gui {
 
+const char *label_mode_name(LabelMode mode) {
+  switch (mode) {
+  case LabelMode::all:
+    return "all";
+  case LabelMode::no_cockpit:
+    return "no_cockpit";
+  case LabelMode::off:
+    return "off";
+  }
+  return "all";
+}
+
+LabelMode label_mode_from_name(const std::string &name) {
+  if (name == "no_cockpit") {
+    return LabelMode::no_cockpit;
+  }
+  if (name == "off") {
+    return LabelMode::off;
+  }
+  return LabelMode::all;
+}
+
 LabelDetail label_detail(double camera_distance_m, const LabelRange &range, bool tracked) {
   if (tracked) {
     return LabelDetail::full;

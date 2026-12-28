@@ -18,6 +18,22 @@ enum class LabelDetail {
   callsign, // callsign only
 };
 
+// When tags are drawn at all, the pilot's choice (the panel's Traffic tab and
+// Settings › Appearance, remembered in zoal_atc.cfg as traffic_label_mode).
+// The cockpit test is the view the tag would be drawn in: sim/graphics/view/
+// view_is_external, which is 0 for the 2-D panel and the 3-D cockpit alike.
+enum class LabelMode {
+  all,         // over every view
+  no_cockpit,  // over every view but the ones from inside the aircraft
+  off,         // nowhere; XPMP2's own labels are not restored
+};
+
+// The name zoal_atc.cfg keeps: "all", "no_cockpit", "off".
+const char *label_mode_name(LabelMode mode);
+// The mode a config name means. Unknown and empty are `all`, as before the
+// setting existed.
+LabelMode label_mode_from_name(const std::string &name);
+
 // Camera distances, in metres, at which the tag gets shorter and then goes.
 struct LabelRange {
   double full_m = 3'000.0;    // nearer than this: full

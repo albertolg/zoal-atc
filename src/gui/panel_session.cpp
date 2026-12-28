@@ -496,6 +496,12 @@ void PanelSession::set_hud_layout(HudLayout layout, std::uint64_t steady_ms) {
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
+void PanelSession::set_label_mode(LabelMode mode, std::uint64_t steady_ms) {
+  send("save_settings",
+       std::string(R"({"labelMode":")") + label_mode_name(mode) + R"("})",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
 void PanelSession::set_stt_model(const std::string &size, std::uint64_t steady_ms) {
   stt_model_ = size;
   send("save_settings", R"({"sttModel":")" + size + R"("})",
@@ -755,6 +761,9 @@ void PanelSession::apply_settings(const std::string &payload_json) {
   }
   if (const auto layout = top_string(payload_json, "hudLayout")) {
     hud_layout_ = hud_layout_from_name(*layout);
+  }
+  if (const auto mode = top_string(payload_json, "labelMode")) {
+    label_mode_ = label_mode_from_name(*mode);
   }
   const auto size = [](const std::string &value) {
     return value == "medium" || value == "large" ? value : std::string("small");

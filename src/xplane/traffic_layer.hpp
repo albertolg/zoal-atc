@@ -1,6 +1,7 @@
 #ifndef ZOAL_ATC_XPLANE_TRAFFIC_LAYER_HPP
 #define ZOAL_ATC_XPLANE_TRAFFIC_LAYER_HPP
 
+#include "zoal_atc/gui/traffic_label.hpp"
 #include "zoal_atc/gui/traffic_panel.hpp"
 #include "zoal_atc/telemetry/telemetry_frame.hpp"
 
@@ -36,6 +37,11 @@ void stop();
 // Takes and releases the simulator's AI/TCAS aircraft.
 void enable();
 void disable();
+
+// When the tags over the aircraft are drawn (zoal_atc.cfg traffic_label_mode),
+// from the panel's Traffic tab or Settings › Appearance. Kept, so traffic that
+// starts later draws them the same way.
+void label_mode(gui::LabelMode mode);
 
 // Reader thread: true when payload was a traffic frame (now queued), so the
 // caller stops looking at it.

@@ -8,10 +8,12 @@
 #include "plugin_runtime.hpp"
 #include "sim_datarefs.hpp"
 #include "sim_telemetry.hpp"
+#include "traffic_layer.hpp"
 #include "zoal_atc/gui/hud_layout.hpp"
 #include "zoal_atc/gui/hud_model.hpp"
 #include "zoal_atc/gui/i18n.hpp"
 #include "zoal_atc/gui/panel_theme.hpp"
+#include "zoal_atc/gui/traffic_label.hpp"
 #include "zoal_atc/models/model_provisioner.hpp"
 #include "zoal_atc/telemetry/ownship_identity.hpp"
 #include "zoal_atc/transport/endpoint_config.hpp"
@@ -65,6 +67,8 @@ bool g_radio_own_only = false;
 std::string g_hud_mode = "fixed";
 // Which way the HUD lays its own widgets out: vertical, or the older horizontal.
 std::string g_hud_layout = "vertical";
+// When the tags over the traffic are drawn: all, no cockpit, or off.
+std::string g_traffic_label_mode = "all";
 unsigned long long g_hud_right = zoal_atc::gui::kDefaultMarginRight;
 unsigned long long g_hud_top = zoal_atc::gui::kDefaultMarginTop;
 
@@ -137,6 +141,7 @@ std::string settings_json() {
       << zoal_atc::transport::json_escape(g_own_callsign) << R"(")"
       << R"(,"hudMode":")" << g_hud_mode << R"(")"
       << R"(,"hudLayout":")" << g_hud_layout << R"(")"
+      << R"(,"labelMode":")" << g_traffic_label_mode << R"(")"
       << R"(,"hudRight":)" << g_hud_right
       << R"(,"hudTop":)" << g_hud_top
       << R"(,"logbookKeep":)" << g_logbook_keep
@@ -151,6 +156,18 @@ std::string settings_json() {
       << "}";
   return out.str();
 }
+
+namespace {
+
+// Tells the traffic layer when the tags are drawn, from g_traffic_label_mode.
+// Before the traffic layer has started this only sets what it will use; the
+// labels themselves do not exist until it does.
+void push_label_mode() {
+  traffic_layer::label_mode(
+      zoal_atc::gui::label_mode_from_name(g_traffic_label_mode));
+}
+
+} // namespace
 
 // Reads the two call settings from the config text.
 void load_call_settings(const std::string &text) {
@@ -186,6 +203,8 @@ void load_call_settings(const std::string &text) {
       zoal_atc::gui::hud_mode_from_name(config_value(text, "hud_mode").value_or("")));
   g_hud_layout = zoal_atc::gui::hud_layout_name(
       zoal_atc::gui::hud_layout_from_name(config_value(text, "hud_layout").value_or("")));
+  g_traffic_label_mode = zoal_atc::gui::label_mode_name(
+      zoal_atc::gui::label_mode_from_name(config_value(text, "traffic_label_mode").value_or("")));
   const auto margin = [&](const char *key, unsigned long long fallback) {
     if (const auto value = config_value(text, key)) {
       char *end = nullptr;
@@ -212,6 +231,7 @@ void load_call_settings(const std::string &text) {
     g_logbook->set_fuel_in_lb(g_fuel_in_lb);
     g_logbook->set_language(zoal_atc::gui::ui_language());
   }
+  push_label_mode();
 }
 
 namespace {
@@ -392,6 +412,18 @@ LocalAnswer save_settings(const std::string &payload_json) {
     }
     g_hud_layout = layout;
     zoal_atc::xplane::hud_settings_changed(R"({"hudLayout":")" + layout + R"("})");
+  }
+  if (const auto mode = json::json_string_field(payload_json, "labelMode")) {
+    const std::string known =
+        zoal_atc::gui::label_mode_name(zoal_atc::gui::label_mode_from_name(*mode));
+    if (known != *mode) {
+      return refused("unknown label mode: " + *mode);
+    }
+    if (auto failed = save("traffic_label_mode", known)) {
+      return *failed;
+    }
+    g_traffic_label_mode = known;
+    push_label_mode();
   }
   // Where the HUD was dragged to, saved by the HUD when it is let go, or put
   // back by the panel. Either may come alone; both go in one write.

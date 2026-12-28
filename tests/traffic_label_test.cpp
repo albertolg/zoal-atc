@@ -176,12 +176,33 @@ void test_projection_behind_camera() {
   test::near(p->x, 0.625, 1e-9, "projection_behind_camera: x coordinate");
 }
 
+void test_mode_names_round_trip() {
+  for (const LabelMode mode : {LabelMode::all, LabelMode::no_cockpit, LabelMode::off}) {
+    eq(label_mode_name(mode), label_mode_name(label_mode_from_name(label_mode_name(mode))),
+       "mode_names: " + std::string(label_mode_name(mode)) + " round trips");
+  }
+  eq(label_mode_name(LabelMode::all), "all", "mode_names: all");
+  eq(label_mode_name(LabelMode::no_cockpit), "no_cockpit", "mode_names: no_cockpit");
+  eq(label_mode_name(LabelMode::off), "off", "mode_names: off");
+}
+
+// A config from before the setting existed, or one a hand has mangled, means
+// the tags over every view.
+void test_mode_from_unknown_is_all() {
+  test::require(label_mode_from_name("") == LabelMode::all, "mode_from: empty");
+  test::require(label_mode_from_name("ALL") == LabelMode::all, "mode_from: case matters");
+  test::require(label_mode_from_name("everywhere") == LabelMode::all, "mode_from: unknown");
+  test::require(label_mode_from_name("off ") == LabelMode::all, "mode_from: trailing space");
+}
+
 } // anonymous namespace
 
 int main() {
   zoal_atc::gui::set_ui_language("en");
-  
+
   test_detail_by_distance();
+  test_mode_names_round_trip();
+  test_mode_from_unknown_is_all();
   test_opacity_fades_in_the_last_fifth();
   test_shown_within_range_or_tracked();
   test_airborne_ai_full();

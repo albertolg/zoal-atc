@@ -44,11 +44,13 @@ struct Labels {
   std::function<std::vector<Target>()> targets;
   bool enabled = false;
   bool shown = true; // the pilot's toggle
+  gui::LabelMode mode = gui::LabelMode::all; // the pilot's setting
   XPLMCommandRef command = nullptr;
   XPLMDataRef world = nullptr;
   XPLMDataRef projection = nullptr;
   XPLMDataRef modern = nullptr;
   XPLMDataRef ui_scale = nullptr;
+  XPLMDataRef external = nullptr;
 };
 
 std::unique_ptr<Labels> g_labels;
@@ -57,11 +59,21 @@ void log(const std::string &line) {
   XPLMDebugString(("zoal-atc: traffic labels: " + line + "\n").c_str());
 }
 
+// Is this the view from outside the aircraft? Read in a draw callback, so like
+// the camera matrices below it is that view's, not the desktop's. A sim with no
+// such dataref is taken to be outside, and tags as it did before the setting.
+bool view_is_external() {
+  return !g_labels->external || XPLMGetDatai(g_labels->external) != 0;
+}
+
 // Read the camera matrices during each monitor's draw callback. They belong
 // to that 3-D view, so the normalised point must be mapped onto that monitor's
 // boxel dimensions, not the combined global desktop.
 void build(const ui::Typeface &face) {
   if (!g_labels || !g_labels->targets) {
+    return;
+  }
+  if (g_labels->mode == gui::LabelMode::no_cockpit && !view_is_external()) {
     return;
   }
   float world[16] = {};
@@ -185,7 +197,8 @@ bool sync_overlays() {
 }
 
 void apply_visibility() {
-  const bool visible = g_labels->enabled && g_labels->shown;
+  const bool visible = g_labels->enabled && g_labels->shown &&
+                       g_labels->mode != gui::LabelMode::off;
   if (visible) {
     sync_overlays();
   }
@@ -214,6 +227,7 @@ bool start(std::function<std::vector<Target>()> targets) {
   g_labels->projection = XPLMFindDataRef("sim/graphics/view/projection_matrix_3d");
   g_labels->modern = XPLMFindDataRef("sim/graphics/view/using_modern_driver");
   g_labels->ui_scale = XPLMFindDataRef("sim/graphics/misc/user_interface_scale");
+  g_labels->external = XPLMFindDataRef("sim/graphics/view/view_is_external");
   if (!sync_overlays()) {
     log("X-Plane did not create the overlay (it needs X-Plane 12.4.4 or newer); "
         "XPMP2's labels are used instead");
@@ -243,8 +257,16 @@ void set_enabled(bool enabled) {
   }
 }
 
+void set_mode(gui::LabelMode mode) {
+  if (g_labels) {
+    g_labels->mode = mode;
+    apply_visibility();
+  }
+}
+
 void tick() {
-  if (!g_labels || !g_labels->enabled || !g_labels->shown) {
+  if (!g_labels || !g_labels->enabled || !g_labels->shown ||
+      g_labels->mode == gui::LabelMode::off) {
     return;
   }
   sync_overlays();

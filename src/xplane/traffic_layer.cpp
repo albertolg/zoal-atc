@@ -94,6 +94,8 @@ constexpr double kFeetPerMetre = 3.28084;
 
 // Our own tags drew (traffic_labels); false leaves XPMP2's on.
 bool g_own_labels = false;
+// When the pilot wants them drawn, kept for a traffic layer that starts later.
+gui::LabelMode g_label_mode = gui::LabelMode::all;
 
 zoal_atc::traffic::OwnPosition own_position() {
   zoal_atc::traffic::OwnPosition own;
@@ -436,8 +438,14 @@ void enable() {
   take_tcas();
   // Our tags replace XPMP2's when the overlay could be made.
   XPMPEnableAircraftLabels(!g_own_labels);
+  traffic_labels::set_mode(g_label_mode);
   traffic_labels::set_enabled(true);
   g_enabled = true;
+}
+
+void label_mode(gui::LabelMode mode) {
+  g_label_mode = mode;
+  traffic_labels::set_mode(mode);
 }
 
 void disable() {

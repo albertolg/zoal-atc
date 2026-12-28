@@ -432,7 +432,14 @@ std::string default_config_template() {
       "# hud_scale = 1.0\n"
       "#\n"
       "# Only your own exchanges with ATC in the panel's radio log (default false).\n"
-      "# radio_own_only = false\n";
+      "# radio_own_only = false\n"
+      "#\n"
+      "# When the callsign tags over other aircraft are drawn: all (every\n"
+      "# view), no_cockpit (every view but the ones from inside the\n"
+      "# aircraft) or off. The panel's Traffic tab and Settings tab write\n"
+      "# this line.\n"
+      "#\n"
+      "# traffic_label_mode = all\n";
 }
 
 std::string host_header(const WebSocketEndpoint &endpoint) {

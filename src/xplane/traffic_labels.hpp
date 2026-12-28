@@ -30,6 +30,10 @@ struct Target {
 bool start(std::function<std::vector<Target>()> targets);
 void stop();
 void set_enabled(bool enabled); // with the traffic layer
+// The pilot's choice of when to tag (traffic_label_mode). `off` hides the
+// overlays outright; `no_cockpit` keeps them and skips the views from inside
+// the aircraft, each as its own draw callback asks.
+void set_mode(gui::LabelMode mode);
 void tick();                    // flight loop: monitor layout, size and density
 
 } // namespace zoal_atc::xplane::traffic_labels

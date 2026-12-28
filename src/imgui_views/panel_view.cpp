@@ -575,19 +575,26 @@ void tabs(const Ui &ui, PanelViewState &state, ImVec2 min) {
   }
 }
 
-// A segmented chooser, the tabs' look at a smaller size, ending at `right`.
-// Returns which is chosen.
-int segmented(const Ui &ui, const char *id, float right, float y,
-              const std::vector<std::string> &labels, int selected, float *out_width) {
-  const Palette &p = ui.p;
+// How wide a segmented chooser of these labels is, which is what the row above
+// needs to know before it can place anything beside one.
+float segmented_width(const Ui &ui, const std::vector<std::string> &labels) {
   const float px = ui.css(12.0f);
-  const float height = 28.0f;
   float width = 6.0f + 2.0f * static_cast<float>(labels.size() - 1);
   for (const std::string &label : labels) {
     width += measure(ui.face.semibold, px, label).x + 24.0f;
   }
-  const ImVec2 min(right - width, y);
-  const ImVec2 max(right, y + height);
+  return width;
+}
+
+// A segmented chooser starting at `left`. Returns which is chosen.
+int segmented_at(const Ui &ui, const char *id, float left, float y,
+                 const std::vector<std::string> &labels, int selected, float *out_width) {
+  const Palette &p = ui.p;
+  const float px = ui.css(12.0f);
+  const float height = 28.0f;
+  const float width = segmented_width(ui, labels);
+  const ImVec2 min(left, y);
+  const ImVec2 max(left + width, y + height);
   ui.draw->AddRectFilled(min, max, p.glass_well, height * 0.5f);
   ui.draw->AddRect(min, max, p.border, height * 0.5f, 1.0f);
   int chosen = selected;
@@ -622,6 +629,14 @@ int segmented(const Ui &ui, const char *id, float right, float y,
     *out_width = width;
   }
   return chosen;
+}
+
+// A segmented chooser, the tabs' look at a smaller size, ending at `right`.
+// Returns which is chosen.
+int segmented(const Ui &ui, const char *id, float right, float y,
+              const std::vector<std::string> &labels, int selected, float *out_width) {
+  return segmented_at(ui, id, right - segmented_width(ui, labels), y, labels, selected,
+                      out_width);
 }
 
 // --- the stale banner: a caution annunciator -------------------------------------------
@@ -1457,7 +1472,28 @@ void csl_picker(const Ui &ui, PanelViewState &state, const gui::TrafficPanel &tr
   ImGui::EndChild();
 }
 
-void traffic_tab(const Ui &ui, PanelViewState &state, ImVec2 min, ImVec2 max) {
+// When the tags over the aircraft are drawn, as the Traffic tab and Settings
+// both offer it. Returns the width taken, so a row can place beside it.
+float label_mode_picker(const Ui &ui, PanelSession &session, float left, float y,
+                        bool ready) {
+  const gui::LabelMode modes[] = {gui::LabelMode::all, gui::LabelMode::no_cockpit,
+                                  gui::LabelMode::off};
+  const gui::LabelMode chosen = session.label_mode();
+  const int selected = static_cast<int>(
+      std::find(std::begin(modes), std::end(modes), chosen) - std::begin(modes));
+  const std::vector<std::string> labels{tr("All views"), tr("Hide in cockpit"), tr("Off")};
+  float width = 0.0f;
+  const int picked = segmented_at(ui, "label_mode", left, y, labels, selected, &width);
+  if (modes[picked] != chosen && ready) {
+    const gui::LabelMode mode = modes[picked];
+    const std::uint64_t steady = ui.frame.steady_ms;
+    ui.later([&session, mode, steady] { session.set_label_mode(mode, steady); });
+  }
+  return width;
+}
+
+void traffic_tab(const Ui &ui, PanelSession &session, PanelViewState &state, ImVec2 min,
+                 ImVec2 max) {
   const Palette &p = ui.p;
   const float width = max.x - min.x;
   const gui::TrafficPanel *traffic = ui.frame.traffic;
@@ -1500,6 +1536,9 @@ void traffic_tab(const Ui &ui, PanelViewState &state, ImVec2 min, ImVec2 max) {
       ui.later([actions] { actions->rescan_csl(); });
     }
   }
+  y += 28.0f + kGap;
+  // When the tags are drawn: the same choice Settings › Appearance offers.
+  label_mode_picker(ui, session, min.x + 4.0f, y, session.settings_loaded());
   y += 28.0f + kGap;
   if (!traffic->tcas_holder.empty()) {
     // Drawn, but not on TCAS: the pilot otherwise has no way to know why.
@@ -2785,6 +2824,16 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
             "across the screen in rows, the way the HUD was laid out before."));
   flow.end_setting();
 
+  flow.begin_setting();
+  flow.label(tr("Traffic labels"));
+  flow.gap();
+  label_mode_picker(inner, session, flow.x + 2.0f, flow.y, session.settings_loaded());
+  flow.y += 28.0f;
+  flow.gap();
+  flow.help(tr("The callsign tags over other aircraft. Hide in cockpit leaves them for the "
+            "views from outside, where they are read best, and off draws none."));
+  flow.end_setting();
+
   // ---- calls by button ----
   flow.section(tr("Calls by button"));
   flow.begin_setting();
@@ -2989,7 +3038,7 @@ PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
   if (state.tab == kHomeTab) {
     home(ui, session, state, content_min, content_max);
   } else if (state.tab == kTrafficTab) {
-    traffic_tab(ui, state, content_min, content_max);
+    traffic_tab(ui, session, state, content_min, content_max);
   } else if (state.tab == kLogbookTab) {
     logbook_tab(ui, session, state, content_min, content_max);
   } else {
