@@ -19,7 +19,7 @@
 
 #include "../src/imgui_views/hud_view.hpp"
 #include "../src/imgui_views/kit.hpp"
-#include "../src/imgui_views/panel_view.hpp"
+#include "../src/imgui_views/panel/panel_view.hpp"
 #include "../src/imgui_views/traffic_labels_view.hpp"
 #include "zoal_atc/gui/flight_stats.hpp"
 #include "zoal_atc/gui/gui_bridge.hpp"

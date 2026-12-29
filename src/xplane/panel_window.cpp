@@ -8,7 +8,7 @@
 #include "zoal_atc/gui/panel_paths.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
 #include "../imgui_views/kit.hpp"
-#include "../imgui_views/panel_view.hpp"
+#include "../imgui_views/panel/panel_view.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>

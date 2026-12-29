@@ -1,7 +1,7 @@
 #ifndef ZOAL_ATC_UI_PANEL_VIEW_HPP
 #define ZOAL_ATC_UI_PANEL_VIEW_HPP
 
-#include "kit.hpp"
+#include "../kit.hpp"
 #include "zoal_atc/gui/flight_stats.hpp"
 #include "zoal_atc/gui/logbook.hpp"
 #include "zoal_atc/gui/panel_session.hpp"

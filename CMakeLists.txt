@@ -157,12 +157,40 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
 
     # The HUD's and the panel's drawing: Dear ImGui and the SDK-free core,
     # no X-Plane, so tools/panel_preview can render the same frames.
+    # The panel is one file per thing it draws: its own layer, the components
+    # two or more tabs share, and a folder per tab.
     add_library(zoal_atc_imgui_views STATIC
         src/imgui_views/kit.cpp
-        src/imgui_views/panel_view.cpp
         src/imgui_views/hud_view.cpp
         src/imgui_views/traffic_labels_view.cpp
+        src/imgui_views/panel/panel_view.cpp
+        src/imgui_views/panel/theme.cpp
+        src/imgui_views/panel/ui.cpp
+        src/imgui_views/panel/widgets.cpp
+        src/imgui_views/panel/chrome.cpp
+        src/imgui_views/panel/components/bubble.cpp
+        src/imgui_views/panel/components/charts.cpp
+        src/imgui_views/panel/components/logbook_words.cpp
+        src/imgui_views/panel/components/tile.cpp
+        src/imgui_views/panel/tabs/home/comm_log.cpp
+        src/imgui_views/panel/tabs/home/home.cpp
+        src/imgui_views/panel/tabs/logbook/figures.cpp
+        src/imgui_views/panel/tabs/logbook/flight_table.cpp
+        src/imgui_views/panel/tabs/logbook/logbook.cpp
+        src/imgui_views/panel/tabs/settings/appearance.cpp
+        src/imgui_views/panel/tabs/settings/calls.cpp
+        src/imgui_views/panel/tabs/settings/flow.cpp
+        src/imgui_views/panel/tabs/settings/logbook_section.cpp
+        src/imgui_views/panel/tabs/settings/settings.cpp
+        src/imgui_views/panel/tabs/settings/speech.cpp
+        src/imgui_views/panel/tabs/traffic/csl_picker.cpp
+        src/imgui_views/panel/tabs/traffic/tracking_card.cpp
+        src/imgui_views/panel/tabs/traffic/traffic.cpp
+        src/imgui_views/panel/tabs/traffic/traffic_list.cpp
     )
+    # So a panel file says "panel/theme.hpp" rather than counting its own ../.
+    target_include_directories(zoal_atc_imgui_views PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/imgui_views)
     target_link_libraries(zoal_atc_imgui_views PUBLIC zoal_atc_imgui zoal_atc_core)
     set_target_properties(zoal_atc_imgui_views PROPERTIES POSITION_INDEPENDENT_CODE ON)
     if(NOT MSVC)
