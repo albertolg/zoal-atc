@@ -1,6 +1,6 @@
-#include "panel/panel_view.hpp"
+#include "panel/view.hpp"
 
-#include "panel/chrome.hpp"
+#include "panel/header.hpp"
 #include "panel/tabs/home/home.hpp"
 #include "panel/tabs/logbook/logbook.hpp"
 #include "panel/tabs/settings/settings.hpp"

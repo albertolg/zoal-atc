@@ -1,5 +1,5 @@
 #include "panel/tabs/traffic/traffic.hpp"
-#include "panel/chrome.hpp"
+#include "panel/components/label_mode.hpp"
 #include "panel/tabs/traffic/csl_picker.hpp"
 #include "panel/tabs/traffic/tracking_card.hpp"
 #include "panel/tabs/traffic/traffic_list.hpp"

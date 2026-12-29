@@ -1,11 +1,10 @@
-#ifndef ZOAL_ATC_UI_PANEL_CHROME_HPP
-#define ZOAL_ATC_UI_PANEL_CHROME_HPP
+#ifndef ZOAL_ATC_UI_PANEL_HEADER_HPP
+#define ZOAL_ATC_UI_PANEL_HEADER_HPP
 
 #include "panel/widgets.hpp"
-#include "zoal_atc/gui/traffic_label.hpp"
 
-// The panel's frame: the mast over it, the tabs under it, the stale banner
-// between, and the one control both the Traffic tab and Settings offer.
+// Everything the panel draws above the tab's content: the mast over it, the
+// tabs under it, and the stale banner between.
 
 namespace zoal_atc::ui::panel {
 
@@ -31,11 +30,6 @@ void tabs(const Ui &ui, PanelViewState &state, ImVec2 min);
 // drawn, so the content below can be placed under it.
 float banner_height();
 void banner(const Ui &ui, ImVec2 min, float width, const std::string &message);
-
-// When the tags over the aircraft are drawn, as the Traffic tab and Settings
-// both offer it. Returns the width taken, so a row can place beside it.
-float label_mode_picker(const Ui &ui, PanelSession &session, float left,
-                        float y, bool ready);
 
 } // namespace zoal_atc::ui::panel
 

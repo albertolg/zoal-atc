@@ -163,13 +163,14 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
         src/imgui_views/kit.cpp
         src/imgui_views/hud_view.cpp
         src/imgui_views/traffic_labels_view.cpp
-        src/imgui_views/panel/panel_view.cpp
+        src/imgui_views/panel/view.cpp
         src/imgui_views/panel/theme.cpp
         src/imgui_views/panel/ui.cpp
         src/imgui_views/panel/widgets.cpp
-        src/imgui_views/panel/chrome.cpp
+        src/imgui_views/panel/header.cpp
         src/imgui_views/panel/components/bubble.cpp
         src/imgui_views/panel/components/charts.cpp
+        src/imgui_views/panel/components/label_mode.cpp
         src/imgui_views/panel/components/logbook_words.cpp
         src/imgui_views/panel/components/tile.cpp
         src/imgui_views/panel/tabs/home/comm_log.cpp

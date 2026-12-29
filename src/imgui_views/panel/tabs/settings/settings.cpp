@@ -1,6 +1,6 @@
 #include "panel/ui.hpp"
 #include "panel/tabs/settings/settings.hpp"
-#include "panel/chrome.hpp"
+#include "panel/components/label_mode.hpp"
 #include "panel/tabs/settings/appearance.hpp"
 #include "panel/tabs/settings/calls.hpp"
 #include "panel/tabs/settings/flow.hpp"

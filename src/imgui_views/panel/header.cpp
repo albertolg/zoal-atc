@@ -1,11 +1,11 @@
 #include "panel/ui.hpp"
-#include "panel/chrome.hpp"
+#include "panel/header.hpp"
 
 #include <algorithm>
 #include <cstdint>
 
-// The panel's frame: the mast, the tabs, the stale banner, and the traffic
-// label mode both the Traffic tab and Settings offer.
+// Everything the panel draws above the tab's content: the mast, the tabs
+// and the stale banner.
 namespace zoal_atc::ui::panel {
 using gui::HudEntry;
 using gui::HudTheme;
@@ -140,25 +140,6 @@ void banner(const Ui &ui, ImVec2 min, float width, const std::string &message) {
                ImVec2(min.x + 10.0f + icon_size + 8.0f,
                       centred(min.y, max.y - min.y, ui.css(13.0f))),
                p.warn, message, 0.02f);
-}
-// When the tags over the aircraft are drawn, as the Traffic tab and Settings
-// both offer it. Returns the width taken, so a row can place beside it.
-float label_mode_picker(const Ui &ui, PanelSession &session, float left, float y,
-                        bool ready) {
-  const gui::LabelMode modes[] = {gui::LabelMode::all, gui::LabelMode::no_cockpit,
-                                  gui::LabelMode::off};
-  const gui::LabelMode chosen = session.label_mode();
-  const int selected = static_cast<int>(
-      std::find(std::begin(modes), std::end(modes), chosen) - std::begin(modes));
-  const std::vector<std::string> labels{tr("All views"), tr("Hide in cockpit"), tr("Off")};
-  float width = 0.0f;
-  const int picked = segmented_at(ui, "label_mode", left, y, labels, selected, &width);
-  if (modes[picked] != chosen && ready) {
-    const gui::LabelMode mode = modes[picked];
-    const std::uint64_t steady = ui.frame.steady_ms;
-    ui.later([&session, mode, steady] { session.set_label_mode(mode, steady); });
-  }
-  return width;
 }
 
 } // namespace zoal_atc::ui::panel

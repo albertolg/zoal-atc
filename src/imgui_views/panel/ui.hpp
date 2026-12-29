@@ -1,7 +1,7 @@
 #ifndef ZOAL_ATC_UI_PANEL_UI_HPP
 #define ZOAL_ATC_UI_PANEL_UI_HPP
 
-#include "panel/panel_view.hpp"
+#include "panel/view.hpp"
 #include "panel/theme.hpp"
 #include "zoal_atc/gui/i18n.hpp"
 #include "imgui.h"
