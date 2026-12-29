@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/logbook/figures.hpp"
 #include "panel/components/tile.hpp"
 #include "panel/widgets.hpp"
@@ -16,15 +16,15 @@ std::string percent_of_block(std::uint64_t minutes, std::uint64_t block) {
   return std::to_string(block == 0 ? 0 : (minutes * 100 + block / 2) / block) + tr("% of block");
 }
 // Seven figures on one card: a row, or two in a narrow window. Returns its height.
-float figure_card(const Ui &ui, const std::vector<Figure> &figures, ImVec2 min, float width) {
+float figure_card(const Canvas &canvas, const std::vector<Figure> &figures, ImVec2 min, float width) {
   const std::size_t columns = width >= kHomeOneRow ? figures.size() : 4;
   const std::size_t rows = (figures.size() + columns - 1) / columns;
   const float height = kFigureHeight * static_cast<float>(rows);
-  card(ui, min, ImVec2(min.x + width, min.y + height));
+  card(canvas, min, ImVec2(min.x + width, min.y + height));
   const float each = width / static_cast<float>(columns);
   for (std::size_t i = 0; i < figures.size(); ++i) {
     const Figure &f = figures[i];
-    tile(ui, f.id,
+    tile(canvas, f.id,
          ImVec2(min.x + each * static_cast<float>(i % columns),
                 min.y + kFigureHeight * static_cast<float>(i / columns)),
          ImVec2(each, kFigureHeight), f.label, f.value, f.detail, false, nullptr);

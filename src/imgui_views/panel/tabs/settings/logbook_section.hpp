@@ -9,7 +9,7 @@
 
 namespace zoal_atc::ui::panel {
 
-void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
+void logbook_settings(Flow &flow, PanelSession &session, const Canvas &inner,
                               std::uint64_t steady);
 
 } // namespace zoal_atc::ui::panel

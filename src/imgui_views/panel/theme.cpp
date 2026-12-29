@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/theme.hpp"
 #include "kit.hpp"
 

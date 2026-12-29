@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/bubble.hpp"
 #include "panel/theme.hpp"
 #include "zoal_atc/gui/display_numbers.hpp"
@@ -16,7 +16,7 @@ using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-Bubble measure_bubble(const Ui &ui, const HudEntry &entry,
+Bubble measure_bubble(const Canvas &canvas, const HudEntry &entry,
                       const std::string &own_callsign, float max_width) {
   Bubble b;
   b.speaker = upper(tr(gui::hud_speaker(entry, own_callsign)));
@@ -24,17 +24,17 @@ Bubble measure_bubble(const Ui &ui, const HudEntry &entry,
     b.tag = upper(entry.addressed_to.empty() ? "overheard"
                                              : tr("to ") + entry.addressed_to);
   }
-  const float px = ui.css(kBubblePx);
-  b.lines = wrap_lines(ui.face.regular, px, gui::display_numbers(entry.text),
+  const float px = canvas.css(kBubblePx);
+  b.lines = wrap_lines(canvas.face.regular, px, gui::display_numbers(entry.text),
                        max_width - kBubblePadX * 2.0f);
   float words = 0.0f;
   for (const std::string &line : b.lines) {
-    words = std::max(words, measure(ui.face.regular, px, line).x);
+    words = std::max(words, measure(canvas.face.regular, px, line).x);
   }
   b.width = std::min(max_width, std::ceil(words) + kBubblePadX * 2.0f);
-  float label = label_width(ui, b.speaker, 11.0f, kLabelTracking, ui.face.bold) + 8.0f;
+  float label = label_width(canvas, b.speaker, 11.0f, kLabelTracking, canvas.face.bold) + 8.0f;
   if (!b.tag.empty()) {
-    label += 6.0f + label_width(ui, b.tag, 10.0f, 0.06f, ui.face.bold) + 14.0f;
+    label += 6.0f + label_width(canvas, b.tag, 10.0f, 0.06f, canvas.face.bold) + 14.0f;
   }
   b.row = std::max(b.width, label);
   b.height = kSpeakerBox + kSpeakerGap +
@@ -42,29 +42,29 @@ Bubble measure_bubble(const Ui &ui, const HudEntry &entry,
              kBubblePadY * 2.0f;
   return b;
 }
-void bubble(const Ui &ui, const HudEntry &entry, const Bubble &b, float left,
+void bubble(const Canvas &canvas, const HudEntry &entry, const Bubble &b, float left,
             float right, float y) {
-  const Palette &p = ui.p;
+  const Palette &p = canvas.p;
   const bool from_pilot = entry.kind != "atc";
   const ImU32 seat = seat_colour(p, gui::hud_tone(entry));
 
   // The speaker, on the bubble's own side.
-  float label_w = label_width(ui, b.speaker, 11.0f, kLabelTracking, ui.face.bold);
+  float label_w = label_width(canvas, b.speaker, 11.0f, kLabelTracking, canvas.face.bold);
   float tag_w = 0.0f;
   if (!b.tag.empty()) {
-    tag_w = label_width(ui, b.tag, 10.0f, 0.06f, ui.face.bold) + 14.0f;
+    tag_w = label_width(canvas, b.tag, 10.0f, 0.06f, canvas.face.bold) + 14.0f;
   }
   const float whole = label_w + (tag_w > 0.0f ? 6.0f + tag_w : 0.0f);
   float x = from_pilot ? right - 4.0f - whole : left + 4.0f;
-  label_text(ui, ImVec2(x, centred(y, kSpeakerBox, ui.css(11.0f))), b.speaker,
-             seat, 11.0f, kLabelTracking, ui.face.bold);
+  label_text(canvas, ImVec2(x, centred(y, kSpeakerBox, canvas.css(11.0f))), b.speaker,
+             seat, 11.0f, kLabelTracking, canvas.face.bold);
   if (tag_w > 0.0f) {
     x += label_w + 6.0f;
     const ImVec2 tmin(x, y);
     const ImVec2 tmax(x + tag_w, y + kSpeakerBox);
-    ui.draw->AddRectFilled(tmin, tmax, p.raised, kSpeakerBox * 0.5f);
-    label_text(ui, ImVec2(x + 7.0f, centred(y, kSpeakerBox, ui.css(10.0f))),
-               b.tag, p.text_dim, 10.0f, 0.06f, ui.face.bold);
+    canvas.draw->AddRectFilled(tmin, tmax, p.raised, kSpeakerBox * 0.5f);
+    label_text(canvas, ImVec2(x + 7.0f, centred(y, kSpeakerBox, canvas.css(10.0f))),
+               b.tag, p.text_dim, 10.0f, 0.06f, canvas.face.bold);
   }
   y += kSpeakerBox + kSpeakerGap;
 
@@ -87,26 +87,26 @@ void bubble(const Ui &ui, const HudEntry &entry, const Bubble &b, float left,
     edge = p.pilot_border;
   }
   if (fill != 0) {
-    rounded_path(ui.draw, bmin, bmax, tl, tr, kRadiusLg, kRadiusLg);
-    ui.draw->PathFillConvex(fill);
+    rounded_path(canvas.draw, bmin, bmax, tl, tr, kRadiusLg, kRadiusLg);
+    canvas.draw->PathFillConvex(fill);
   }
   if (entry.overheard) {
     const ImDrawFlags corners =
         ImDrawFlags_RoundCornersAll &
         ~(from_pilot ? ImDrawFlags_RoundCornersTopRight
                      : ImDrawFlags_RoundCornersTopLeft);
-    dashed_rect(ui.draw, bmin, bmax, p.border_strong, kRadiusLg, corners);
+    dashed_rect(canvas.draw, bmin, bmax, p.border_strong, kRadiusLg, corners);
   } else {
-    rounded_path(ui.draw, ImVec2(bmin.x + 0.5f, bmin.y + 0.5f),
+    rounded_path(canvas.draw, ImVec2(bmin.x + 0.5f, bmin.y + 0.5f),
                  ImVec2(bmax.x - 0.5f, bmax.y - 0.5f), tl, tr, kRadiusLg,
                  kRadiusLg);
-    ui.draw->PathStroke(edge, 1.0f, ImDrawFlags_Closed);
+    canvas.draw->PathStroke(edge, 1.0f, ImDrawFlags_Closed);
   }
-  const float px = ui.css(kBubblePx);
+  const float px = canvas.css(kBubblePx);
   float ly = bmin.y + kBubblePadY;
   for (const std::string &line : b.lines) {
-    ui.draw->AddText(ui.face.regular, px,
-                     ImVec2(bmin.x + kBubblePadX, centred(ly, kBubbleLine, px)),
+    canvas.draw->AddText(canvas.face.regular, px,
+                         ImVec2(bmin.x + kBubblePadX, centred(ly, kBubbleLine, px)),
                      words, line.c_str());
     ly += kBubbleLine;
   }

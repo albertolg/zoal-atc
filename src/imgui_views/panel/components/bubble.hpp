@@ -1,7 +1,7 @@
 #ifndef ZOAL_ATC_UI_PANEL_COMPONENTS_BUBBLE_HPP
 #define ZOAL_ATC_UI_PANEL_COMPONENTS_BUBBLE_HPP
 
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "zoal_atc/gui/hud_model.hpp"
 
 // One transmission as a chat bubble. The Home radio log and an open flight's
@@ -30,12 +30,12 @@ constexpr float kSpeakerGap = 3.0f;
 
 // How tall and wide a transmission will be, and what it says: measured before
 // it is drawn, because a long log only draws what is on screen.
-Bubble measure_bubble(const Ui &ui, const HudEntry &entry,
+Bubble measure_bubble(const Canvas &canvas, const HudEntry &entry,
                       const std::string &own_callsign, float max_width);
 
 // One transmission, as a chat bubble: who spoke is carried by side, by colour
 // and by a name above it -- three cues, because this is read at a glance.
-void bubble(const Ui &ui, const HudEntry &entry, const Bubble &b, float left,
+void bubble(const Canvas &canvas, const HudEntry &entry, const Bubble &b, float left,
             float right, float y);
 
 } // namespace zoal_atc::ui::panel

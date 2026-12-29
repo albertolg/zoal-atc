@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/traffic/csl_picker.hpp"
 #include "panel/widgets.hpp"
 
@@ -14,19 +14,19 @@ using zoal_atc::gui::tr;
 // The CSL folder: where the models come from, and the pilot's way to choose
 // one when none was found (or to change it). One press on a folder found on
 // this computer, the system's folder dialog, or a typed path.
-void csl_picker(const Ui &ui, PanelViewState &state, const gui::TrafficPanel &traffic,
+void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficPanel &traffic,
                 ImVec2 min, ImVec2 max) {
-  const Palette &p = ui.p;
+  const Palette &p = canvas.p;
   const gui::CslStatus &csl = traffic.csl;
-  const TrafficActions *actions = ui.frame.traffic_actions;
+  const TrafficActions *actions = canvas.frame.traffic_actions;
   const bool can = actions != nullptr;
-  ui.draw->AddRectFilled(min, max, p.glass_card, kRadiusLg);
-  ui.draw->AddRect(min, max, p.border, kRadiusLg, 1.0f);
+  canvas.draw->AddRectFilled(min, max, p.glass_card, kRadiusLg);
+  canvas.draw->AddRect(min, max, p.border, kRadiusLg, 1.0f);
 
   ImGui::SetCursorScreenPos(ImVec2(min.x + 16.0f, min.y + 12.0f));
   ImGui::BeginChild("csl_picker", ImVec2(max.x - min.x - 28.0f, max.y - min.y - 24.0f),
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
-  Ui inner{ui.face, ui.p, ImGui::GetWindowDrawList(), ui.frame};
+  Canvas inner{canvas.face, canvas.p, ImGui::GetWindowDrawList(), canvas.frame};
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float width = ImGui::GetContentRegionAvail().x - 10.0f;
   float y = origin.y;
@@ -93,7 +93,7 @@ void csl_picker(const Ui &ui, PanelViewState &state, const gui::TrafficPanel &tr
     if (button(inner, "csl_use", ImVec2(x + width - uw - 6.0f, y + 4.0f), ImVec2(uw, 30.0f),
                current ? tr("In use") : use, Variant::tonal, can && !current, 13.0f)) {
       const std::string path = offer.path;
-      ui.later([actions, path] { actions->use_csl(path); });
+      canvas.later([actions, path] { actions->use_csl(path); });
     }
     ImGui::PopID();
     y += 38.0f + 6.0f;
@@ -114,13 +114,13 @@ void csl_picker(const Ui &ui, PanelViewState &state, const gui::TrafficPanel &tr
   const float by = y + (kInputHeight - kButtonHeight) * 0.5f;
   if (button(inner, "csl_browse", ImVec2(x + field_w + 8.0f, by), ImVec2(bw, kButtonHeight),
              browse, Variant::outlined, can && !csl.browsing)) {
-    ui.later([actions] { actions->browse_csl(); });
+    canvas.later([actions] { actions->browse_csl(); });
   }
   const bool pressed = button(inner, "csl_use_typed", ImVec2(x + field_w + 8.0f + bw + 8.0f, by),
                               ImVec2(sw, kButtonHeight), use, Variant::filled, can);
   if ((entered || pressed) && can) {
     const std::string path = trimmed(state.csl_path);
-    ui.later([actions, path] { actions->use_csl(path); });
+    canvas.later([actions, path] { actions->use_csl(path); });
   }
   y += kInputHeight + 8.0f;
   if (!csl.error.empty()) {

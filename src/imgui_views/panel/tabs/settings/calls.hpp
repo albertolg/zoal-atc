@@ -10,7 +10,7 @@
 
 namespace zoal_atc::ui::panel {
 
-void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
+void calls_settings(Flow &flow, PanelSession &session, const Canvas &inner,
                             std::uint64_t steady);
 
 } // namespace zoal_atc::ui::panel

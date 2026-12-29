@@ -11,23 +11,23 @@
 namespace zoal_atc::ui::panel {
 
 struct Flow {
-  const Ui &ui;
+  const Canvas &canvas;
   float x;
   float width;
   float y;
   bool first_section = true;
 
   void section(const std::string &title) {
-    const Palette &p = ui.p;
+    const Palette &p = canvas.p;
     if (!first_section) {
       y += 14.0f;
     }
     first_section = false;
     const float box = 12.0f * 1.4f;
-    label_text(ui, ImVec2(x, centred(y, box, ui.css(12.0f))), title, p.accent,
-               12.0f, 0.08f, ui.face.bold);
+    label_text(canvas, ImVec2(x, centred(y, box, canvas.css(12.0f))), title, p.accent,
+               12.0f, 0.08f, canvas.face.bold);
     y += box + 4.0f;
-    ui.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), p.border_strong, 1.0f);
+    canvas.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), p.border_strong, 1.0f);
     y += 1.0f;
   }
 
@@ -36,7 +36,7 @@ struct Flow {
   void end_setting(bool last = false) {
     y += 10.0f;
     if (!last) {
-      ui.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), ui.p.border, 1.0f);
+      canvas.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), canvas.p.border, 1.0f);
       y += 1.0f;
     }
   }
@@ -45,24 +45,24 @@ struct Flow {
 
   void label(const std::string &value) {
     const float box = 16.0f;
-    label_text(ui, ImVec2(x + 2.0f, centred(y, box, ui.css(11.0f))), value,
-               ui.p.text_dim);
+    label_text(canvas, ImVec2(x + 2.0f, centred(y, box, canvas.css(11.0f))), value,
+               canvas.p.text_dim);
     y += box;
   }
 
   void strong(const std::string &value) {
-    const float px = ui.css(15.0f);
+    const float px = canvas.css(15.0f);
     const float box = 15.0f * 1.4f;
-    ui.draw->AddText(ui.face.semibold, px, ImVec2(x + 2.0f, centred(y, box, px)),
-                     ui.p.text, fit(ui.face.semibold, px, value, width).c_str());
+    canvas.draw->AddText(canvas.face.semibold, px, ImVec2(x + 2.0f, centred(y, box, px)),
+                         canvas.p.text, fit(canvas.face.semibold, px, value, width).c_str());
     y += box;
   }
 
   void help(const std::string &value) {
     // Held to a reading measure: a 1400px line is read once and lost on the
     // way back.
-    y += paragraph(ui, ImVec2(x + 2.0f, y), std::min(width - 4.0f, 680.0f),
-                   value, ui.p.text_dim);
+    y += paragraph(canvas, ImVec2(x + 2.0f, y), std::min(width - 4.0f, 680.0f),
+                   value, canvas.p.text_dim);
   }
 
   void error(const std::string &value) {
@@ -70,7 +70,7 @@ struct Flow {
       return;
     }
     gap();
-    y += paragraph(ui, ImVec2(x + 2.0f, y), width - 4.0f, value, ui.p.danger);
+    y += paragraph(canvas, ImVec2(x + 2.0f, y), width - 4.0f, value, canvas.p.danger);
   }
 };
 

@@ -83,7 +83,7 @@ The code is split so that almost everything builds and tests without X-Plane:
 | `src/transport/` | WebSocket client, endpoint/config parsing, reconnect pacing, bounded queues, JSON helpers. |
 | `src/gui/` | Panel and HUD *models*: `PanelSession`, `HudSession`, `GuiBridge` (the `console.request` / `console.event` bridge), frame codecs, themes, layout, font metrics. |
 | `src/imgui_views/` | ImGui drawing for the panel and the HUD, and a small widget kit — shared by the plugin and `panel_preview`. |
-| `src/imgui_views/panel/` | The panel, one file per thing it draws: its own layer (`theme`, `ui`, `widgets`, `header`), `components/` for what two or more tabs share, and `tabs/<name>/` per tab. |
+| `src/imgui_views/panel/` | The panel, one file per thing it draws: its own layer (`theme`, `canvas`, `widgets`, `header`), `components/` for what two or more tabs share, and `tabs/<name>/` per tab. |
 | `src/xplane/` | The only code that touches the SDK: plugin entry points, commands, menus, datarefs, the ImGui window host, panel and HUD windows. |
 | `tools/panel_preview.cpp` | Off-screen panel renderer used by `make preview`. |
 | `tests/` | One test executable per area, registered in `CMakeLists.txt` with `zoal_atc_add_test`. |

@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/logbook/logbook.hpp"
 #include "panel/components/charts.hpp"
 #include "panel/tabs/logbook/figures.hpp"
@@ -19,48 +19,48 @@ using zoal_atc::gui::tr;
 constexpr float kChartHeight = 186.0f;
 
 // Two centred lines where there is nothing to list.
-void nothing_here(const Ui &ui, ImVec2 min, ImVec2 max, const std::string &title,
+void nothing_here(const Canvas &canvas, ImVec2 min, ImVec2 max, const std::string &title,
                   const std::string &hint) {
   const float middle = (min.x + max.x) * 0.5f;
   const float y = min.y + (max.y - min.y) * 0.4f;
-  const float tp = ui.css(15.0f);
-  const float hp = ui.css(13.0f);
-  ui.draw->AddText(ui.face.semibold, tp,
-                   ImVec2(middle - measure(ui.face.semibold, tp, title).x * 0.5f, y),
-                   ui.p.text_feed, title.c_str());
-  ui.draw->AddText(ui.face.regular, hp,
-                   ImVec2(middle - measure(ui.face.regular, hp, hint).x * 0.5f, y + 24.0f),
-                   ui.p.text_dim, hint.c_str());
+  const float tp = canvas.css(15.0f);
+  const float hp = canvas.css(13.0f);
+  canvas.draw->AddText(canvas.face.semibold, tp,
+                       ImVec2(middle - measure(canvas.face.semibold, tp, title).x * 0.5f, y),
+                   canvas.p.text_feed, title.c_str());
+  canvas.draw->AddText(canvas.face.regular, hp,
+                       ImVec2(middle - measure(canvas.face.regular, hp, hint).x * 0.5f, y + 24.0f),
+                   canvas.p.text_dim, hint.c_str());
 }
-void logbook_tab(const Ui &ui, PanelSession &session, PanelViewState &state, ImVec2 min,
+void logbook_tab(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
                  ImVec2 max) {
-  const Palette &p = ui.p;
+  const Palette &p = canvas.p;
   if (state.open_flight) {
-    flight_log(ui, state, session.fuel_in_lb(), min, max);
+    flight_log(canvas, state, session.fuel_in_lb(), min, max);
     return;
   }
-  const gui::LogbookStats &stats = figures(ui);
+  const gui::LogbookStats &stats = figures(canvas);
   if (stats.career.flights == 0) {
-    card(ui, min, max);
-    nothing_here(ui, min, max, tr("No flights yet"),
+    card(canvas, min, max);
+    nothing_here(canvas, min, max, tr("No flights yet"),
                  tr("A flight is added when you have landed, stopped and shut down the engines."));
     return;
   }
 
   // ---- the range, which everything under it follows ----
-  label_text(ui, ImVec2(min.x + 4.0f, centred(min.y, 28.0f, ui.css(11.0f))),
+  label_text(canvas, ImVec2(min.x + 4.0f, centred(min.y, 28.0f, canvas.css(11.0f))),
              stats.bars.empty() ? ""
                                 : bar_name(stats.bars.front()) + " \xE2\x80\x93 " +
                                       bar_name(stats.bars.back()),
              p.text_dim);
   state.logbook_range = static_cast<gui::LogbookRange>(
-      segmented(ui, "logbook_range", max.x, min.y, {tr("30 days"), tr("12 months"), tr("All")},
+      segmented(canvas, "logbook_range", max.x, min.y, {tr("30 days"), tr("12 months"), tr("All")},
                 static_cast<int>(state.logbook_range), nullptr));
 
   ImGui::SetCursorScreenPos(ImVec2(min.x, min.y + 28.0f + kGap));
   ImGui::BeginChild("logbook", ImVec2(max.x - min.x, max.y - min.y - 28.0f - kGap),
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
-  const Ui inner{ui.face, ui.p, ImGui::GetWindowDrawList(), ui.frame};
+  const Canvas inner{canvas.face, canvas.p, ImGui::GetWindowDrawList(), canvas.frame};
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float width = ImGui::GetContentRegionAvail().x - (ImGui::GetScrollMaxY() > 0.0f ? 6.0f : 0.0f);
   float y = origin.y;

@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/home/comm_log.hpp"
 #include "panel/components/bubble.hpp"
 #include "panel/widgets.hpp"
@@ -16,9 +16,9 @@ using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-void comm_log(const Ui &ui, PanelSession &session, PanelViewState &state,
+void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state,
               ImVec2 min, ImVec2 size) {
-  const Palette &p = ui.p;
+  const Palette &p = canvas.p;
   const auto &all_entries = session.comm();
   // "Only me and ATC": drop the party line, the other aircraft's calls and the
   // replies addressed to them.
@@ -65,7 +65,7 @@ void comm_log(const Ui &ui, PanelSession &session, PanelViewState &state,
   ImGui::BeginChild("log", size, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoBackground);
   ImDrawList *draw = ImGui::GetWindowDrawList();
-  Ui inner{ui.face, ui.p, draw, ui.frame};
+  Canvas inner{canvas.face, canvas.p, draw, canvas.frame};
 
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float width = ImGui::GetContentRegionAvail().x;
@@ -74,15 +74,15 @@ void comm_log(const Ui &ui, PanelSession &session, PanelViewState &state,
     const std::string first = tr("No transmissions yet");
     const std::string second =
         tr("Hold push-to-talk, or type a transmission below.");
-    const float fp = ui.css(15.0f);
-    const float sp = ui.css(13.0f);
+    const float fp = canvas.css(15.0f);
+    const float sp = canvas.css(13.0f);
     const float cy = origin.y + size.y * 0.5f - 22.0f;
-    const float fw = measure(ui.face.semibold, fp, first).x;
-    const float sw = measure(ui.face.regular, sp, second).x;
-    draw->AddText(ui.face.semibold, fp,
+    const float fw = measure(canvas.face.semibold, fp, first).x;
+    const float sw = measure(canvas.face.regular, sp, second).x;
+    draw->AddText(canvas.face.semibold, fp,
                   ImVec2(origin.x + (width - fw) * 0.5f, cy), p.text_feed,
                   first.c_str());
-    draw->AddText(ui.face.regular, sp,
+    draw->AddText(canvas.face.regular, sp,
                   ImVec2(origin.x + (width - sw) * 0.5f, cy + 24.0f),
                   p.text_dim, second.c_str());
     ImGui::Dummy(ImVec2(width, 1.0f));
@@ -124,15 +124,15 @@ void comm_log(const Ui &ui, PanelSession &session, PanelViewState &state,
                                   ? tr("1 new transmission")
                                   : std::to_string(state.pending_below) +
                                         tr(" new transmissions");
-    const float bw = button_width(ui, label, 13.0f, 14.0f) + 18.0f;
+    const float bw = button_width(canvas, label, 13.0f, 14.0f) + 18.0f;
     const ImVec2 bmin(min.x + size.x - 12.0f - bw, min.y + size.y - 10.0f - 30.0f);
-    ui.draw->AddRectFilled(ImVec2(bmin.x, bmin.y + 2.0f),
-                           ImVec2(bmin.x + bw, bmin.y + 32.0f), p.shadow, 15.0f);
-    if (button(ui, "jump", bmin, ImVec2(bw, 30.0f), label + "    ",
+    canvas.draw->AddRectFilled(ImVec2(bmin.x, bmin.y + 2.0f),
+                               ImVec2(bmin.x + bw, bmin.y + 32.0f), p.shadow, 15.0f);
+    if (button(canvas, "jump", bmin, ImVec2(bw, 30.0f), label + "    ",
                Variant::filled, true, 13.0f)) {
       state.jump = true;
     }
-    icon(ui.draw, Icon::arrow_down,
+    icon(canvas.draw, Icon::arrow_down,
          ImVec2(bmin.x + bw - 14.0f - 12.0f, bmin.y + 9.0f), 12.0f, p.on_accent);
   }
 }

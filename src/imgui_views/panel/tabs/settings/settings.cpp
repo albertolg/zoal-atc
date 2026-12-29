@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/settings/settings.hpp"
 #include "panel/components/label_mode.hpp"
 #include "panel/tabs/settings/appearance.hpp"
@@ -20,9 +20,9 @@ using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
+void settings(const Canvas &canvas, PanelSession &session, PanelViewState &state,
               ImVec2 min, ImVec2 max) {
-  const std::uint64_t steady = ui.frame.steady_ms;
+  const std::uint64_t steady = canvas.frame.steady_ms;
 
   // A field showing a stored value reloads when the plugin's value changes:
   // once it is first read, and after a save.
@@ -52,7 +52,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
   ImGui::SetCursorScreenPos(min);
   ImGui::BeginChild("settings", ImVec2(max.x - min.x, max.y - min.y),
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
-  Ui inner{ui.face, ui.p, ImGui::GetWindowDrawList(), ui.frame};
+  Canvas inner{canvas.face, canvas.p, ImGui::GetWindowDrawList(), canvas.frame};
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float scrollbar = ImGui::GetScrollMaxY() > 0.0f ? 14.0f : 0.0f;
   Flow flow{inner, origin.x, ImGui::GetContentRegionAvail().x - scrollbar,
@@ -86,7 +86,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
                  session.settings_loaded()) &&
           mode != option) {
         const gui::HudMode picked = option;
-        flow.ui.later([&session, picked, steady] { session.set_hud_mode(picked, steady); });
+        flow.canvas.later([&session, picked, steady] { session.set_hud_mode(picked, steady); });
       }
       bx += width + 6.0f;
     }
@@ -94,7 +94,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
     if (button(inner, "hud_reset_position", ImVec2(bx + 10.0f, flow.y),
                ImVec2(button_width(inner, reset) + 12.0f, kButtonHeight), reset,
                Variant::outlined, session.settings_loaded())) {
-      flow.ui.later([&session, steady] { session.reset_hud_position(steady); });
+      flow.canvas.later([&session, steady] { session.reset_hud_position(steady); });
     }
   }
   flow.y += kButtonHeight;
@@ -122,7 +122,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
                  session.settings_loaded()) &&
           layout != option) {
         const gui::HudLayout picked = option;
-        flow.ui.later([&session, picked, steady] { session.set_hud_layout(picked, steady); });
+        flow.canvas.later([&session, picked, steady] { session.set_hud_layout(picked, steady); });
       }
       bx += width + 6.0f;
     }
@@ -186,7 +186,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
   }
   if (save_token && session.connection_loaded()) {
     const std::string token = trimmed(state.token);
-    ui.later([&session, token, steady] { session.save_token(token, steady); });
+    canvas.later([&session, token, steady] { session.save_token(token, steady); });
   }
   flow.gap();
   flow.help(tr("Authorises this aircraft with the console. Saving reconnects, so "
@@ -213,7 +213,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight),
              group ? tr("On") : tr("Off"),
              group ? Variant::filled : Variant::outlined, session.settings_loaded())) {
-    flow.ui.later(
+    flow.canvas.later(
         [&session, group, steady] { session.set_group_flight(!group, steady); });
   }
   flow.y += kButtonHeight;
@@ -232,7 +232,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
       {{tr("Save"), Variant::tonal, session.settings_loaded(), &save_callsign}});
   if (save_callsign && session.settings_loaded()) {
     const std::string callsign = trimmed(state.own_callsign);
-    ui.later(
+    canvas.later(
         [&session, callsign, steady] { session.save_own_callsign(callsign, steady); });
   }
   flow.gap();
@@ -252,7 +252,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
       {{tr("Save"), Variant::tonal, session.settings_loaded(), &save_pilot}});
   if (save_pilot && session.settings_loaded()) {
     const std::string id = trimmed(state.pilot_id);
-    ui.later([&session, id, steady] { session.save_pilot_id(id, steady); });
+    canvas.later([&session, id, steady] { session.save_pilot_id(id, steady); });
   }
   flow.gap();
   flow.help(tr("Remembered for this aircraft, so an import needs no ID. Two pilots "
@@ -271,7 +271,7 @@ void settings(const Ui &ui, PanelSession &session, PanelViewState &state,
   if (button(inner, "import", ImVec2(flow.x + 2.0f, flow.y),
              ImVec2(iw, kButtonHeight), tr("Import now"), Variant::filled,
              !session.settings().busy())) {
-    ui.later([&session, steady] { session.import_now(steady); });
+    canvas.later([&session, steady] { session.import_now(steady); });
   }
   flow.y += kButtonHeight;
   flow.error(session.settings().error);

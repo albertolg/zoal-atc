@@ -1,5 +1,5 @@
-#ifndef ZOAL_ATC_UI_PANEL_UI_HPP
-#define ZOAL_ATC_UI_PANEL_UI_HPP
+#ifndef ZOAL_ATC_UI_PANEL_CANVAS_HPP
+#define ZOAL_ATC_UI_PANEL_CANVAS_HPP
 
 #include "panel/view.hpp"
 #include "panel/theme.hpp"
@@ -52,7 +52,7 @@ constexpr float kTrafficRow = 32.0f;
 constexpr float kTrafficHead = 22.0f;
 
 // One frame's drawing context.
-struct Ui {
+struct Canvas {
   const Typeface &face;
   const Palette &p;
   ImDrawList *draw;
@@ -79,18 +79,18 @@ void rounded_path(ImDrawList *draw, ImVec2 a, ImVec2 b, float tl, float tr,
                   float br, float bl);
 
 // Tracked, upper-cased text -- a label -- and how wide it will be.
-void label_text(const Ui &ui, ImVec2 pos, const std::string &value,
+void label_text(const Canvas &canvas, ImVec2 pos, const std::string &value,
                 ImU32 colour, float px = 11.0f, float tracking = kLabelTracking,
                 ImFont *font = nullptr);
 
-float label_width(const Ui &ui, const std::string &value, float px = 11.0f,
+float label_width(const Canvas &canvas, const std::string &value, float px = 11.0f,
                   float tracking = kLabelTracking, ImFont *font = nullptr);
 
 // What the logbook adds up to over the range chosen on its tab. Nothing when
 // there is no logbook: the figures then read as no flights yet.
-inline const gui::LogbookStats &figures(const Ui &ui) {
+inline const gui::LogbookStats &figures(const Canvas &canvas) {
   static const gui::LogbookStats kNone;
-  return ui.frame.logbook != nullptr ? *ui.frame.logbook : kNone;
+  return canvas.frame.logbook != nullptr ? *canvas.frame.logbook : kNone;
 }
 
 } // namespace zoal_atc::ui::panel

@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 
 // The frame's text and path helpers: the CSS the panel replaced, in
 // ImGui.
@@ -28,15 +28,15 @@ void rounded_path(ImDrawList *draw, ImVec2 a, ImVec2 b, float tl, float tr,
   corner(ImVec2(a.x + bl, b.y - bl), bl, 0.5f * kPi, kPi, ImVec2(a.x, b.y));
 }
 
-void label_text(const Ui &ui, ImVec2 pos, const std::string &value,
+void label_text(const Canvas &canvas, ImVec2 pos, const std::string &value,
                 ImU32 colour, float px, float tracking, ImFont *font) {
-  tracked_text(ui.draw, ui.face, font ? font : ui.face.semibold, ui.css(px),
+  tracked_text(canvas.draw, canvas.face, font ? font : canvas.face.semibold, canvas.css(px),
                pos, colour, upper(value), tracking);
 }
 
-float label_width(const Ui &ui, const std::string &value, float px,
+float label_width(const Canvas &canvas, const std::string &value, float px,
                   float tracking, ImFont *font) {
-  return tracked_width(ui.face, font ? font : ui.face.semibold, ui.css(px),
+  return tracked_width(canvas.face, font ? font : canvas.face.semibold, canvas.css(px),
                        upper(value), tracking);
 }
 

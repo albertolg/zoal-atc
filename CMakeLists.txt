@@ -165,7 +165,7 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
         src/imgui_views/traffic_labels_view.cpp
         src/imgui_views/panel/view.cpp
         src/imgui_views/panel/theme.cpp
-        src/imgui_views/panel/ui.cpp
+        src/imgui_views/panel/canvas.cpp
         src/imgui_views/panel/widgets.cpp
         src/imgui_views/panel/header.cpp
         src/imgui_views/panel/components/bubble.cpp

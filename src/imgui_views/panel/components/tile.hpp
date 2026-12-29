@@ -19,7 +19,7 @@ struct TileAction {
 
 // A tile. With an `action`, the one obvious thing to do with the readout sits
 // on its label line, so it costs no height.
-void tile(const Ui &ui, const char *id, ImVec2 min, ImVec2 size,
+void tile(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
           const std::string &label, const std::string &value,
           const std::string &detail, bool dim, const TileAction *action);
 

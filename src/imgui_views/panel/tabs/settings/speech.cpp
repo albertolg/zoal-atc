@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/settings/speech.hpp"
 
 #include <utility>
@@ -12,7 +12,7 @@ using zoal_atc::gui::tr;
 
 // Whisper's size and device (x-z7a/zoal-atc#66): a row of buttons each, like
 // the HUD's mode.
-void speech_settings(Flow &flow, PanelSession &session, const Ui &inner,
+void speech_settings(Flow &flow, PanelSession &session, const Canvas &inner,
                      std::uint64_t steady) {
   const bool ready = session.settings_loaded();
   flow.begin_setting();
@@ -32,7 +32,7 @@ void speech_settings(Flow &flow, PanelSession &session, const Ui &inner,
                  chosen ? Variant::filled : Variant::outlined, ready) &&
           !chosen) {
         const std::string picked = size;
-        flow.ui.later([&session, picked, steady] { session.set_stt_model(picked, steady); });
+        flow.canvas.later([&session, picked, steady] { session.set_stt_model(picked, steady); });
       }
       bx += width + 6.0f;
     }
@@ -67,7 +67,7 @@ void speech_settings(Flow &flow, PanelSession &session, const Ui &inner,
                  chosen ? Variant::filled : Variant::outlined, ready && gpu) &&
           !chosen) {
         const std::string picked = device;
-        flow.ui.later([&session, picked, steady] { session.set_stt_device(picked, steady); });
+        flow.canvas.later([&session, picked, steady] { session.set_stt_device(picked, steady); });
       }
       bx += width + 6.0f;
     }

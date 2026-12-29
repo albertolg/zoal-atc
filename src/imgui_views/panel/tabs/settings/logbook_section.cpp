@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/settings/logbook_section.hpp"
 
 namespace zoal_atc::ui::panel {
@@ -10,7 +10,7 @@ using zoal_atc::gui::tr;
 
 // How many radio logs the plugin keeps on disk: a stepper, because the number
 // is small and a pilot nudges it rather than types it.
-void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
+void logbook_settings(Flow &flow, PanelSession &session, const Canvas &inner,
                       std::uint64_t steady) {
   flow.begin_setting();
   const std::uint64_t keep = session.logbook_keep();
@@ -23,12 +23,12 @@ void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
   if (button(inner, "logbook_fewer", ImVec2(flow.x + 2.0f, flow.y), ImVec2(mw, kButtonHeight),
              "\xE2\x88\x92", Variant::outlined, ready && keep != 1)) {
     const std::uint64_t next = keep == 0 ? 100 : keep - (keep > 10 ? 5 : 1);
-    flow.ui.later([&session, next, steady] { session.set_logbook_keep(next, steady); });
+    flow.canvas.later([&session, next, steady] { session.set_logbook_keep(next, steady); });
   }
   if (button(inner, "logbook_more", ImVec2(flow.x + 2.0f + mw + 8.0f, flow.y),
              ImVec2(pw, kButtonHeight), "+", Variant::outlined, ready && keep != 0)) {
     const std::uint64_t next = keep >= 100 ? 0 : keep + (keep >= 10 ? 5 : 1);
-    flow.ui.later([&session, next, steady] { session.set_logbook_keep(next, steady); });
+    flow.canvas.later([&session, next, steady] { session.set_logbook_keep(next, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();
@@ -46,11 +46,11 @@ void logbook_settings(Flow &flow, PanelSession &session, const Ui &inner,
   const float uw = std::max(button_width(inner, "kg"), button_width(inner, "lb"));
   if (button(inner, "fuel_kg", ImVec2(flow.x + 2.0f, flow.y), ImVec2(uw, kButtonHeight), "kg",
              in_lb ? Variant::outlined : Variant::filled, ready)) {
-    flow.ui.later([&session, steady] { session.set_fuel_in_lb(false, steady); });
+    flow.canvas.later([&session, steady] { session.set_fuel_in_lb(false, steady); });
   }
   if (button(inner, "fuel_lb", ImVec2(flow.x + 2.0f + uw + 8.0f, flow.y),
              ImVec2(uw, kButtonHeight), "lb", in_lb ? Variant::filled : Variant::outlined, ready)) {
-    flow.ui.later([&session, steady] { session.set_fuel_in_lb(true, steady); });
+    flow.canvas.later([&session, steady] { session.set_fuel_in_lb(true, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();

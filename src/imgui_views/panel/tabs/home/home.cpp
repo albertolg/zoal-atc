@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/home/home.hpp"
 #include "panel/components/charts.hpp"
 #include "panel/components/logbook_words.hpp"
@@ -20,7 +20,7 @@ using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 // The shape of the last 30 days in a corner: no axis, the Logbook tab has that.
-void sparkline(const Ui &ui, const std::vector<gui::FlightBar> &bars, ImVec2 min, ImVec2 max) {
+void sparkline(const Canvas &canvas, const std::vector<gui::FlightBar> &bars, ImVec2 min, ImVec2 max) {
   const std::uint64_t most = most_minutes(bars);
   if (bars.empty()) {
     return;
@@ -29,21 +29,21 @@ void sparkline(const Ui &ui, const std::vector<gui::FlightBar> &bars, ImVec2 min
   const float width = std::max(1.5f, slot - 2.0f);
   for (std::size_t i = 0; i < bars.size(); ++i) {
     const float x = min.x + slot * static_cast<float>(i);
-    ui.draw->AddRectFilled(ImVec2(x, max.y - 1.0f), ImVec2(x + width, max.y),
-                           ui.p.border_strong);
+    canvas.draw->AddRectFilled(ImVec2(x, max.y - 1.0f), ImVec2(x + width, max.y),
+                               canvas.p.border_strong);
     if (bars[i].minutes > 0) {
       const float share = static_cast<float>(bars[i].minutes) / static_cast<float>(most);
-      column(ui.draw, x, width, max.y, std::max(2.0f, share * (max.y - min.y)), ui.p.accent);
+      column(canvas.draw, x, width, max.y, std::max(2.0f, share * (max.y - min.y)), canvas.p.accent);
     }
   }
 }
 
 // A card that opens the Logbook tab.
-void logbook_tile(const Ui &ui, PanelViewState &state, const char *id, ImVec2 min, ImVec2 size,
+void logbook_tile(const Canvas &canvas, PanelViewState &state, const char *id, ImVec2 min, ImVec2 size,
                   const std::string &label, const std::string &value,
                   const std::string &detail) {
   const ImVec2 max(min.x + size.x, min.y + size.y);
-  card(ui, min, max);
+  card(canvas, min, max);
   ImGui::SetCursorScreenPos(min);
   if (ImGui::InvisibleButton(id, size)) {
     state.tab = kLogbookTab;
@@ -51,18 +51,18 @@ void logbook_tile(const Ui &ui, PanelViewState &state, const char *id, ImVec2 mi
   }
   if (ImGui::IsItemHovered()) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-    ui.draw->AddRectFilled(min, max, faded(ui.p.accent, 0.06f), kRadiusLg);
+    canvas.draw->AddRectFilled(min, max, faded(canvas.p.accent, 0.06f), kRadiusLg);
   }
-  tile(ui, id, min, size, label, value, detail, false, nullptr);
+  tile(canvas, id, min, size, label, value, detail, false, nullptr);
 }
 
 // Home's top: the flight and its plan on one card, then what the logbook says.
 // One row, or the flight above its figures in a narrow window. Returns its height.
-float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImVec2 min,
+float home_cards(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
                  float width) {
-  const Palette &p = ui.p;
-  const std::uint64_t steady = ui.frame.steady_ms;
-  const std::int64_t wall = ui.frame.wall_ms;
+  const Palette &p = canvas.p;
+  const std::uint64_t steady = canvas.frame.steady_ms;
+  const std::int64_t wall = canvas.frame.wall_ms;
   const bool dim = !session.reachable();
   const bool busy = session.home().busy();
   const bool one_row = width >= kHomeOneRow;
@@ -71,7 +71,7 @@ float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImV
   // ---- the flight ----
   const ImVec2 flight_size(one_row ? unit * 2.0f : width, kTileHeight);
   const ImVec2 flight_max(min.x + flight_size.x, min.y + kTileHeight);
-  card(ui, min, flight_max);
+  card(canvas, min, flight_max);
   // Armed is a warning colour: the next press throws a clearance away.
   const TileAction new_flight{session.armed() ? tr("Confirm") : tr("New flight"), !busy,
                               [&session, steady, wall] { session.press_new_flight(steady, wall); },
@@ -80,26 +80,26 @@ float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImV
   const TileAction import{plan.has_value() && plan->has_plan ? tr("Reload") : "SimBrief", !busy,
                           [&session, steady] { session.import_plan(steady); }};
   const float left = std::floor(flight_size.x * 0.42f);
-  tile(ui, "flight", min, ImVec2(left, kTileHeight), tr("Flight"),
+  tile(canvas, "flight", min, ImVec2(left, kTileHeight), tr("Flight"),
        session.callsign().empty() ? tr("waiting") : session.callsign(), session.lifecycle(), dim,
        &new_flight);
-  ui.draw->AddLine(ImVec2(min.x + left, min.y + 12.0f),
-                   ImVec2(min.x + left, flight_max.y - 12.0f), p.border_strong, 1.0f);
-  tile(ui, "plan", ImVec2(min.x + left, min.y), ImVec2(flight_size.x - left, kTileHeight),
+  canvas.draw->AddLine(ImVec2(min.x + left, min.y + 12.0f),
+                       ImVec2(min.x + left, flight_max.y - 12.0f), p.border_strong, 1.0f);
+  tile(canvas, "plan", ImVec2(min.x + left, min.y), ImVec2(flight_size.x - left, kTileHeight),
        tr("Filed plan"), gui::format_plan_route(plan), gui::format_plan_detail(plan), dim,
        &import);
 
   // ---- the logbook ----
-  const gui::LogbookStats &stats = figures(ui);
+  const gui::LogbookStats &stats = figures(canvas);
   const float y = one_row ? min.y : min.y + kTileHeight + kTileGap;
   float x = one_row ? flight_max.x + kTileGap : min.x;
   const ImVec2 size(unit, kTileHeight);
   const std::string hours = gui::format_hours(stats.recent.block_minutes);
-  logbook_tile(ui, state, "recent", ImVec2(x, y), size, tr("Last 30 days"), hours,
+  logbook_tile(canvas, state, "recent", ImVec2(x, y), size, tr("Last 30 days"), hours,
                stats.recent.flights == 0 ? tr("No flights") : count_flights(stats.recent.flights));
   const float spark_left =
-      x + 12.0f + measure(ui.face.semibold, ui.css(19.0f), hours).x + 20.0f;
-  sparkline(ui, stats.recent_days, ImVec2(std::max(spark_left, x + unit - 12.0f - 120.0f), y + 32.0f),
+      x + 12.0f + measure(canvas.face.semibold, canvas.css(19.0f), hours).x + 20.0f;
+  sparkline(canvas, stats.recent_days, ImVec2(std::max(spark_left, x + unit - 12.0f - 120.0f), y + 32.0f),
             ImVec2(x + unit - 12.0f, y + kTileHeight - 14.0f));
   x += unit + kTileGap;
 
@@ -107,7 +107,7 @@ float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImV
   if (stats.career.landings > 0) {
     detail += " \xC2\xB7 " + gui::format_thousands(stats.career.landings) + tr(" landings");
   }
-  logbook_tile(ui, state, "career", ImVec2(x, y), size, tr("Total time"),
+  logbook_tile(canvas, state, "career", ImVec2(x, y), size, tr("Total time"),
                gui::format_hours(stats.career.block_minutes), detail);
   x += unit + kTileGap;
 
@@ -121,95 +121,95 @@ float home_cards(const Ui &ui, PanelSession &session, PanelViewState &state, ImV
     }
     last_detail += " \xC2\xB7 " + date_name(stats.last->date);
   }
-  logbook_tile(ui, state, "last", ImVec2(x, y), size, tr("Last flight"), last_route, last_detail);
+  logbook_tile(canvas, state, "last", ImVec2(x, y), size, tr("Last flight"), last_route, last_detail);
   return one_row ? kTileHeight : kTileHeight * 2.0f + kTileGap;
 }
 
-void home(const Ui &ui, PanelSession &session, PanelViewState &state,
+void home(const Canvas &canvas, PanelSession &session, PanelViewState &state,
           ImVec2 min, ImVec2 max) {
-  const Palette &p = ui.p;
+  const Palette &p = canvas.p;
   const float width = max.x - min.x;
-  const std::uint64_t steady = ui.frame.steady_ms;
+  const std::uint64_t steady = canvas.frame.steady_ms;
   const bool busy = session.home().busy();
-  const float y = min.y + home_cards(ui, session, state, min, width) + kGap;
+  const float y = min.y + home_cards(canvas, session, state, min, width) + kGap;
 
   // ---- the radio: everything the cards leave ----
   const ImVec2 cmin(min.x, y);
   const ImVec2 cmax(max.x, max.y);
-  ui.draw->AddRectFilled(cmin, cmax, p.glass_card, kRadiusLg);
-  ui.draw->AddRect(cmin, cmax, p.border, kRadiusLg, 1.0f);
+  canvas.draw->AddRectFilled(cmin, cmax, p.glass_card, kRadiusLg);
+  canvas.draw->AddRect(cmin, cmax, p.border, kRadiusLg, 1.0f);
   const float ix = cmin.x + 12.0f;
   const float iw = cmax.x - cmin.x - 24.0f;
   float cy = cmin.y + 10.0f;
 
   const float head = 16.0f;
-  label_text(ui, ImVec2(ix + 2.0f, centred(cy, head, ui.css(11.0f))), tr("Radio"),
+  label_text(canvas, ImVec2(ix + 2.0f, centred(cy, head, canvas.css(11.0f))), tr("Radio"),
              p.text_dim);
   // The receive light, beside the radio's name.
   const ImU32 led = session.reachable() ? p.active : p.warn;
-  const ImVec2 led_at(ix + 2.0f + label_width(ui, tr("Radio")) + 10.0f, cy + head * 0.5f);
-  ui.draw->AddCircleFilled(led_at, 7.0f, faded(led, 0.15f));
-  ui.draw->AddCircleFilled(led_at, 4.0f, led);
+  const ImVec2 led_at(ix + 2.0f + label_width(canvas, tr("Radio")) + 10.0f, cy + head * 0.5f);
+  canvas.draw->AddCircleFilled(led_at, 7.0f, faded(led, 0.15f));
+  canvas.draw->AddCircleFilled(led_at, 4.0f, led);
   const std::string dropped = gui::format_dropped_events(session.link().dropped_events);
   if (!dropped.empty()) {
-    const float dw = label_width(ui, dropped);
-    label_text(ui, ImVec2(ix + iw - 2.0f - dw, centred(cy, head, ui.css(11.0f))),
+    const float dw = label_width(canvas, dropped);
+    label_text(canvas, ImVec2(ix + iw - 2.0f - dw, centred(cy, head, canvas.css(11.0f))),
                dropped, p.text_dim);
   }
   cy += head + 8.0f;
-  ui.draw->AddLine(ImVec2(ix, cy), ImVec2(ix + iw, cy), p.border, 1.0f);
+  canvas.draw->AddLine(ImVec2(ix, cy), ImVec2(ix + iw, cy), p.border, 1.0f);
   cy += 8.0f;
 
   const std::string &error = session.home().error;
-  const float error_h = error.empty() ? 0.0f : paragraph_height(ui, iw, error) + 8.0f;
+  const float error_h = error.empty() ? 0.0f : paragraph_height(canvas, iw, error) + 8.0f;
   const float composer_h = 1.0f + 8.0f + kInputHeight;
   const float log_bottom = cmax.y - 12.0f - composer_h - 8.0f - error_h;
-  comm_log(ui, session, state, ImVec2(ix, cy),
+  comm_log(canvas, session, state, ImVec2(ix, cy),
            ImVec2(iw, std::max(40.0f, log_bottom - cy)));
 
   float by = log_bottom + 8.0f;
   if (!error.empty()) {
-    paragraph(ui, ImVec2(ix, by), iw, error, p.danger);
+    paragraph(canvas, ImVec2(ix, by), iw, error, p.danger);
     by += error_h;
   }
 
   // ---- the composer: docked to the log, as a chat's input is ----
-  ui.draw->AddLine(ImVec2(ix, by), ImVec2(ix + iw, by), p.border, 1.0f);
+  canvas.draw->AddLine(ImVec2(ix, by), ImVec2(ix + iw, by), p.border, 1.0f);
   by += 1.0f + 8.0f;
-  const float tune_w = button_width(ui, tr("Tune"));
-  const float send_w = button_width(ui, tr("Send"));
+  const float tune_w = button_width(canvas, tr("Tune"));
+  const float send_w = button_width(canvas, tr("Send"));
   const float bdy = (kInputHeight - kButtonHeight) * 0.5f;
   float x = ix;
 
   // Tuning is a radio action, so it lives with the radio. Narrow: a frequency
   // is six characters and a transmission is a sentence.
-  bool tune = field(ui, "tune", ImVec2(x, by), ImVec2(110.0f, kInputHeight),
+  bool tune = field(canvas, "tune", ImVec2(x, by), ImVec2(110.0f, kInputHeight),
                     state.tune, sizeof(state.tune), {"118.800", false, true});
   x += 110.0f + 6.0f;
-  tune |= button(ui, "tune_button", ImVec2(x, by + bdy),
+  tune |= button(canvas, "tune_button", ImVec2(x, by + bdy),
                  ImVec2(tune_w, kButtonHeight), tr("Tune"), Variant::tonal, !busy);
   x += tune_w + 12.0f;
   if (tune && !busy) {
     const std::string value = trimmed(state.tune);
     if (!value.empty()) {
-      ui.later([&session, value, steady] { session.tune(value, steady); });
+      canvas.later([&session, value, steady] { session.tune(value, steady); });
       state.tune[0] = '\0';
     }
   }
 
   const float say_w = std::max(120.0f, ix + iw - x - 6.0f - send_w);
-  bool send = field(ui, "say", ImVec2(x, by), ImVec2(say_w, kInputHeight),
+  bool send = field(canvas, "say", ImVec2(x, by), ImVec2(say_w, kInputHeight),
                     state.say, sizeof(state.say),
                     {tr("Type a transmission\xE2\x80\xA6")});
   // Shut while the cockpit is still saying something on the channel: a typed
   // call is keying up, and the line waits in the box (x-z7a/atc#1143).
   const bool clear = session.may_key_up();
-  send |= button(ui, "send", ImVec2(x + say_w + 6.0f, by + bdy),
+  send |= button(canvas, "send", ImVec2(x + say_w + 6.0f, by + bdy),
                  ImVec2(send_w, kButtonHeight), tr("Send"), Variant::filled, !busy && clear);
   if (send && !busy && clear) {
     const std::string value = trimmed(state.say);
     if (!value.empty()) {
-      ui.later([&session, value, steady] { session.transmit(value, steady); });
+      canvas.later([&session, value, steady] { session.transmit(value, steady); });
       state.say[0] = '\0';
     }
   }

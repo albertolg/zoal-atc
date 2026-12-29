@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/logbook_words.hpp"
 
 #include <cstdlib>

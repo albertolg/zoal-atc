@@ -1,4 +1,4 @@
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/settings/calls.hpp"
 #include "zoal_atc/tts/voice_catalogue.hpp"
 
@@ -76,7 +76,7 @@ std::uint64_t pilot_voice_in(const std::string &language, std::uint64_t picked) 
   }
   return voices.front();
 }
-void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
+void calls_settings(Flow &flow, PanelSession &session, const Canvas &inner,
                     std::uint64_t steady) {
   const auto &voices = tts::voice_catalogue();
   const std::uint64_t count = voices.size();
@@ -94,7 +94,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
                chosen ? Variant::filled : Variant::outlined, ready && !chosen)) {
       const std::string code = language.code;
       const std::uint64_t voice = pilot_voice_in(code, session.my_voice());
-      flow.ui.later([&session, code, voice, steady] { session.pick_language(code, voice, steady); });
+      flow.canvas.later([&session, code, voice, steady] { session.pick_language(code, voice, steady); });
     }
     x += width + 8.0f;
   }
@@ -120,12 +120,12 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
   if (button(inner, "voice_previous", ImVec2(flow.x + 2.0f, flow.y), ImVec2(pw, kButtonHeight),
              tr("Previous"), Variant::outlined, ready)) {
     const std::uint64_t voice = offered[index == 0 ? offered.size() - 1 : index - 1];
-    flow.ui.later([&session, voice, steady] { session.pick_voice(voice, steady); });
+    flow.canvas.later([&session, voice, steady] { session.pick_voice(voice, steady); });
   }
   if (button(inner, "voice_next", ImVec2(flow.x + 2.0f + pw + 8.0f, flow.y),
              ImVec2(nw, kButtonHeight), tr("Next"), Variant::outlined, ready)) {
     const std::uint64_t voice = offered[(index + 1) % offered.size()];
-    flow.ui.later([&session, voice, steady] { session.pick_voice(voice, steady); });
+    flow.canvas.later([&session, voice, steady] { session.pick_voice(voice, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();
@@ -142,7 +142,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
   if (button(inner, "auto_readback", ImVec2(flow.x + 2.0f, flow.y),
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight), toggle,
              on ? Variant::filled : Variant::outlined, session.settings_loaded())) {
-    flow.ui.later([&session, on, steady] { session.set_auto_readback(!on, steady); });
+    flow.canvas.later([&session, on, steady] { session.set_auto_readback(!on, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();
@@ -158,7 +158,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
   if (button(inner, "hud_typing", ImVec2(flow.x + 2.0f, flow.y),
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight), typing ? tr("On") : tr("Off"),
              typing ? Variant::filled : Variant::outlined, session.settings_loaded())) {
-    flow.ui.later([&session, typing, steady] { session.set_hud_typing(!typing, steady); });
+    flow.canvas.later([&session, typing, steady] { session.set_hud_typing(!typing, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();
@@ -174,7 +174,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight),
              transcript ? tr("On") : tr("Off"), transcript ? Variant::filled : Variant::outlined,
              session.settings_loaded())) {
-    flow.ui.later(
+    flow.canvas.later(
         [&session, transcript, steady] { session.set_hud_transcript(!transcript, steady); });
   }
   flow.y += kButtonHeight;
@@ -191,7 +191,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight),
              overheard ? tr("On") : tr("Off"), overheard ? Variant::filled : Variant::outlined,
              session.settings_loaded())) {
-    flow.ui.later(
+    flow.canvas.later(
         [&session, overheard, steady] { session.set_hud_overheard(!overheard, steady); });
   }
   flow.y += kButtonHeight;
@@ -209,7 +209,7 @@ void calls_settings(Flow &flow, PanelSession &session, const Ui &inner,
              ImVec2(button_width(inner, tr("Off")) + 12.0f, kButtonHeight),
              own_only ? tr("On") : tr("Off"), own_only ? Variant::filled : Variant::outlined,
              session.settings_loaded())) {
-    flow.ui.later([&session, own_only, steady] { session.set_radio_own_only(!own_only, steady); });
+    flow.canvas.later([&session, own_only, steady] { session.set_radio_own_only(!own_only, steady); });
   }
   flow.y += kButtonHeight;
   flow.gap();

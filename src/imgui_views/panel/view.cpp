@@ -6,7 +6,7 @@
 #include "panel/tabs/settings/settings.hpp"
 #include "panel/tabs/traffic/traffic.hpp"
 #include "panel/theme.hpp"
-#include "panel/ui.hpp"
+#include "panel/canvas.hpp"
 
 #include "imgui.h"
 
@@ -54,7 +54,7 @@ PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
                    ImGuiWindowFlags_NoScrollWithMouse |
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImDrawList *draw = ImGui::GetWindowDrawList();
-  const Ui ui{face, p, draw, frame};
+  const Canvas canvas{face, p, draw, frame};
 
   // The glass: mostly opaque, so text reads over a bright sky, but not a wall.
   draw->AddRectFilled(ImVec2(0.0f, 0.0f), display, p.glass, kWindowRadius);
@@ -62,28 +62,28 @@ PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
 
   const float width = display.x - kPadX * 2.0f;
   float y = kPadTop;
-  mast(ui, session, ImVec2(kPadX, y), width, result);
+  mast(canvas, session, ImVec2(kPadX, y), width, result);
   y += kMastHeight + kGap;
 
-  tabs(ui, state, ImVec2(kPadX, y));
+  tabs(canvas, state, ImVec2(kPadX, y));
   y += kTabsHeight + kGap;
 
   const std::string stale = session.freshness_message(frame.wall_ms);
   if (!stale.empty()) {
-    banner(ui, ImVec2(kPadX, y), width, stale);
+    banner(canvas, ImVec2(kPadX, y), width, stale);
     y += banner_height() + kGap;
   }
 
   const ImVec2 content_min(kPadX, y);
   const ImVec2 content_max(display.x - kPadX, display.y - kPadBottom);
   if (state.tab == kHomeTab) {
-    home(ui, session, state, content_min, content_max);
+    home(canvas, session, state, content_min, content_max);
   } else if (state.tab == kTrafficTab) {
-    traffic_tab(ui, session, state, content_min, content_max);
+    traffic_tab(canvas, session, state, content_min, content_max);
   } else if (state.tab == kLogbookTab) {
-    logbook_tab(ui, session, state, content_min, content_max);
+    logbook_tab(canvas, session, state, content_min, content_max);
   } else {
-    settings(ui, session, state, content_min, content_max);
+    settings(canvas, session, state, content_min, content_max);
   }
 
   // The whole panel is its grip: a press on anything that is not a control --
