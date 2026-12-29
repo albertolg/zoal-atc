@@ -60,15 +60,19 @@ void card(const Canvas &canvas, ImVec2 min, ImVec2 max);
 float segmented_width(const Canvas &canvas, const std::vector<std::string> &labels);
 
 // A segmented chooser starting at `left`. Returns which is chosen.
+//
+// `enabled` false draws it in Material's disabled treatment and reports no
+// change, the way button() does: a setting the plugin has not answered yet is
+// not something to press.
 int segmented_at(const Canvas &canvas, const char *id, float left, float y,
                  const std::vector<std::string> &labels, int selected,
-                 float *out_width);
+                 float *out_width, bool enabled = true);
 
 // A segmented chooser, the tabs' look at a smaller size, ending at `right`.
 // Returns which is chosen.
 int segmented(const Canvas &canvas, const char *id, float right, float y,
               const std::vector<std::string> &labels, int selected,
-              float *out_width);
+              float *out_width, bool enabled = true);
 
 } // namespace zoal_atc::ui::panel
 

@@ -21,6 +21,7 @@
 #include "zoal_atc/transport/speech_text.hpp"
 #include "zoal_atc/tts/voice_catalogue.hpp"
 
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 #include <utility>
@@ -118,6 +119,51 @@ std::string stt_size_of(const std::string &model) {
   return "small";
 }
 
+namespace {
+
+// The HUD's size and the taxi lights' pulse, as zoal_atc.cfg bounds them. The
+// HUD's are the same limits hud_window.cpp clamps to when it reads the file at
+// start; the pulse is taxi's own range.
+constexpr double kHudScaleMin = 0.5;
+constexpr double kHudScaleMax = 3.0;
+constexpr double kTaxiPulseMin = 0.5;
+constexpr double kTaxiPulseMax = 60.0;
+
+// A number as zoal_atc.cfg holds it: whole numbers without a decimal point, so
+// saving 1.0 writes "1" and not "1.000000".
+std::string trim_number(double value) {
+  std::ostringstream out;
+  out << value;
+  return out.str();
+}
+
+// A number out of the config text, or `fallback` when it is missing or is not
+// one. settings_json has to emit a JSON number whatever the file holds, and a
+// hand-edited "hud_scale = big" must not produce a frame the panel cannot read.
+double config_number(const std::string &text, const char *key, double fallback) {
+  const auto value = config_value(text, key);
+  if (!value.has_value() || value->empty()) {
+    return fallback;
+  }
+  char *end = nullptr;
+  const double parsed = std::strtod(value->c_str(), &end);
+  if (end == value->c_str() || *end != '\0' || !std::isfinite(parsed)) {
+    return fallback;
+  }
+  return parsed;
+}
+
+// The taxi lights mode as zoal_atc.cfg names it, and the default for anything
+// the file does not say or the plugin does not know.
+std::string taxi_lights_name(const std::string &value) {
+  if (value == "matching" || value == "off") {
+    return value;
+  }
+  return "always";
+}
+
+} // namespace
+
 std::string settings_json() {
   const auto text = read_file(g_config_path).value_or(std::string());
   std::ostringstream out;
@@ -153,6 +199,17 @@ std::string settings_json() {
       << R"(","sttDevice":")" << (g_stt_on_cpu ? "cpu" : "gpu")
       << R"(","sttGpu":)"
       << (zoal_atc::stt::WhisperTranscriber::gpu_available() ? "true" : "false")
+      // The four that were only ever lines in the file. All four are read when
+      // X-Plane starts, so the panel says so rather than letting a pilot think
+      // a change did nothing.
+      << R"(,"hudScale":)" << config_number(text, "hud_scale", 1.0)
+      << R"(,"taxiLights":")"
+      << taxi_lights_name(config_value(text, "taxi_lights").value_or(std::string()))
+      << R"(","taxiPulse":)" << config_number(text, "taxi_lights_pulse", 20.0)
+      << R"(,"clientId":")"
+      << zoal_atc::transport::json_escape(
+             config_value(text, "client_id").value_or(std::string()))
+      << R"(")"
       << "}";
   return out.str();
 }
@@ -483,6 +540,41 @@ LocalAnswer save_settings(const std::string &payload_json) {
     const std::string changed = R"({"theme":")" + *theme + R"("})";
     zoal_atc::xplane::panel_settings_changed(changed);
     zoal_atc::xplane::hud_settings_changed(changed);
+  }
+  // The HUD's size and the taxi lights are read when X-Plane starts, so saving
+  // one writes the line and says so in the log. Nothing changes under a
+  // flight, which is the same bargain whisper's model makes.
+  if (const auto scale = json::json_number_field(payload_json, "hudScale")) {
+    if (*scale < kHudScaleMin || *scale > kHudScaleMax) {
+      return refused("the HUD is drawn between " + std::to_string(kHudScaleMin) +
+                     " and " + std::to_string(kHudScaleMax) + " times its size");
+    }
+    if (auto failed = save("hud_scale", trim_number(*scale))) {
+      return *failed;
+    }
+    log_line("HUD scale set from the panel; it draws at that size from the next start");
+  }
+  if (const auto lights = json::json_string_field(payload_json, "taxiLights")) {
+    if (*lights != "always" && *lights != "matching" && *lights != "off") {
+      return refused("unknown taxi lights mode: " + *lights);
+    }
+    if (auto failed = save("taxi_lights", *lights)) {
+      return *failed;
+    }
+    log_line("taxi lights set from the panel to " + *lights +
+             "; they light from the next start");
+  }
+  if (const auto pulse = json::json_number_field(payload_json, "taxiPulse")) {
+    if (*pulse != 0.0 && (*pulse < kTaxiPulseMin || *pulse > kTaxiPulseMax)) {
+      return refused("the taxi lights pulse between " + std::to_string(kTaxiPulseMin) +
+                     " and " + std::to_string(kTaxiPulseMax) + " a second, or 0 to "
+                     "leave them steady");
+    }
+    if (auto failed = save("taxi_lights_pulse", trim_number(*pulse))) {
+      return *failed;
+    }
+    log_line("taxi lights pulse set from the panel; it runs at that rate from the "
+             "next start");
   }
   return LocalAnswer{true, settings_json(), ""};
 }

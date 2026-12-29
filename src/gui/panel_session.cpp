@@ -3,6 +3,7 @@
 
 #include "zoal_atc/transport/json_util.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -514,6 +515,24 @@ void PanelSession::set_stt_device(const std::string &device, std::uint64_t stead
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
+void PanelSession::set_hud_scale(double scale, std::uint64_t steady_ms) {
+  hud_scale_ = scale;
+  send("save_settings", R"({"hudScale":)" + std::to_string(scale) + "}",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
+void PanelSession::set_taxi_lights(const std::string &mode, std::uint64_t steady_ms) {
+  taxi_lights_ = mode;
+  send("save_settings", R"({"taxiLights":")" + mode + R"("})",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
+void PanelSession::set_taxi_pulse(double per_second, std::uint64_t steady_ms) {
+  taxi_pulse_ = per_second;
+  send("save_settings", R"({"taxiPulse":)" + std::to_string(per_second) + "}",
+       Pending{Request::save_settings, &local_}, steady_ms);
+}
+
 void PanelSession::reset_hud_position(std::uint64_t steady_ms) {
   send("save_settings",
        R"({"hudRight":)" + std::to_string(kDefaultMarginRight) + R"(,"hudTop":)" +
@@ -782,6 +801,27 @@ void PanelSession::apply_settings(const std::string &payload_json) {
   }
   if (const auto theme = top_string(payload_json, "theme")) {
     theme_ = hud_theme_from_name(*theme);
+  }
+  // The four that were only in the file. Each is clamped here as well as in the
+  // plugin: a value the plugin refuses must not leave the panel showing one it
+  // would never have taken.
+  if (const auto scale = json_raw_field(payload_json, "hudScale")) {
+    const double parsed = std::strtod(scale->c_str(), nullptr);
+    if (std::isfinite(parsed)) {
+      hud_scale_ = std::clamp(parsed, 0.5, 3.0);
+    }
+  }
+  if (const auto lights = top_string(payload_json, "taxiLights")) {
+    taxi_lights_ = *lights == "matching" || *lights == "off" ? *lights : "always";
+  }
+  if (const auto pulse = json_raw_field(payload_json, "taxiPulse")) {
+    const double parsed = std::strtod(pulse->c_str(), nullptr);
+    if (std::isfinite(parsed)) {
+      taxi_pulse_ = parsed == 0.0 ? 0.0 : std::clamp(parsed, 0.5, 60.0);
+    }
+  }
+  if (const auto id = top_string(payload_json, "clientId")) {
+    client_id_ = *id;
   }
   ++settings_revision_;
 }

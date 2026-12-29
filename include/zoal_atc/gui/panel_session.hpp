@@ -183,6 +183,18 @@ public:
   const std::string &stt_model_in_use() const { return stt_model_in_use_; }
   const std::string &stt_device() const { return stt_device_; }
   bool stt_gpu() const { return stt_gpu_; }
+  // The four that were only lines in zoal_atc.cfg. All four are read when
+  // X-Plane starts, so the panel changes them and says so rather than pretending
+  // the cockpit changed under the flight.
+  //
+  // hud_scale is how big the HUD is drawn, 0.5 to 3.0. taxi_lights is "always",
+  // "matching" or "off"; taxi_pulse is how many lights a second the run along
+  // the greens steps, and 0 leaves them steady. client_id is what the console
+  // knows this installation by.
+  double hud_scale() const { return hud_scale_; }
+  const std::string &taxi_lights() const { return taxi_lights_; }
+  double taxi_pulse() const { return taxi_pulse_; }
+  const std::string &client_id() const { return client_id_; }
   std::uint64_t settings_revision() const { return settings_revision_; }
   bool connection_loaded() const { return connection_loaded_; }
   const std::string &token() const { return token_; }
@@ -238,6 +250,11 @@ public:
   // device from the next push-to-talk.
   void set_stt_model(const std::string &size, std::uint64_t steady_ms);
   void set_stt_device(const std::string &device, std::uint64_t steady_ms);
+  // The four that were only in the file. Each is written to zoal_atc.cfg and
+  // takes effect from the next start, as whisper's model does.
+  void set_hud_scale(double scale, std::uint64_t steady_ms);
+  void set_taxi_lights(const std::string &mode, std::uint64_t steady_ms);
+  void set_taxi_pulse(double per_second, std::uint64_t steady_ms);
   // Puts the HUD back in the screen's top right corner, where it starts.
   void reset_hud_position(std::uint64_t steady_ms);
   // Settings' import, naming the pilot ID stored here.
@@ -321,6 +338,10 @@ private:
   std::string stt_model_in_use_ = "small";
   std::string stt_device_ = "gpu";
   bool stt_gpu_ = false;
+  double hud_scale_ = 1.0;
+  std::string taxi_lights_ = "always";
+  double taxi_pulse_ = 20.0;
+  std::string client_id_;
   std::uint64_t settings_revision_ = 0;
   bool connection_loaded_ = false;
   std::string token_;

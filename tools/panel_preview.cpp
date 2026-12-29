@@ -19,6 +19,7 @@
 
 #include "../src/imgui_views/hud_view.hpp"
 #include "../src/imgui_views/kit.hpp"
+#include "../src/imgui_views/panel/tabs/settings/settings_index.hpp"
 #include "../src/imgui_views/panel/view.hpp"
 #include "../src/imgui_views/traffic_labels_view.hpp"
 #include "zoal_atc/gui/flight_stats.hpp"
@@ -557,6 +558,28 @@ int main(int argc, char **argv) {
               : tab == "traffic" ? ui::kTrafficTab
               : tab == "logbook" ? ui::kLogbookTab
                                  : ui::kHomeTab;
+  // Which section of Settings, and what is in its search field: the sidebar's
+  // two states are worth a picture of their own, so argv[8] takes "hud:voice"
+  // -- a section title, or a search to type.
+  if (tab == "settings" && argc > 8) {
+    const std::string argument = argv[8];
+    const std::size_t colon = argument.find(':');
+    const std::string first =
+        colon == std::string::npos ? argument : argument.substr(0, colon);
+    const std::string second =
+        colon == std::string::npos ? std::string() : argument.substr(colon + 1);
+    if (!second.empty()) {
+      std::snprintf(state.settings_search, sizeof(state.settings_search), "%s",
+                    second.c_str());
+    } else {
+      const auto &sections = ui::panel::settings_sections();
+      for (std::size_t i = 0; i < sections.size(); ++i) {
+        if (first == sections[i].title) {
+          state.settings_section = static_cast<int>(i);
+        }
+      }
+    }
+  }
 
   const std::int64_t wall = 1'794'052'800'000;
   bridge.set_connected(true, 0);

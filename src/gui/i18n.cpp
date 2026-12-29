@@ -122,28 +122,102 @@ const Row kRows[] = {
     {"Runs on", "Se ejecuta en", "S'exécute sur", "Eseguito su"},
     {"GPU", "GPU", "GPU", "GPU"},
     {"CPU", "CPU", "CPU", "CPU"},
-    {"Used from the next time X-Plane starts. A model that is not on this computer yet is "
-     "downloaded then, while the small one goes on hearing you.",
-     "Se usa desde el próximo arranque de X-Plane. Un modelo que aún no está en este ordenador se "
-     "descarga entonces, mientras el pequeño le sigue escuchando.",
-     "Utilisé dès le prochain démarrage de X-Plane. Un modèle absent de cet ordinateur est alors "
-     "téléchargé, pendant que le petit continue de vous entendre.",
-     "Usato dal prossimo avvio di X-Plane. Un modello non ancora presente su questo computer "
-     "viene scaricato allora, mentre quello piccolo continua ad ascoltarti."},
+    // The Settings tab's sidebar and its search.
+    {"Search settings", "Buscar ajustes", "Rechercher dans les réglages",
+     "Cerca nelle impostazioni"},
+    {" setting", " ajuste", " réglage", " impostazione"},
+    {" settings", " ajustes", " réglages", " impostazioni"},
+    {"Results", "Resultados", "Résultats", "Risultati"},
+    {"Nothing matches", "No coincide con nada", "Aucun résultat", "Nessuna corrispondenza"},
+    {"Try a word for what you want to change, such as voice, hud or logbook.",
+     "Pruebe una palabra para lo que quiera cambiar, como voz, hud o registro.",
+     "Essayez un mot pour ce que vous voulez changer, comme la voix, le HUD ou le journal.",
+     "Prova una parola per ciò che vuoi cambiare, come voce, hud o registro."},
+    {"Mode", "Modo", "Mode", "Modalità"},
+    {"HUD position", "Posición del HUD", "Position du HUD", "Posizione dell'HUD"},
+    {"Where the HUD sits on the screen. Drag its bar to move it; this puts it back in the corner "
+     "it starts in.",
+     "Dónde se sitúa el HUD en la pantalla. Arrastre su barra para moverlo; esto lo devuelve a la "
+     "esquina en la que empieza.",
+     "Où se place le HUD à l'écran. Faites-le glisser pour le déplacer ; ceci le remet dans le "
+     "coin où il commence.",
+     "Dove si trova l'HUD sullo schermo. Trascina la sua barra per spostarlo; questo lo rimette "
+     "nell'angolo in cui começa."},
+    // The settings that were only lines in zoal_atc.cfg, now on the tab.
+    {"Size", "Tamaño", "Taille", "Dimensione"},
+    {"How big the HUD is drawn, text and all. 1 is the size it is designed at. Read when "
+     "X-Plane starts, so a change shows from your next flight.",
+     "El tamaño en que se dibuja el HUD, texto incluido. 1 es el tamaño para el que está pensado. Se "
+     "lee al arrancar X-Plane, así que un cambio se nota en el próximo vuelo.",
+     "La taille à laquelle le HUD est dessiné, texte compris. 1 est celle pour laquelle il est "
+     "conçu. Lu au démarrage de X-Plane, un changement se voit donc dès le prochain vol.",
+     "Quanto è grande l'HUD, testo compreso. 1 è la dimensione per cui è progettato. Letto "
+     "all'avvio di X-Plane, così un cambio si vede dal prossimo volo."},
+    {"\xC3\x97", "\xC3\x97", "\xC3\x97", "\xC3\x97"},
+    {"Installation ID", "ID de instalación", "ID d'installation", "ID dell'installazione"},
+    {"What the console knows this installation by, so it can tell two aircraft apart. Deleting the "
+     "client_id line from zoal_atc.cfg makes the plugin write a new one at the next start; two "
+     "installs copying the same line look like one aircraft to the console.",
+     "Lo que la consola conoce de esta instalación, para poder distinguir dos aeronaves. Borrar la "
+     "línea client_id de zoal_atc.cfg hace que el plugin escriba una nueva en el próximo arranque; "
+     "dos instalaciones que copian la misma línea parecen una sola aeronave para la consola.",
+     "Ce que la console connaît de cette installation, pour pouvoir distinguer deux appareils. "
+     "Supprimer la ligne client_id de zoal_atc.cfg amène le plugin à en écrire une nouvelle au "
+     "prochain démarrage ; deux installations qui copient la même ligne passent pour un seul "
+     "appareil aux yeux de la console.",
+     "Ciò con cui la console conosce questa installazione, per poter distinguere due aeromobili. "
+     "Cancellare la riga client_id da zoal_atc.cfg fa sì che il plugin ne scriva una nuova al "
+     "prossimo avvio; due installazioni che copiano la stessa riga sembrano un solo aeromobile."},
+    {"Cockpit", "Cabina", "Poste de pilotage", "Cockpit"},
+    {"Taxi lights", "Luces de rodaje", "Feux de roulage", "Luci di rullaggio"},
+    {"The taxi route Ground cleared, once read back, lit as green lead-on lights on the stretch "
+     "ahead and a red stop bar at the hold short. Always lights it whether or not the route matches "
+     "the runway ahead; Matching only when it does. Read when X-Plane starts.",
+     "La ruta de rodaje autorizada por Tierra, una vez leída, encendida como luces verdes de "
+     "seguimiento en el tramo por delante y una barra roja de alto en la espera. Siempre la enciende "
+     "aunque la ruta no coincida con la pista por delante; Solo si coincide cuando lo hace. Se lee "
+     "al arrancar X-Plane.",
+     "La route de roulage autorisée par le sol, une fois lue, allumée en feux verts de suivi sur la "
+     "portion devant et une barre rouge d'arrêt à la position d'attente. Toujours les allume, que la "
+     "route corresponde ou non à la piste devant ; Correspondant seulement quand elle le fait. Lu au "
+     "démarrage de X-Plane.",
+     "La rotta di rullaggio autorizzata dal Ground, una volta letta, accesa come luci verdi di "
+     "seguimento sul tratto davanti e una barra rossa di stop alla posizione di attesa. Sempre le "
+     "accende anche se la rotta non corrisponde alla pista davanti; Corrispondente solo quando "
+     "corrisponde. Letto all'avvio di X-Plane."},
+    {"Always", "Siempre", "Toujours", "Sempre"},
+    {"Matching", "Coincidiendo", "Correspondant", "Corrispondente"},
+    {"Pulse rate", "Velocidad del pulso", "Vitesse du pulse", "Velocità del pulsante"},
+    {"How fast the light runs along the greens toward the aircraft. 0 leaves them steady. Read when "
+     "X-Plane starts.",
+     "Lo rápido que corre la luz por los verdes hacia la aeronave. 0 las deja fijas. Se lee al "
+     "arrancar X-Plane.",
+     "La vitesse à laquelle la lumière court le long des verts vers l'appareil. 0 les laisse "
+     "fixes. Lu au démarrage de X-Plane.",
+     "Quanto in fretta la luce corre lungo i verdi verso l'aeromobile. 0 le lascia fisse. Letto "
+     "all'avvio di X-Plane."},
+    {"Steady", "Fijo", "Fixe", "Fisso"},
+    {" /s", " /s", " /s", " /s"},
     {"Small is the one the plugin ships, and is quick everywhere. Medium (539 MB) and large "
      "(574 MB) hear clipped and accented calls better, and take about three times as long and as "
-     "much memory. Choose a larger one only if this computer has the room.",
+     "much memory. Choose a larger one only if this computer has the room. A model takes effect "
+     "from the next time X-Plane starts, and one that is not on this computer yet is downloaded "
+     "then, while the small one goes on hearing you.",
      "El pequeño es el que trae el plugin y es rápido en todas partes. El mediano (539 MB) y el "
      "grande (574 MB) entienden mejor las llamadas cortadas o con acento, y tardan unas tres veces "
-     "más y usan unas tres veces más memoria. Elija uno mayor solo si este ordenador tiene margen.",
+     "más y usan unas tres veces más memoria. Elija uno mayor solo si este ordenador tiene margen. "
+     "Un modelo se aplica desde el próximo arranque de X-Plane, y uno que aún no está en este "
+     "ordenador se descarga entonces, mientras el pequeño le sigue escuchando.",
      "Le petit est celui que fournit le plugin, et il est rapide partout. Le moyen (539 Mo) et le "
      "grand (574 Mo) comprennent mieux les appels coupés ou avec accent, et prennent environ trois "
      "fois plus de temps et de mémoire. N'en choisissez un plus grand que si cet ordinateur a de "
-     "la marge.",
+     "la marge. Un modèle s'applique dès le prochain démarrage de X-Plane, et un modèle absent de "
+     "cet ordinateur est alors téléchargé, pendant que le petit continue de vous entendre.",
      "Il piccolo è quello fornito con il plugin ed è veloce ovunque. Il medio (539 MB) e il "
      "grande (574 MB) capiscono meglio le chiamate troncate o con accento, e richiedono circa "
      "il triplo del tempo e della memoria. Scegline uno più grande solo se questo computer ha "
-     "margine."},
+     "margine. Un modello vale dal prossimo avvio di X-Plane, e uno non ancora presente su questo "
+     "computer viene scaricato allora, mentre quello piccolo continua ad ascoltarti."},
     {"The GPU is quickest, but shares the graphics card with X-Plane. If the picture stutters as "
      "you let go of push-to-talk, move it to the CPU. The change applies from your next call.",
      "La GPU es lo más rápido, pero comparte la tarjeta gráfica con X-Plane. Si la imagen da "
@@ -272,22 +346,22 @@ const Row kRows[] = {
     {"Hide", "Ocultar", "Masquer", "Nascondi"},
     {"Show", "Mostrar", "Afficher", "Mostra"},
     {"Save token", "Guardar token", "Enregistrer le jeton", "Salva token"},
-    {"Authorises this aircraft with the console. Saving reconnects, so the status above tells you "
-     "straight away whether it was accepted. Unlike everything else here it is stored by the plugin, "
-     "not the console \xE2\x80\x94 it has to work while the console is unreachable, because it is how "
-     "it becomes reachable. Save it empty to clear it.",
-     "Autoriza esta aeronave ante la consola. Guardarlo vuelve a conectar, así que el estado de arriba "
-     "le dice enseguida si se aceptó. A diferencia de todo lo demás, lo guarda el plugin y no la "
-     "consola \xE2\x80\x94 debe funcionar cuando la consola es inaccesible, porque es lo que la hace "
-     "accesible. Guárdelo vacío para borrarlo.",
-     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état ci-dessus vous "
-     "dit tout de suite s'il a été accepté. Contrairement au reste, il est conservé par le plugin et "
-     "non par la console \xE2\x80\x94 il doit fonctionner quand la console est injoignable, car c'est "
-     "ce qui la rend joignable. Enregistrez-le vide pour l'effacer.",
-     "Autorizza questo aeromobile presso la console. Salvarlo riconnette, quindi lo stato qui "
-     "sopra ti dice subito se è stato accettato. A differenza di tutto il resto, è conservato "
-     "dal plugin e non dalla console — deve funzionare quando la console è irraggiungibile, "
-     "perché è ciò che la rende raggiungibile. Salvalo vuoto per cancellarlo."},
+    {"Authorises this aircraft with the console. Saving reconnects, so the status in the mast "
+     "tells you straight away whether it was accepted. Unlike everything else here it is stored "
+     "by the plugin, not the console \xE2\x80\x94 it has to work while the console is unreachable, "
+     "because it is how it becomes reachable. Save it empty to clear it.",
+     "Autoriza esta aeronave ante la consola. Guardarlo vuelve a conectar, así que el estado de la "
+     "barra superior le dice enseguida si se aceptó. A diferencia de todo lo demás, lo guarda el "
+     "plugin y no la consola \xE2\x80\x94 debe funcionar cuando la consola es inaccesible, porque es "
+     "lo que la hace accesible. Guárdelo vacío para borrarlo.",
+     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état de la barre "
+     "du haut vous dit tout de suite s'il a été accepté. Contrairement au reste, il est conservé par "
+     "le plugin et non par la console \xE2\x80\x94 il doit fonctionner quand la console est "
+     "injoignable, car c'est ce qui la rend joignable. Enregistrez-le vide pour l'effacer.",
+     "Autorizza questo aeromobile presso la console. Salvarlo riconnette, quindi lo stato nella "
+     "barra in alto ti dice subito se è stato accettato. A differenza di tutto il resto, è "
+     "conservato dal plugin e non dalla console — deve funzionare quando la console è "
+     "irraggiungibile, perché è ciò che la rende raggiungibile. Salvalo vuoto per cancellarlo."},
     // Group flight mode (x-z7a/zoal-atc#95). "Callsign" already has a row.
     {"Group flight mode", "Modo vuelo en grupo", "Mode vol en groupe", "Modalità volo di gruppo"},
     {"Group flying: ATC calls you the callsign below instead of the one your simulator reports "

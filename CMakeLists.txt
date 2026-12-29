@@ -179,11 +179,9 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
         src/imgui_views/panel/tabs/logbook/flight_table.cpp
         src/imgui_views/panel/tabs/logbook/logbook.cpp
         src/imgui_views/panel/tabs/settings/appearance.cpp
-        src/imgui_views/panel/tabs/settings/calls.cpp
-        src/imgui_views/panel/tabs/settings/flow.cpp
-        src/imgui_views/panel/tabs/settings/logbook_section.cpp
         src/imgui_views/panel/tabs/settings/settings.cpp
-        src/imgui_views/panel/tabs/settings/speech.cpp
+        src/imgui_views/panel/tabs/settings/settings_index.cpp
+        src/imgui_views/panel/tabs/settings/settings_rows.cpp
         src/imgui_views/panel/tabs/traffic/csl_picker.cpp
         src/imgui_views/panel/tabs/traffic/tracking_card.cpp
         src/imgui_views/panel/tabs/traffic/traffic.cpp
@@ -202,6 +200,10 @@ endif()
 if(ZOAL_ATC_BUILD_PREVIEW)
     add_executable(panel_preview tools/panel_preview.cpp)
     target_link_libraries(panel_preview PRIVATE zoal_atc_imgui_views)
+    # The same include root the views are built with, so the preview can name a
+    # section of the Settings tab without spelling out a path through tools/.
+    target_include_directories(panel_preview PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/imgui_views)
 endif()
 
 if(ZOAL_ATC_BUILD_PLUGIN)

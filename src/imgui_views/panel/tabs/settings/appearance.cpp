@@ -1,16 +1,23 @@
 #include "panel/canvas.hpp"
-#include "panel/tabs/settings/appearance.hpp"
+#include "panel/tabs/settings/settings_index.hpp"
 #include "panel/theme.hpp"
 
 #include <algorithm>
+#include <cstdint>
 
 // The themes, as cards each showing the colours it would wear.
+//
+// The one setting too wide for a control against the right edge of a row, and
+// so laid out on its own: the label above, the cards across the pane, the help
+// under them.
 namespace zoal_atc::ui::panel {
 using gui::HudEntry;
 using gui::HudTheme;
 using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
+
+namespace {
 
 struct ThemeOption {
   HudTheme theme;
@@ -27,9 +34,20 @@ constexpr ThemeOption kThemes[] = {
     {HudTheme::night, "Night", "Dim and low-glare, for flying in the dark.",
      0x0e0c0b, 0xc8b8a7, 0xcc8748, 0x8cab81},
 };
-void theme_picker(Flow &flow, PanelSession &session) {
+
+} // namespace
+
+void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
   const Canvas &canvas = flow.canvas;
   const Palette &p = canvas.p;
+
+  // The label, where a row's would be.
+  flow.y += 10.0f;
+  const float label_px = canvas.css(11.0f);
+  label_text(canvas, ImVec2(flow.x + 2.0f, centred(flow.y, kButtonHeight, label_px)),
+             tr("Theme"), p.text_dim);
+  flow.y += kButtonHeight + 6.0f;
+
   const float gap = 8.0f;
   const float avail = std::min(flow.width, 780.0f);
   int columns = std::clamp(static_cast<int>((avail + gap) / (180.0f + gap)), 1, 3);
@@ -98,19 +116,33 @@ void theme_picker(Flow &flow, PanelSession &session) {
     const float top = centred(min.y, card_h, block);
     canvas.draw->AddText(canvas.face.semibold, name_px,
                          ImVec2(tx, centred(top, 14.0f * 1.4f, name_px)), p.text,
-                     tr(option.name));
+                         tr(option.name));
     float dy = top + 14.0f * 1.4f + 2.0f;
     for (const std::string &line :
          wrap_lines(canvas.face.regular, desc_px, tr(option.description), text_w)) {
       canvas.draw->AddText(canvas.face.regular, desc_px,
                            ImVec2(tx, centred(dy, desc_line, desc_px)), p.text_dim,
-                       line.c_str());
+                           line.c_str());
       dy += desc_line;
     }
     ++index;
   }
   const int rows = (index + columns - 1) / columns;
   flow.y += static_cast<float>(rows) * card_h + static_cast<float>(rows - 1) * gap;
+
+  // The help, and the rule that closes the section's row.
+  flow.y += 6.0f;
+  flow.y += paragraph(canvas, ImVec2(flow.x + 2.0f, flow.y),
+                      std::min(flow.width - 4.0f, 680.0f),
+                      tr("Applies to this panel and the HUD, and is remembered "
+                         "for this aircraft."),
+                      p.text_dim);
+  flow.y += 10.0f;
+  if (!flow.last) {
+    canvas.draw->AddLine(ImVec2(flow.x + 2.0f, flow.y),
+                         ImVec2(flow.x + flow.width - 2.0f, flow.y), p.border, 1.0f);
+    flow.y += 1.0f;
+  }
 }
 
 } // namespace zoal_atc::ui::panel

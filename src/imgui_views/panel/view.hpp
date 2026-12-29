@@ -51,6 +51,11 @@ struct PanelViewState {
   // label on every other pilot's screen, and the plugin refuses a longer one.
   char own_callsign[32] = {};
   bool token_revealed = false;
+  // The Settings tab's sidebar: which section is up, and what is typed in its
+  // search field. A non-empty search narrows the pane to what matches instead
+  // of showing the chosen section.
+  int settings_section = 0;
+  char settings_search[64] = {};
   // The stored values the fields were last filled from. A field reloads only
   // when the plugin's value changes, so saving a theme does not wipe a pilot
   // ID being typed.

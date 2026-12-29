@@ -4,9 +4,15 @@
 #include "panel/widgets.hpp"
 
 #include <cstddef>
+#include <string>
+#include <vector>
 
-// The settings column: a section rule and the rows under it, and a label
-// with an entry field and the buttons that act on it.
+// The settings column: where its rows start, how wide it is, and how far down
+// it has got.
+//
+// The rows themselves are in settings_rows.hpp. What is left here is the ruler
+// they advance and the one piece of prose they share -- an error a save left
+// behind.
 
 namespace zoal_atc::ui::panel {
 
@@ -15,56 +21,13 @@ struct Flow {
   float x;
   float width;
   float y;
-  bool first_section = true;
-
-  void section(const std::string &title) {
-    const Palette &p = canvas.p;
-    if (!first_section) {
-      y += 14.0f;
-    }
-    first_section = false;
-    const float box = 12.0f * 1.4f;
-    label_text(canvas, ImVec2(x, centred(y, box, canvas.css(12.0f))), title, p.accent,
-               12.0f, 0.08f, canvas.face.bold);
-    y += box + 4.0f;
-    canvas.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), p.border_strong, 1.0f);
-    y += 1.0f;
-  }
-
-  void begin_setting() { y += 10.0f; }
-
-  void end_setting(bool last = false) {
-    y += 10.0f;
-    if (!last) {
-      canvas.draw->AddLine(ImVec2(x, y), ImVec2(x + width, y), canvas.p.border, 1.0f);
-      y += 1.0f;
-    }
-  }
+  // Set by the section's drawer before its final row, which then closes without
+  // the rule under it: a section ends on its last setting, not on a line.
+  bool last = false;
 
   void gap() { y += 6.0f; }
 
-  void label(const std::string &value) {
-    const float box = 16.0f;
-    label_text(canvas, ImVec2(x + 2.0f, centred(y, box, canvas.css(11.0f))), value,
-               canvas.p.text_dim);
-    y += box;
-  }
-
-  void strong(const std::string &value) {
-    const float px = canvas.css(15.0f);
-    const float box = 15.0f * 1.4f;
-    canvas.draw->AddText(canvas.face.semibold, px, ImVec2(x + 2.0f, centred(y, box, px)),
-                         canvas.p.text, fit(canvas.face.semibold, px, value, width).c_str());
-    y += box;
-  }
-
-  void help(const std::string &value) {
-    // Held to a reading measure: a 1400px line is read once and lost on the
-    // way back.
-    y += paragraph(canvas, ImVec2(x + 2.0f, y), std::min(width - 4.0f, 680.0f),
-                   value, canvas.p.text_dim);
-  }
-
+  // What a save refused, in the danger colour, under the row that raised it.
   void error(const std::string &value) {
     if (value.empty()) {
       return;
@@ -82,11 +45,6 @@ struct RowButton {
   bool enabled;
   bool *pressed;
 };
-
-// Returns whether Enter was pressed in the field.
-bool control_row(Flow &flow, const char *id, const std::string &label,
-                 char *buffer, std::size_t capacity,
-                 const FieldOptions &options, std::vector<RowButton> buttons);
 
 } // namespace zoal_atc::ui::panel
 

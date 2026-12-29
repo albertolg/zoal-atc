@@ -197,7 +197,8 @@ float segmented_width(const Canvas &canvas, const std::vector<std::string> &labe
 
 // A segmented chooser starting at `left`. Returns which is chosen.
 int segmented_at(const Canvas &canvas, const char *id, float left, float y,
-                 const std::vector<std::string> &labels, int selected, float *out_width) {
+                 const std::vector<std::string> &labels, int selected, float *out_width,
+                 bool enabled) {
   const Palette &p = canvas.p;
   const float px = canvas.css(12.0f);
   const float height = 28.0f;
@@ -216,15 +217,15 @@ int segmented_at(const Canvas &canvas, const char *id, float left, float y,
     const ImVec2 bmax(bmin.x + bsize.x, bmin.y + bsize.y);
     ImGui::SetCursorScreenPos(bmin);
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton(id, bsize)) {
+    if (ImGui::InvisibleButton(id, bsize) && enabled) {
       chosen = i;
     }
-    const bool hovered = ImGui::IsItemHovered();
+    const bool hovered = enabled && ImGui::IsItemHovered();
     ImGui::PopID();
-    ImU32 fg = p.text_dim;
+    ImU32 fg = enabled ? p.text_dim : faded(p.text, 0.38f);
     if (i == selected) {
       canvas.draw->AddRectFilled(bmin, bmax, p.accent_container, bsize.y * 0.5f);
-      fg = p.on_accent_container;
+      fg = enabled ? p.on_accent_container : faded(p.text, 0.38f);
     } else if (hovered) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
       canvas.draw->AddRectFilled(bmin, bmax, faded(p.accent, 0.08f), bsize.y * 0.5f);
@@ -243,9 +244,10 @@ int segmented_at(const Canvas &canvas, const char *id, float left, float y,
 // A segmented chooser, the tabs' look at a smaller size, ending at `right`.
 // Returns which is chosen.
 int segmented(const Canvas &canvas, const char *id, float right, float y,
-              const std::vector<std::string> &labels, int selected, float *out_width) {
+              const std::vector<std::string> &labels, int selected, float *out_width,
+              bool enabled) {
   return segmented_at(canvas, id, right - segmented_width(canvas, labels), y, labels, selected,
-                      out_width);
+                      out_width, enabled);
 }
 void card(const Canvas &canvas, ImVec2 min, ImVec2 max) {
   canvas.draw->AddRectFilled(min, max, canvas.p.glass_card, kRadiusLg);
