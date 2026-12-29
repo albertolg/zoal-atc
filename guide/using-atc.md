@@ -82,7 +82,8 @@ your accent or microphone.
 
 ### How the HUD is laid out
 
-In the panel's **Settings → Layout**, choose **Vertical** or **Horizontal**.
+In the panel's **Settings**, open the **HUD** section and choose **Vertical** or
+**Horizontal** under *Layout*.
 
 - **Vertical**, the default, stacks the bar and the buttons down the right of
   the screen, in a column as narrow as your callsign. It leaves most of the
@@ -96,8 +97,9 @@ button.
 
 ## Reply languages
 
-In the panel's **Settings → Reply language**, choose **English**, **Español**,
-**Français** or **Italiano**. Changing it reconnects to ATC.
+In the panel's **Settings**, open the **Voice** section and choose
+**English**, **Español**, **Français** or **Italiano** under *Reply language*.
+Changing it reconnects to ATC.
 
 - **Only the replies change.** Speak and type to ATC in **English**, whatever
   language they answer in.
@@ -395,4 +397,4 @@ name another.
 - Say numbers the radio way: *"one two thousand"*, *"one one niner point five"*.
 - When unsure, ask: *"say again"* works for you too.
 
-Next: [Limitations](limitations.md).
+Next: [Settings](settings.md).

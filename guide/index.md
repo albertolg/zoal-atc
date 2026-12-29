@@ -72,12 +72,12 @@ System Settings → Privacy & Security → Microphone).
 code from a scripted session, not a live flight.*
 
 1. Open the panel from **Plugins → zoal-atc → Toggle Panel**.
-2. Go to **Settings → Flight plan**.
+2. Open the panel's **Settings** tab and choose the **Flight plan** section.
 3. Enter your **SimBrief Pilot ID**. It is a number from SimBrief's *Account
    Settings*, not your username.
 4. Click **Import now**. Your filed plan appears under *Imported plan*.
 
-![The Flight plan section of the panel's Settings tab: a SimBrief Pilot ID field with a Save button, and the imported plan CYQT to CYYZ with an Import now button](images/panel-flight-plan.png)
+![The panel's Settings tab with the Flight plan section chosen: the sections down the left, and on the right a SimBrief pilot ID field with a Save button above the imported plan CYQT to CYYZ with an Import now button](images/panel-flight-plan.png)
 
 You only do this once; the plugin remembers it.
 
@@ -104,7 +104,7 @@ plan.
 ### Flying with a group
 
 Flying for the fun of it with friends, without filing a plan for the sake of
-it? On **Settings → Callsign**, turn on **Group flight mode** and type the
+it? In **Settings › Callsign**, turn on **Group flight mode** and type the
 callsign you want. ATC calls you that instead of the one SimBrief filed. Your
 filed plan, route and clearances are the same either way — the mode changes
 only your name, not what you are flying.

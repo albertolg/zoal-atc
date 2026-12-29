@@ -47,8 +47,15 @@ crop() {
 panel() { # name tab [extra args...]
   local name=$1 tab=$2
   shift 2
-  "$preview" "$fonts" "$work/$name.ppm" "$tab" graphite 1120 740 1 "$@"
+  panel_only "$name" "$tab" "$@"
   png "$work/$name.ppm" "$name"
+}
+
+# panel without the PNG, for a shot that is cropped before it is written.
+panel_only() { # name tab [extra args...]
+  local name=$1 tab=$2
+  shift 2
+  "$preview" "$fonts" "$work/$name.ppm" "$tab" graphite 1120 740 1 "$@"
 }
 
 hud() { # name scene [open-choice] [typed]
@@ -61,11 +68,24 @@ hud() { # name scene [open-choice] [typed]
 panel panel-home home
 panel traffic-tcas-held traffic tcas-held
 
-# Settings is taller than the panel; the Flight plan section is at its foot,
-# so it is drawn tall and cut out. Check the band when Settings changes.
-"$preview" "$fonts" "$work/panel-flight-plan.ppm" settings graphite 1120 2600 1
-crop panel-flight-plan 1120x290+0+2075
+# Settings keeps a section to about a screen now, so each shot is a whole
+# render cut below the mast and tabs. Each band ends on the last complete line
+# of the section it shows; check them when the section list or the row height
+# changes, since the sidebar rows move with it.
+panel_only panel-flight-plan settings "Flight plan"
+crop panel-flight-plan 1120x400+0+0
 png "$work/panel-flight-plan.ppm" panel-flight-plan
+
+# The HUD section, cut after Layout: the busiest section, and the one that
+# shows a row is label and control on one line with its help underneath.
+panel_only panel-settings-hud settings "HUD"
+crop panel-settings-hud 1120x372+0+0
+png "$work/panel-settings-hud.ppm" panel-settings-hud
+
+# The search narrowed in place, which a section shot cannot show.
+panel_only panel-settings-search settings "HUD:whisper"
+crop panel-settings-search 1120x400+0+0
+png "$work/panel-settings-search.ppm" panel-settings-search
 
 hud hud-typing 2-ground "" "Ottawa Ground, TEST123, ready to taxi"
 for scene in "$scenes"/*.json; do
