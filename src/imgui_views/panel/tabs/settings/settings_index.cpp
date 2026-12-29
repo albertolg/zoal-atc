@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <iterator> // std::size
 
 // Every setting the tab offers, in the order the sidebar lists them, and the
 // search over them.

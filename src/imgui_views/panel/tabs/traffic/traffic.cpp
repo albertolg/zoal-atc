@@ -5,6 +5,9 @@
 #include "panel/tabs/traffic/traffic_list.hpp"
 #include "panel/widgets.hpp"
 
+#include <algorithm> // std::find
+#include <iterator>  // std::begin, std::end
+
 // The Traffic tab: what the console's aircraft add up to, the one being
 // tracked, and every other, nearest first.
 namespace zoal_atc::ui::panel {

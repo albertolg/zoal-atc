@@ -2,6 +2,8 @@
 #include "panel/tabs/traffic/tracking_card.hpp"
 #include "panel/tabs/traffic/traffic.hpp"
 
+#include <algorithm> // std::max
+
 // The Traffic tab's list: its column headings, every aircraft under them,
 // and what to say when there are none.
 namespace zoal_atc::ui::panel {
