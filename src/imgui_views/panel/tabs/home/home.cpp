@@ -74,11 +74,10 @@ float home_cards(const Canvas &canvas, PanelSession &session, PanelViewState &st
   // Armed is a warning colour: the next press throws a clearance away.
   // In the air it says what the press drops (x-z7a/atc#1477).
   const bool airborne = session.telemetry().has_value() && !session.telemetry()->on_ground;
-  const TileAction new_flight{session.armed() ? tr(gui::confirm_new_flight_label(airborne))
-                                              : tr("New flight"),
-                              !busy,
-                              [&session, steady, wall] { session.press_new_flight(steady, wall); },
-                              session.armed() ? Variant::warn : Variant::text};
+  const TileAction new_flight{
+      session.armed() ? tr(gui::confirm_new_flight_label(airborne)) : tr("New flight"), !busy,
+      [&session, steady, wall] { session.press_new_flight(steady, wall); },
+      session.armed() ? Variant::warn : Variant::text};
   const auto &plan = session.plan();
   const TileAction import{plan.has_value() && plan->has_plan ? tr("Reload") : "SimBrief", !busy,
                           [&session, steady] { session.import_plan(steady); }};
