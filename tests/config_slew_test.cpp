@@ -3,9 +3,9 @@
 
 #include <iostream>
 
+using test::near;
 using zoal_atc::traffic::ConfigSlew;
 using zoal_atc::traffic::Sample;
-using test::near;
 
 namespace {
 Sample config(double gear, double flaps, double speedbrake) {

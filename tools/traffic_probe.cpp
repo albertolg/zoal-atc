@@ -14,12 +14,12 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <iomanip>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
-#include <iomanip>
 
 int main(int argc, char **argv) {
   std::string url = "ws://127.0.0.1:8766/plugin";
@@ -27,10 +27,14 @@ int main(int argc, char **argv) {
   double lon = -122.375;
   long run_time_sec = 30;
 
-  if (argc > 1) url = argv[1];
-  if (argc > 2) lat = std::strtod(argv[2], nullptr);
-  if (argc > 3) lon = std::strtod(argv[3], nullptr);
-  if (argc > 4) run_time_sec = std::strtol(argv[4], nullptr, 10);
+  if (argc > 1)
+    url = argv[1];
+  if (argc > 2)
+    lat = std::strtod(argv[2], nullptr);
+  if (argc > 3)
+    lon = std::strtod(argv[3], nullptr);
+  if (argc > 4)
+    run_time_sec = std::strtol(argv[4], nullptr, 10);
 
   auto parsed = zoal_atc::transport::parse_websocket_url(url);
   if (!parsed.ok) {
@@ -40,7 +44,7 @@ int main(int argc, char **argv) {
 
   auto endpoint = parsed.endpoint;
   endpoint.client_id = "traffic-probe";
-  endpoint.capabilities.push_back(zoal_atc::traffic::kTrafficCapability);
+  endpoint.capabilities.emplace_back(zoal_atc::traffic::kTrafficCapability);
 
   zoal_atc::transport::WebSocketClient client(endpoint);
 
@@ -55,7 +59,8 @@ int main(int argc, char **argv) {
   own.gear = 1.0;
 
   auto now_s = []() {
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
   };
 
   std::mutex mu;
@@ -123,15 +128,14 @@ int main(int argc, char **argv) {
       registry.expire(current_time);
 
       std::cout << "--- t=" << std::fixed << std::setprecision(1) << (current_time - start_time)
-                << " frames=" << frames
-                << " tracks=" << registry.size()
-                << " clock_offset=" << std::fixed << std::setprecision(3) << registry.clock().offset()
-                << " synced=" << (registry.clock().synced() ? 1 : 0) << std::endl;
+                << " frames=" << frames << " tracks=" << registry.size()
+                << " clock_offset=" << std::fixed << std::setprecision(3)
+                << registry.clock().offset() << " synced=" << (registry.clock().synced() ? 1 : 0)
+                << std::endl;
 
       std::vector<zoal_atc::traffic::Identity> identities;
-      registry.for_each([&identities](const zoal_atc::traffic::Identity &id) {
-        identities.push_back(id);
-      });
+      registry.for_each(
+          [&identities](const zoal_atc::traffic::Identity &id) { identities.push_back(id); });
 
       for (const auto &id : identities) {
         auto state = registry.state(id.id, current_time);
@@ -140,16 +144,14 @@ int main(int argc, char **argv) {
         } else {
           const auto &s = *state;
           std::string kind_str = zoal_atc::traffic::kind_name(id.kind);
-          std::cout << "  " << std::left << std::setw(22) << id.id
-                    << " " << kind_str
-                    << " " << std::left << std::setw(8) << id.callsign
-                    << " " << std::left << std::setw(5) << id.icao_type
-                    << " lat=" << std::fixed << std::setprecision(6) << s.lat_deg
+          std::cout << "  " << std::left << std::setw(22) << id.id << " " << kind_str << " "
+                    << std::left << std::setw(8) << id.callsign << " " << std::left << std::setw(5)
+                    << id.icao_type << " lat=" << std::fixed << std::setprecision(6) << s.lat_deg
                     << " lon=" << std::fixed << std::setprecision(6) << s.lon_deg
                     << " alt=" << std::fixed << std::setprecision(0) << s.alt_ft_msl
                     << " hdg=" << std::fixed << std::setprecision(0) << s.heading_deg
-                    << " gs=" << std::fixed << std::setprecision(0) << s.groundspeed_kts
-                    << " " << (s.on_ground ? "GND" : "AIR") << std::endl;
+                    << " gs=" << std::fixed << std::setprecision(0) << s.groundspeed_kts << " "
+                    << (s.on_ground ? "GND" : "AIR") << std::endl;
         }
       }
     }
@@ -162,7 +164,8 @@ int main(int argc, char **argv) {
   reader.join();
 
   if (frames > 0) {
-    std::cout << "traffic_probe: done, " << frames << " frames, " << targets_seen << " target reports" << std::endl;
+    std::cout << "traffic_probe: done, " << frames << " frames, " << targets_seen
+              << " target reports" << std::endl;
     return 0;
   } else {
     return 1;

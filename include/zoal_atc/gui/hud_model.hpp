@@ -17,12 +17,12 @@ namespace zoal_atc::gui {
 
 // One transmission as the console reports it (the panel's CommLogEntry).
 struct HudEntry {
-  std::string kind;          // "pilot" or "atc"
+  std::string kind; // "pilot" or "atc"
   std::string text;
-  std::string at;            // ISO-8601 when it was said; may be empty
-  std::string spoken_by;     // controller position ("tower", ...); may be empty
-  std::string addressed_to;  // on an overheard line, whose it was
-  bool overheard = false;    // a party-line copy addressed to someone else
+  std::string at;           // ISO-8601 when it was said; may be empty
+  std::string spoken_by;    // controller position ("tower", ...); may be empty
+  std::string addressed_to; // on an overheard line, whose it was
+  bool overheard = false;   // a party-line copy addressed to someone else
 };
 
 // The HUD is not a second radio log. It answers "what did ATC just say?" with

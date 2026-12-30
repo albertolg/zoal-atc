@@ -11,14 +11,12 @@ namespace zoal_atc::transport {
 namespace {
 
 void skip_ws(const std::string &json, std::size_t &pos) {
-  while (pos < json.size() &&
-         std::isspace(static_cast<unsigned char>(json[pos])) != 0) {
+  while (pos < json.size() && std::isspace(static_cast<unsigned char>(json[pos])) != 0) {
     ++pos;
   }
 }
 
-std::optional<std::size_t> field_value_pos(const std::string &json,
-                                           std::string_view key) {
+std::optional<std::size_t> field_value_pos(const std::string &json, std::string_view key) {
   const std::string needle = "\"" + std::string(key) + "\"";
   std::size_t pos = 0;
   while ((pos = json.find(needle, pos)) != std::string::npos) {
@@ -33,8 +31,7 @@ std::optional<std::size_t> field_value_pos(const std::string &json,
   return std::nullopt;
 }
 
-bool parse_string_at(const std::string &json, std::size_t &pos,
-                     std::string &out) {
+bool parse_string_at(const std::string &json, std::size_t &pos, std::string &out) {
   if (pos >= json.size() || json[pos] != '"') {
     return false;
   }
@@ -128,8 +125,7 @@ bool skip_value(const std::string &json, std::size_t &pos) {
   }
   // Numbers, true/false/null: everything up to the next structural character.
   const std::size_t start = pos;
-  while (pos < json.size() && json[pos] != ',' && json[pos] != '}' &&
-         json[pos] != ']' &&
+  while (pos < json.size() && json[pos] != ',' && json[pos] != '}' && json[pos] != ']' &&
          std::isspace(static_cast<unsigned char>(json[pos])) == 0) {
     ++pos;
   }
@@ -138,8 +134,7 @@ bool skip_value(const std::string &json, std::size_t &pos) {
 
 } // namespace
 
-std::optional<std::string> json_raw_field(const std::string &json,
-                                          std::string_view key) {
+std::optional<std::string> json_raw_field(const std::string &json, std::string_view key) {
   std::size_t pos = 0;
   skip_ws(json, pos);
   if (pos >= json.size() || json[pos] != '{') {
@@ -240,8 +235,7 @@ std::string json_number(double value) {
   return buffer;
 }
 
-std::optional<std::string> json_string_field(const std::string &json,
-                                             std::string_view key) {
+std::optional<std::string> json_string_field(const std::string &json, std::string_view key) {
   auto pos = field_value_pos(json, key);
   if (!pos.has_value()) {
     return std::nullopt;
@@ -253,8 +247,7 @@ std::optional<std::string> json_string_field(const std::string &json,
   return value;
 }
 
-std::optional<bool> json_bool_field(const std::string &json,
-                                    std::string_view key) {
+std::optional<bool> json_bool_field(const std::string &json, std::string_view key) {
   auto pos = field_value_pos(json, key);
   if (!pos.has_value()) {
     return std::nullopt;
@@ -268,8 +261,7 @@ std::optional<bool> json_bool_field(const std::string &json,
   return std::nullopt;
 }
 
-std::optional<std::uint64_t> json_uint_field(const std::string &json,
-                                             std::string_view key) {
+std::optional<std::uint64_t> json_uint_field(const std::string &json, std::string_view key) {
   auto pos = field_value_pos(json, key);
   if (!pos.has_value()) {
     return std::nullopt;
@@ -278,13 +270,11 @@ std::optional<std::uint64_t> json_uint_field(const std::string &json,
   bool saw_digit = false;
   while (*pos < json.size()) {
     const auto ch = static_cast<unsigned char>(json[*pos]);
-    if (ch < static_cast<unsigned char>('0') ||
-        ch > static_cast<unsigned char>('9')) {
+    if (ch < static_cast<unsigned char>('0') || ch > static_cast<unsigned char>('9')) {
       break;
     }
     saw_digit = true;
-    value = (value * 10U) +
-            static_cast<std::uint64_t>(ch - static_cast<unsigned char>('0'));
+    value = (value * 10U) + static_cast<std::uint64_t>(ch - static_cast<unsigned char>('0'));
     ++(*pos);
   }
   if (!saw_digit) {
@@ -293,8 +283,7 @@ std::optional<std::uint64_t> json_uint_field(const std::string &json,
   return value;
 }
 
-std::optional<double> json_number_field(const std::string &json,
-                                        std::string_view key) {
+std::optional<double> json_number_field(const std::string &json, std::string_view key) {
   auto pos = field_value_pos(json, key);
   if (!pos.has_value()) {
     return std::nullopt;
@@ -326,8 +315,7 @@ std::optional<double> json_number_field(const std::string &json,
   }
 }
 
-std::vector<std::string> json_string_array_field(const std::string &json,
-                                                 std::string_view key) {
+std::vector<std::string> json_string_array_field(const std::string &json, std::string_view key) {
   std::vector<std::string> out;
   auto pos = field_value_pos(json, key);
   if (!pos.has_value() || *pos >= json.size() || json[*pos] != '[') {
@@ -354,8 +342,7 @@ std::vector<std::string> json_string_array_field(const std::string &json,
   return out;
 }
 
-std::optional<std::vector<std::string>>
-json_array_elements(const std::string &raw) {
+std::optional<std::vector<std::string>> json_array_elements(const std::string &raw) {
   std::size_t pos = 0;
   skip_ws(raw, pos);
   if (pos >= raw.size() || raw[pos] != '[') {
@@ -386,6 +373,19 @@ json_array_elements(const std::string &raw) {
     }
     ++pos;
   }
+}
+
+std::optional<std::string> json_top_string(const std::string &json, std::string_view key) {
+  const auto raw = json_raw_field(json, key);
+  if (!raw.has_value()) {
+    return std::nullopt;
+  }
+  return json_unquote(*raw);
+}
+
+bool json_top_bool(const std::string &json, std::string_view key) {
+  const auto raw = json_raw_field(json, key);
+  return raw.has_value() && *raw == "true";
 }
 
 } // namespace zoal_atc::transport

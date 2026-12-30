@@ -36,9 +36,9 @@ std::string progress_text(const ModelStatus &status) {
   case ModelStatus::State::Checking:
     return "checking";
   case ModelStatus::State::Downloading: {
-    const double fraction =
-        status.need_bytes == 0 ? 0.0
-                               : static_cast<double>(status.have_bytes) / static_cast<double>(status.need_bytes);
+    const double fraction = status.need_bytes == 0 ? 0.0
+                                                   : static_cast<double>(status.have_bytes) /
+                                                         static_cast<double>(status.need_bytes);
     char text[64];
     std::snprintf(text, sizeof(text), "downloading %d%% of ", static_cast<int>(fraction * 100.0));
     return text + megabytes(status.need_bytes);
@@ -52,8 +52,8 @@ std::string progress_text(const ModelStatus &status) {
 }
 
 ModelProvisioner::ModelProvisioner(std::filesystem::path root, std::vector<ModelFile> manifest,
-                                   std::vector<std::string> models, std::unique_ptr<Fetcher> fetcher,
-                                   Options options)
+                                   std::vector<std::string> models,
+                                   std::unique_ptr<Fetcher> fetcher, Options options)
     : root_(std::move(root)), manifest_(std::move(manifest)), models_(std::move(models)),
       fetcher_(std::move(fetcher)), options_(options) {
   for (const std::string &model : models_) {
@@ -62,7 +62,8 @@ ModelProvisioner::ModelProvisioner(std::filesystem::path root, std::vector<Model
 }
 
 ModelProvisioner::ModelProvisioner(std::filesystem::path root, std::vector<ModelFile> manifest,
-                                   std::vector<std::string> models, std::unique_ptr<Fetcher> fetcher)
+                                   std::vector<std::string> models,
+                                   std::unique_ptr<Fetcher> fetcher)
     : ModelProvisioner(std::move(root), std::move(manifest), std::move(models), std::move(fetcher),
                        Options{}) {}
 
@@ -145,8 +146,8 @@ bool ModelProvisioner::provision(const std::string &model) {
   }
   const std::uint64_t need = total_size(stale);
   if (!stale.empty()) {
-    say(model + ": " + std::to_string(stale.size()) + " file(s) missing or out of date, downloading " +
-        megabytes(need));
+    say(model + ": " + std::to_string(stale.size()) +
+        " file(s) missing or out of date, downloading " + megabytes(need));
   }
 
   std::string why;

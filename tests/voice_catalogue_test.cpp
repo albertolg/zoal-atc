@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/tts/voice_catalogue.hpp"
 
 #include <cstdlib>
@@ -8,16 +9,11 @@
 #include <string>
 #include <vector>
 
+using test::require;
+
 using namespace zoal_atc::tts;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 std::string slurp(const std::filesystem::path &path) {
   std::ifstream in(path, std::ios::binary);
@@ -50,7 +46,10 @@ void test_stock_speakers_keep_their_numbers() {
 // The same bytes scripts/voice-catalogue.py appends.
 void test_speaker_count_suffix() {
   const std::string suffix = speaker_count_suffix(80);
-  const std::string expected = "\x72\x10\x0a\x0a" "n_speakers" "\x12\x02" "80";
+  const std::string expected = "\x72\x10\x0a\x0a"
+                               "n_speakers"
+                               "\x12\x02"
+                               "80";
   require(suffix == expected, "the speaker count is one ModelProto metadata entry");
 }
 
@@ -58,7 +57,8 @@ void test_speaker_count_suffix() {
 void test_blends_are_weighted_sums() {
   std::vector<float> stock(static_cast<std::size_t>(kStockSpeakers) * kStyleFloats);
   for (int s = 0; s < kStockSpeakers; ++s) {
-    std::fill_n(stock.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(s) * kStyleFloats),
+    std::fill_n(stock.begin() +
+                    static_cast<std::ptrdiff_t>(static_cast<std::size_t>(s) * kStyleFloats),
                 kStyleFloats, static_cast<float>(s));
   }
   const auto table = blend_catalogue(stock);
@@ -70,7 +70,8 @@ void test_blends_are_weighted_sums() {
                      first.parts[1].weight * static_cast<float>(first.parts[1].speaker);
   const float got = table[static_cast<std::size_t>(kStockSpeakers) * kStyleFloats + 7];
   require(got > want - 1e-4f && got < want + 1e-4f, "the first blend is its weighted sum");
-  require(blend_catalogue(std::vector<float>(10)).empty(), "a table that is not the stock one is refused");
+  require(blend_catalogue(std::vector<float>(10)).empty(),
+          "a table that is not the stock one is refused");
 }
 
 // Prepared once, the model ends with its speaker count and the table sits
@@ -135,7 +136,7 @@ void test_voices_by_language() {
   require(voices_in("de").empty(), "nobody speaks German");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
   test_stock_speakers_keep_their_numbers();

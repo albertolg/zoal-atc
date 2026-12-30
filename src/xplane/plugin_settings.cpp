@@ -99,10 +99,8 @@ std::optional<LocalAnswer> save(const std::string &key, const std::string &value
 // hosted console's address does not change.
 
 std::string connection_settings_json() {
-  const std::string token =
-      g_websocket ? g_websocket->auth_token() : std::string();
-  return std::string(R"({"token":")") +
-         zoal_atc::transport::json_escape(token) + R"(","url":")" +
+  const std::string token = g_websocket ? g_websocket->auth_token() : std::string();
+  return std::string(R"({"token":")") + zoal_atc::transport::json_escape(token) + R"(","url":")" +
          zoal_atc::transport::json_escape(g_console_label) + R"("})";
 }
 
@@ -168,47 +166,38 @@ std::string settings_json() {
   const auto text = read_file(g_config_path).value_or(std::string());
   std::ostringstream out;
   out << R"({"simbriefPilotId":")"
-      << zoal_atc::transport::json_escape(
-             config_value(text, "simbrief_id").value_or(std::string()))
+      << zoal_atc::transport::json_escape(config_value(text, "simbrief_id").value_or(std::string()))
       << R"(","theme":")"
       << zoal_atc::gui::panel_theme_or_default(
              config_value(text, "panel_theme").value_or(std::string()))
       << R"(","language":")"
-      << zoal_atc::transport::reply_language(
-             config_value(text, "language").value_or("en"))
-      << R"(","myVoice":)" << g_my_voice
-      << R"(,"autoReadback":)" << (g_auto_readback ? "true" : "false")
-      << R"(,"hudTyping":)" << (g_hud_typing ? "true" : "false")
-      << R"(,"hudTranscript":)" << (g_hud_transcript ? "true" : "false")
-      << R"(,"hudOverheard":)" << (g_hud_overheard ? "true" : "false")
-      << R"(,"radioOwnOnly":)" << (g_radio_own_only ? "true" : "false")
-      << R"(,"groupFlight":)" << (g_group_flight ? "true" : "false")
-      << R"(,"ownCallsign":")"
+      << zoal_atc::transport::reply_language(config_value(text, "language").value_or("en"))
+      << R"(","myVoice":)" << g_my_voice << R"(,"autoReadback":)"
+      << (g_auto_readback ? "true" : "false") << R"(,"hudTyping":)"
+      << (g_hud_typing ? "true" : "false") << R"(,"hudTranscript":)"
+      << (g_hud_transcript ? "true" : "false") << R"(,"hudOverheard":)"
+      << (g_hud_overheard ? "true" : "false") << R"(,"radioOwnOnly":)"
+      << (g_radio_own_only ? "true" : "false") << R"(,"groupFlight":)"
+      << (g_group_flight ? "true" : "false") << R"(,"ownCallsign":")"
       << zoal_atc::transport::json_escape(g_own_callsign) << R"(")"
       << R"(,"hudMode":")" << g_hud_mode << R"(")"
       << R"(,"hudLayout":")" << g_hud_layout << R"(")"
       << R"(,"labelMode":")" << g_traffic_label_mode << R"(")"
-      << R"(,"hudRight":)" << g_hud_right
-      << R"(,"hudTop":)" << g_hud_top
-      << R"(,"logbookKeep":)" << g_logbook_keep
-      << R"(,"fuelUnit":")" << (g_fuel_in_lb ? "lb" : "kg") << R"(")"
+      << R"(,"hudRight":)" << g_hud_right << R"(,"hudTop":)" << g_hud_top << R"(,"logbookKeep":)"
+      << g_logbook_keep << R"(,"fuelUnit":")" << (g_fuel_in_lb ? "lb" : "kg") << R"(")"
       << R"(,"sttModel":")"
       << zoal_atc::models::stt_size_or_default(
              config_value(text, "stt_model").value_or(std::string()))
-      << R"(","sttModelInUse":")" << stt_size_of(g_stt_model)
-      << R"(","sttDevice":")" << (g_stt_on_cpu ? "cpu" : "gpu")
-      << R"(","sttGpu":)"
+      << R"(","sttModelInUse":")" << stt_size_of(g_stt_model) << R"(","sttDevice":")"
+      << (g_stt_on_cpu ? "cpu" : "gpu") << R"(","sttGpu":)"
       << (zoal_atc::stt::WhisperTranscriber::gpu_available() ? "true" : "false")
       // The four that were only ever lines in the file. All four are read when
       // X-Plane starts, so the panel says so rather than letting a pilot think
       // a change did nothing.
-      << R"(,"hudScale":)" << config_number(text, "hud_scale", 1.0)
-      << R"(,"taxiLights":")"
+      << R"(,"hudScale":)" << config_number(text, "hud_scale", 1.0) << R"(,"taxiLights":")"
       << taxi_lights_name(config_value(text, "taxi_lights").value_or(std::string()))
-      << R"(","taxiPulse":)" << config_number(text, "taxi_lights_pulse", 20.0)
-      << R"(,"clientId":")"
-      << zoal_atc::transport::json_escape(
-             config_value(text, "client_id").value_or(std::string()))
+      << R"(","taxiPulse":)" << config_number(text, "taxi_lights_pulse", 20.0) << R"(,"clientId":")"
+      << zoal_atc::transport::json_escape(config_value(text, "client_id").value_or(std::string()))
       << R"(")"
       << "}";
   return out.str();
@@ -220,8 +209,7 @@ namespace {
 // Before the traffic layer has started this only sets what it will use; the
 // labels themselves do not exist until it does.
 void push_label_mode() {
-  traffic_layer::label_mode(
-      zoal_atc::gui::label_mode_from_name(g_traffic_label_mode));
+  traffic_layer::label_mode(zoal_atc::gui::label_mode_from_name(g_traffic_label_mode));
 }
 
 } // namespace
@@ -293,22 +281,12 @@ void load_call_settings(const std::string &text) {
 
 namespace {
 
-// save_settings: the preferences the panel and the HUD change. Each field may
-// come alone, since a save names only what it changes, and the first one that
-// is refused stops the rest.
-LocalAnswer save_settings(const std::string &payload_json) {
+// Each step below saves the fields of one kind that a save names, and answers
+// only when it refuses one.
+
+// The SimBrief pilot ID.
+std::optional<LocalAnswer> save_pilot_id(const std::string &payload_json) {
   namespace json = zoal_atc::transport;
-  if (g_config_path.empty()) {
-    return refused("no config file path is known");
-  }
-  const auto theme_field = json::json_string_field(payload_json, "theme");
-  std::optional<std::string> theme;
-  if (theme_field.has_value()) {
-    theme = zoal_atc::gui::known_panel_theme(*theme_field);
-    if (!theme.has_value()) {
-      return refused("unknown theme: " + *theme_field);
-    }
-  }
   if (const auto pilot_id = json::json_string_field(payload_json, "simbriefPilotId")) {
     if (!json::token_is_safe(*pilot_id)) {
       return refused("a pilot ID cannot contain a control character");
@@ -326,6 +304,12 @@ LocalAnswer save_settings(const std::string &payload_json) {
     // a token change does would take a pilot off the air to change a
     // preference that is not about being on the air.
   }
+  return std::nullopt;
+}
+
+// The callsign the pilot reports and whether it is used.
+std::optional<LocalAnswer> save_callsign(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   // Group flight mode (x-z7a/zoal-atc#95): pilots flying together for the fun
   // of it type the callsign they want, and the one a dispatcher plugin put in
   // the simulator's TCAS array from a SimBrief plan they may not be flying is
@@ -338,8 +322,7 @@ LocalAnswer save_settings(const std::string &payload_json) {
     const std::string cleaned = zoal_atc::telemetry::normalise_callsign(*own);
     if (cleaned.size() > zoal_atc::telemetry::kCallsignMaxLength) {
       return refused("a callsign is at most " +
-                     std::to_string(zoal_atc::telemetry::kCallsignMaxLength) +
-                     " characters");
+                     std::to_string(zoal_atc::telemetry::kCallsignMaxLength) + " characters");
     }
     // Nothing usable in it is not a refusal, it is the way to clear the field:
     // with nothing stored the simulator's callsign is reported whatever the
@@ -353,9 +336,8 @@ LocalAnswer save_settings(const std::string &payload_json) {
     // secret -- it is said out loud on the frequency and drawn on every other
     // pilot's screen -- and "ATC calls me the wrong thing" is the report this
     // setting will generate.
-    log_line(callsign->empty()
-                 ? "own callsign cleared from the panel"
-                 : "own callsign set to " + *callsign + " from the panel");
+    log_line(callsign->empty() ? "own callsign cleared from the panel"
+                               : "own callsign set to " + *callsign + " from the panel");
   }
   const auto group_flight_field = json::json_bool_field(payload_json, "groupFlight");
   if (group_flight_field.has_value()) {
@@ -363,14 +345,20 @@ LocalAnswer save_settings(const std::string &payload_json) {
       return *failed;
     }
     g_group_flight = *group_flight_field;
-    log_line(std::string("group flight mode turned ") +
-             (*group_flight_field ? "on" : "off") + " from the panel");
+    log_line(std::string("group flight mode turned ") + (*group_flight_field ? "on" : "off") +
+             " from the panel");
   }
   if (callsign.has_value() || group_flight_field.has_value()) {
     // The callsign rides on every telemetry frame, so put one out now rather
     // than wait for the rate policy to allow the next.
     force_next_telemetry_frame();
   }
+  return std::nullopt;
+}
+
+// The language the controllers reply in.
+std::optional<LocalAnswer> save_language(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   if (const auto language_field = json::json_string_field(payload_json, "language")) {
     const std::string language = json::reply_language(*language_field);
     if (language != *language_field) {
@@ -391,6 +379,12 @@ LocalAnswer save_settings(const std::string &payload_json) {
       g_websocket->relanguage(language);
     }
   }
+  return std::nullopt;
+}
+
+// How many logs the logbook keeps and the unit it shows fuel in.
+std::optional<LocalAnswer> save_logbook_preferences(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   if (const auto keep = json::json_uint_field(payload_json, "logbookKeep")) {
     if (*keep > 1000) {
       return refused("keep at most 1000 logs");
@@ -415,6 +409,12 @@ LocalAnswer save_settings(const std::string &payload_json) {
       g_logbook->set_fuel_in_lb(g_fuel_in_lb);
     }
   }
+  return std::nullopt;
+}
+
+// The voice the pilot's own calls are read back in.
+std::optional<LocalAnswer> save_own_voice(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   if (const auto my_voice = json::json_uint_field(payload_json, "myVoice")) {
     if (*my_voice > zoal_atc::tts::voice_catalogue().size()) {
       return refused("there is no such voice");
@@ -424,6 +424,12 @@ LocalAnswer save_settings(const std::string &payload_json) {
     }
     g_my_voice = *my_voice;
   }
+  return std::nullopt;
+}
+
+// The HUD's switches, its mode and layout, and the traffic labels.
+std::optional<LocalAnswer> save_hud_choices(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   // The switches, each kept here and told to the HUD.
   struct Switch {
     const char *field;
@@ -482,8 +488,13 @@ LocalAnswer save_settings(const std::string &payload_json) {
     g_traffic_label_mode = known;
     push_label_mode();
   }
-  // Where the HUD was dragged to, saved by the HUD when it is let go, or put
-  // back by the panel. Either may come alone; both go in one write.
+  return std::nullopt;
+}
+
+// Where the HUD was dragged to, saved by the HUD when it is let go, or put
+// back by the panel. Either may come alone; both go in one write.
+std::optional<LocalAnswer> save_hud_position(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   const auto hud_right = json::json_uint_field(payload_json, "hudRight");
   const auto hud_top = json::json_uint_field(payload_json, "hudTop");
   if (hud_right.has_value() || hud_top.has_value()) {
@@ -505,9 +516,14 @@ LocalAnswer save_settings(const std::string &payload_json) {
     zoal_atc::xplane::hud_settings_changed(R"({"hudRight":)" + std::to_string(g_hud_right) +
                                            R"(,"hudTop":)" + std::to_string(g_hud_top) + "}");
   }
-  // Whisper's size is saved for the next start: the model hearing the pilot
-  // is not changed under a flight, and a larger one may first have to be
-  // downloaded.
+  return std::nullopt;
+}
+
+// Whisper's size is saved for the next start: the model hearing the pilot
+// is not changed under a flight, and a larger one may first have to be
+// downloaded.
+std::optional<LocalAnswer> save_whisper(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   if (const auto stt_model = json::json_string_field(payload_json, "sttModel")) {
     if (zoal_atc::models::stt_size_or_default(*stt_model) != *stt_model) {
       return refused("unknown whisper size: " + *stt_model);
@@ -532,22 +548,18 @@ LocalAnswer save_settings(const std::string &payload_json) {
     log_line(std::string("whisper moved to the ") + (g_stt_on_cpu ? "CPU" : "GPU") +
              " from the panel");
   }
-  if (theme.has_value()) {
-    if (auto failed = save("panel_theme", *theme)) {
-      return *failed;
-    }
-    // The panel saved it and knows from this answer; the HUD learns here.
-    const std::string changed = R"({"theme":")" + *theme + R"("})";
-    zoal_atc::xplane::panel_settings_changed(changed);
-    zoal_atc::xplane::hud_settings_changed(changed);
-  }
-  // The HUD's size and the taxi lights are read when X-Plane starts, so saving
-  // one writes the line and says so in the log. Nothing changes under a
-  // flight, which is the same bargain whisper's model makes.
+  return std::nullopt;
+}
+
+// The HUD's size and the taxi lights are read when X-Plane starts, so saving
+// one writes the line and says so in the log. Nothing changes under a
+// flight, which is the same bargain whisper's model makes.
+std::optional<LocalAnswer> save_next_start_settings(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
   if (const auto scale = json::json_number_field(payload_json, "hudScale")) {
     if (*scale < kHudScaleMin || *scale > kHudScaleMax) {
-      return refused("the HUD is drawn between " + std::to_string(kHudScaleMin) +
-                     " and " + std::to_string(kHudScaleMax) + " times its size");
+      return refused("the HUD is drawn between " + std::to_string(kHudScaleMin) + " and " +
+                     std::to_string(kHudScaleMax) + " times its size");
     }
     if (auto failed = save("hud_scale", trim_number(*scale))) {
       return *failed;
@@ -561,13 +573,13 @@ LocalAnswer save_settings(const std::string &payload_json) {
     if (auto failed = save("taxi_lights", *lights)) {
       return *failed;
     }
-    log_line("taxi lights set from the panel to " + *lights +
-             "; they light from the next start");
+    log_line("taxi lights set from the panel to " + *lights + "; they light from the next start");
   }
   if (const auto pulse = json::json_number_field(payload_json, "taxiPulse")) {
     if (*pulse != 0.0 && (*pulse < kTaxiPulseMin || *pulse > kTaxiPulseMax)) {
-      return refused("the taxi lights pulse between " + std::to_string(kTaxiPulseMin) +
-                     " and " + std::to_string(kTaxiPulseMax) + " a second, or 0 to "
+      return refused("the taxi lights pulse between " + std::to_string(kTaxiPulseMin) + " and " +
+                     std::to_string(kTaxiPulseMax) +
+                     " a second, or 0 to "
                      "leave them steady");
     }
     if (auto failed = save("taxi_lights_pulse", trim_number(*pulse))) {
@@ -575,6 +587,44 @@ LocalAnswer save_settings(const std::string &payload_json) {
     }
     log_line("taxi lights pulse set from the panel; it runs at that rate from the "
              "next start");
+  }
+  return std::nullopt;
+}
+
+// save_settings: the preferences the panel and the HUD change. Each field may
+// come alone, since a save names only what it changes, and the first one that
+// is refused stops the rest.
+LocalAnswer save_settings(const std::string &payload_json) {
+  namespace json = zoal_atc::transport;
+  if (g_config_path.empty()) {
+    return refused("no config file path is known");
+  }
+  // An unknown theme is refused before anything else is saved.
+  const auto theme_field = json::json_string_field(payload_json, "theme");
+  std::optional<std::string> theme;
+  if (theme_field.has_value()) {
+    theme = zoal_atc::gui::known_panel_theme(*theme_field);
+    if (!theme.has_value()) {
+      return refused("unknown theme: " + *theme_field);
+    }
+  }
+  for (const auto step : {save_pilot_id, save_callsign, save_language, save_logbook_preferences,
+                          save_own_voice, save_hud_choices, save_hud_position, save_whisper}) {
+    if (auto failed = step(payload_json)) {
+      return *failed;
+    }
+  }
+  if (theme.has_value()) {
+    if (auto failed = save("panel_theme", *theme)) {
+      return *failed;
+    }
+    // The panel saved it and knows from this answer; the HUD learns here.
+    const std::string changed = R"({"theme":")" + *theme + R"("})";
+    zoal_atc::xplane::panel_settings_changed(changed);
+    zoal_atc::xplane::hud_settings_changed(changed);
+  }
+  if (auto failed = save_next_start_settings(payload_json)) {
+    return *failed;
   }
   return LocalAnswer{true, settings_json(), ""};
 }

@@ -4,9 +4,9 @@
 #include "zoal_atc/traffic/config_slew.hpp"
 #include "zoal_atc/traffic/ground_fit.hpp"
 
+#include "XPLMScenery.h"
 #include "XPMPAircraft.h"
 #include "XPMPMultiplayer.h"
-#include "XPLMScenery.h"
 
 #include <cstring>
 
@@ -25,10 +25,8 @@ void copy_text(char *dst, std::size_t size, const std::string &src) {
 // XPMP2 needs: where it is comes from the registry every frame.
 class ConsoleAircraft : public XPMP2::Aircraft {
 public:
-  ConsoleAircraft(const traffic::Identity &who,
-                  const traffic::TrafficRegistry &registry)
-      : XPMP2::Aircraft(who.icao_type, who.airline, who.livery, who.mode_s, "",
-                        who.callsign),
+  ConsoleAircraft(const traffic::Identity &who, const traffic::TrafficRegistry &registry)
+      : XPMP2::Aircraft(who.icao_type, who.airline, who.livery, who.mode_s, "", who.callsign),
         id_(who.id), registry_(registry) {
     relabel(who);
     // Participants first for TCAS slots: a real pilot outranks an AI one.
@@ -119,9 +117,8 @@ private:
     }
     XPLMProbeInfo_t info{};
     info.structSize = sizeof(info);
-    if (probe_ == nullptr ||
-        XPLMProbeTerrainXYZ(probe_, drawInfo.x, drawInfo.y, drawInfo.z, &info) !=
-            xplm_ProbeHitTerrain) {
+    if (probe_ == nullptr || XPLMProbeTerrainXYZ(probe_, drawInfo.x, drawInfo.y, drawInfo.z,
+                                                 &info) != xplm_ProbeHitTerrain) {
       return;
     }
     const double terrain = static_cast<double>(info.locationY) + GetVertOfs();
@@ -133,11 +130,17 @@ private:
   // person, XPMP2's yellow for the console's AI.
   void colour_label() {
     if (tracked_) {
-      colLabel[0] = 0.3f; colLabel[1] = 0.85f; colLabel[2] = 1.0f;
+      colLabel[0] = 0.3f;
+      colLabel[1] = 0.85f;
+      colLabel[2] = 1.0f;
     } else if (pilot_) {
-      colLabel[0] = 0.4f; colLabel[1] = 1.0f; colLabel[2] = 0.4f;
+      colLabel[0] = 0.4f;
+      colLabel[1] = 1.0f;
+      colLabel[2] = 0.4f;
     } else {
-      colLabel[0] = 1.0f; colLabel[1] = 1.0f; colLabel[2] = 0.0f;
+      colLabel[0] = 1.0f;
+      colLabel[1] = 1.0f;
+      colLabel[2] = 0.0f;
     }
   }
 
@@ -153,8 +156,7 @@ private:
   const traffic::TrafficRegistry &registry_;
 };
 
-TrafficRenderer::TrafficRenderer(const traffic::TrafficRegistry &registry)
-    : registry_(registry) {}
+TrafficRenderer::TrafficRenderer(const traffic::TrafficRegistry &registry) : registry_(registry) {}
 
 TrafficRenderer::~TrafficRenderer() { remove_all(); }
 
@@ -204,8 +206,8 @@ std::vector<TrafficRenderer::Anchor> TrafficRenderer::anchors() const {
       continue;
     }
     const XPLMDrawInfo_t &at = aircraft->drawInfo;
-    out.push_back(Anchor{id, at.x, at.y + aircraft->label_height(), at.z,
-                         aircraft->GetCameraDist()});
+    out.push_back(
+        Anchor{id, at.x, at.y + aircraft->label_height(), at.z, aircraft->GetCameraDist()});
   }
   return out;
 }

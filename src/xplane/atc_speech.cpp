@@ -127,16 +127,15 @@ std::optional<ATCReplyMessage> parse_atc_reply(const std::string &payload) {
   }
 
   ATCReplyMessage reply;
-  reply.session_id =
-      json_string_field(payload, "session_id").value_or(frame_session_id());
+  reply.session_id = json_string_field(payload, "session_id").value_or(frame_session_id());
   reply.category = json_string_field(payload, "category").value_or("");
   reply.text = *text;
   reply.speak = json_bool_field(payload, "speak").value_or(false);
   reply.generation = json_uint_field(payload, "generation").value_or(0);
   reply.voice = json_uint_field(payload, "voice").value_or(0);
   reply.frequency_hz = json_uint_field(payload, "frequency_hz").value_or(0);
-  reply.language = zoal_atc::transport::reply_language(
-      json_string_field(payload, "language").value_or("en"));
+  reply.language =
+      zoal_atc::transport::reply_language(json_string_field(payload, "language").value_or("en"));
   reply.pilot = json_string_field(payload, "speaker").value_or("") == "pilot";
   if (reply.generation == 0) {
     reply.heard_id = json_string_field(payload, "heard_id").value_or("");
@@ -147,8 +146,7 @@ std::optional<ATCReplyMessage> parse_atc_reply(const std::string &payload) {
 using zoal_atc::transport::json_escape;
 
 bool urgent_speech(const ATCReplyMessage &reply);
-void send_speak_ack(const ATCReplyMessage &reply, bool ok,
-                    const SpeechDeliveryInfo &speech);
+void send_speak_ack(const ATCReplyMessage &reply, bool ok, const SpeechDeliveryInfo &speech);
 
 void queue_atc_reply(ATCReplyMessage reply) {
   reply.queued_at_ms = monotonic_ms();
@@ -156,12 +154,11 @@ void queue_atc_reply(ATCReplyMessage reply) {
   if (synthesis != nullptr && reply.speak && !reply.text.empty()) {
     // radio_text reads a frequency's digits out in English; a reply in
     // another language arrives with its numbers already in words.
-    const std::string said = reply.language == "en"
-                                 ? zoal_atc::transport::radio_text(reply.text)
-                                 : reply.text;
-    reply.speech = synthesis->submit(
-        said, reply.voice, urgent_speech(reply), reply.language,
-        reply.pilot ? zoal_atc::tts::kCockpitTransmitter : zoal_atc::tts::kReceiver);
+    const std::string said =
+        reply.language == "en" ? zoal_atc::transport::radio_text(reply.text) : reply.text;
+    reply.speech = synthesis->submit(said, reply.voice, urgent_speech(reply), reply.language,
+                                     reply.pilot ? zoal_atc::tts::kCockpitTransmitter
+                                                 : zoal_atc::tts::kReceiver);
   }
   std::optional<ATCReplyMessage> dropped;
   {
@@ -185,8 +182,7 @@ void queue_atc_reply(ATCReplyMessage reply) {
 }
 
 bool urgent_speech(const ATCReplyMessage &reply) {
-  return reply.category == "safety_alert" ||
-         reply.category == "emergency_assistance";
+  return reply.category == "safety_alert" || reply.category == "emergency_assistance";
 }
 
 // The pilot's voice on a channel: the one they picked, or the default, and
@@ -201,7 +197,6 @@ std::uint64_t pilot_voice_on(std::uint64_t frequency_hz) {
   }
   return voice;
 }
-
 
 } // namespace
 
@@ -221,8 +216,8 @@ void speak_own_call(const std::string &sentence, std::uint64_t frequency_hz,
   call.queued_at_ms = monotonic_ms();
   call.language = zoal_atc::transport::reply_language(language.empty() ? "en" : language);
   call.speech = g_synthesis->submit(
-      call.language == "en" ? zoal_atc::transport::radio_text(call.text) : call.text,
-      call.voice, true, call.language == "en" ? "" : call.language);
+      call.language == "en" ? zoal_atc::transport::radio_text(call.text) : call.text, call.voice,
+      true, call.language == "en" ? "" : call.language);
   g_own_calls.push_back(std::move(call));
 }
 
@@ -243,8 +238,7 @@ bool controller_speech_pending(std::uint64_t frequency_hz) {
 }
 
 bool pilot_has_the_radio() {
-  return g_synthesis && (zoal_atc::xplane::hud_awaiting_own_call() ||
-                         !g_own_calls.empty() ||
+  return g_synthesis && (zoal_atc::xplane::hud_awaiting_own_call() || !g_own_calls.empty() ||
                          (g_active_speech && g_active_speech->reply.own_call));
 }
 
@@ -269,32 +263,26 @@ std::optional<ATCReplyMessage> take_atc_reply(bool urgent_only) {
   return reply;
 }
 
-void send_speak_ack(const ATCReplyMessage &reply, bool ok,
-                    const SpeechDeliveryInfo &speech) {
+void send_speak_ack(const ATCReplyMessage &reply, bool ok, const SpeechDeliveryInfo &speech) {
   if (!g_transport_sink || (reply.generation == 0 && reply.heard_id.empty())) {
     return;
   }
   std::ostringstream message;
-  message << "{\"type\":\"speak_ack\",\"session_id\":\""
-          << json_escape(reply.session_id) << "\",\"generation\":"
-          << reply.generation << ",\"ok\":" << (ok ? "true" : "false");
+  message << "{\"type\":\"speak_ack\",\"session_id\":\"" << json_escape(reply.session_id)
+          << "\",\"generation\":" << reply.generation << ",\"ok\":" << (ok ? "true" : "false");
   if (!reply.heard_id.empty()) {
     message << ",\"heard_id\":\"" << json_escape(reply.heard_id) << "\"";
   }
-  message
-          << ",\"speech_api\":\"kokoro\""
-          << ",\"speech_api_called\":"
-          << (speech.api_called ? "true" : "false")
+  message << ",\"speech_api\":\"kokoro\""
+          << ",\"speech_api_called\":" << (speech.api_called ? "true" : "false")
           << ",\"ack_basis\":\"" << json_escape(speech.ack_basis)
           << "\",\"plugin_queue_ms\":" << speech.plugin_queue_ms
           << ",\"estimated_duration_ms\":" << speech.audio_duration_ms
-          << ",\"speech_elapsed_ms\":" << speech.speech_elapsed_ms
-          << "}";
+          << ",\"speech_elapsed_ms\":" << speech.speech_elapsed_ms << "}";
   g_transport_sink->publish_text(message.str());
 }
 
-void finish_active_speech(std::uint64_t now, bool ok,
-                          const std::string &ack_basis) {
+void finish_active_speech(std::uint64_t now, bool ok, const std::string &ack_basis) {
   if (!g_active_speech.has_value()) {
     return;
   }
@@ -317,12 +305,9 @@ void finish_active_speech(std::uint64_t now, bool ok,
   }
 
   std::ostringstream log;
-  log << "speech_ack gen=" << active.reply.generation
-      << " ok=" << (ok ? "true" : "false")
-      << " ack_basis=" << ack_basis
-      << " speech_elapsed_ms=" << active.delivery.speech_elapsed_ms
-      << " audio_duration_ms="
-      << active.delivery.audio_duration_ms;
+  log << "speech_ack gen=" << active.reply.generation << " ok=" << (ok ? "true" : "false")
+      << " ack_basis=" << ack_basis << " speech_elapsed_ms=" << active.delivery.speech_elapsed_ms
+      << " audio_duration_ms=" << active.delivery.audio_duration_ms;
   log_line(log.str());
   send_speak_ack(active.reply, ok, active.delivery);
 }
@@ -330,16 +315,15 @@ void finish_active_speech(std::uint64_t now, bool ok,
 // play_sentence puts one synthesised sentence on a COM radio. The buffer
 // is the mixer's until it says it is finished with it, so the audio is kept
 // alive by a reference the completion callback lets go of.
-std::shared_ptr<SentencePlayback> play_sentence(
-    std::shared_ptr<const zoal_atc::tts::Audio> audio, XPLMAudioBus bus) {
+std::shared_ptr<SentencePlayback> play_sentence(std::shared_ptr<const zoal_atc::tts::Audio> audio,
+                                                XPLMAudioBus bus) {
   auto playback = std::make_shared<SentencePlayback>();
   playback->audio = audio;
   auto *held = new std::shared_ptr<SentencePlayback>(playback);
   playback->channel = XPLMPlayPCMOnBus(
       const_cast<std::int16_t *>(audio->pcm.data()),
-      static_cast<std::uint32_t>(audio->pcm.size() * sizeof(std::int16_t)),
-      FMOD_SOUND_FORMAT_PCM16, audio->sample_rate_hz, 1, 0,
-      bus,
+      static_cast<std::uint32_t>(audio->pcm.size() * sizeof(std::int16_t)), FMOD_SOUND_FORMAT_PCM16,
+      audio->sample_rate_hz, 1, 0, bus,
       [](void *refcon, FMOD_RESULT status) {
         std::unique_ptr<std::shared_ptr<SentencePlayback>> held(
             static_cast<std::shared_ptr<SentencePlayback> *>(refcon));
@@ -350,13 +334,12 @@ std::shared_ptr<SentencePlayback> play_sentence(
   return playback;
 }
 
-
 // receiving_bus is the audio bus of the COM radio tuned to the channel a
 // reply was said on, read now, on the main thread, from the radios as they
 // are set.
 XPLMAudioBus receiving_bus(std::uint64_t channel_hz) {
-  const int com = zoal_atc::tts::receiving_com(
-      channel_hz, tuned_com_hz(1), tuned_com_hz(2), selected_com());
+  const int com =
+      zoal_atc::tts::receiving_com(channel_hz, tuned_com_hz(1), tuned_com_hz(2), selected_com());
   return com == 2 ? xplm_AudioRadioCom2 : xplm_AudioRadioCom1;
 }
 
@@ -420,9 +403,7 @@ void advance_synthesized_speech(std::uint64_t now) {
     }
     // Every available sentence finished playing.
     const bool ok = !speech.failed();
-    finish_active_speech(now, ok,
-                         ok ? "synthesized_playback_elapsed"
-                            : "synthesis_failed_partway");
+    finish_active_speech(now, ok, ok ? "synthesized_playback_elapsed" : "synthesis_failed_partway");
     return;
   }
   if (now >= active.synthesis_deadline_ms) {
@@ -461,8 +442,8 @@ void start_atc_reply(ATCReplyMessage reply, std::uint64_t process_at_ms) {
     return;
   }
   speech.ack_basis = "synthesis_pending";
-  g_active_speech = ActiveSpeech{std::move(reply), speech, process_at_ms,
-                                 process_at_ms + kSynthesisDeadlineMs};
+  g_active_speech =
+      ActiveSpeech{std::move(reply), speech, process_at_ms, process_at_ms + kSynthesisDeadlineMs};
   advance_synthesized_speech(process_at_ms);
 }
 
@@ -527,9 +508,7 @@ void process_atc_replies() {
 // pilot's own calls still to be said.
 std::vector<std::uint64_t> on_the_air() {
   std::vector<std::uint64_t> channels;
-  const auto said = [](const ATCReplyMessage &reply) {
-    return reply.speak && !reply.text.empty();
-  };
+  const auto said = [](const ATCReplyMessage &reply) { return reply.speak && !reply.text.empty(); };
   if (g_active_speech.has_value() && said(g_active_speech->reply)) {
     channels.push_back(g_active_speech->reply.frequency_hz);
   }
@@ -546,8 +525,7 @@ std::vector<std::uint64_t> on_the_air() {
 }
 
 void stop_speech() {
-  if (g_active_speech && g_active_speech->playing &&
-      !g_active_speech->playing->complete) {
+  if (g_active_speech && g_active_speech->playing && !g_active_speech->playing->complete) {
     XPLMStopAudio(g_active_speech->playing->channel);
   }
   g_active_speech.reset();

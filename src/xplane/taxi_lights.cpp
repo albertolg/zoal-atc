@@ -265,9 +265,9 @@ std::shared_ptr<const taxi::Centerlines> centerlines_for(const std::string &icao
     const std::string path = taxi::apt_dat_for_airport(root, icao);
     std::ifstream apt(path, std::ios::binary);
     auto lines = std::make_shared<taxi::Centerlines>(taxi::parse_centerlines(apt, icao));
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::steady_clock::now() - t0)
-                        .count();
+    const auto ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0)
+            .count();
     std::lock_guard<std::mutex> lock(g_lines_mutex);
     // The SDK is the main thread's: the line is logged from there.
     g_reader_notes.push_back("read " + std::to_string(lines->segments.size()) +
@@ -304,8 +304,8 @@ void plan_current() {
 
 } // namespace
 
-bool start(const std::string &plugin_root, const std::string &system_path,
-           taxi::LightsMode mode, double pulse_rate) {
+bool start(const std::string &plugin_root, const std::string &system_path, taxi::LightsMode mode,
+           double pulse_rate) {
   if (mode == taxi::LightsMode::Off) {
     log("switched off (taxi_lights = off)");
     return false;

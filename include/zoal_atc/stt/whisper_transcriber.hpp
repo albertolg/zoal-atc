@@ -30,9 +30,8 @@ public:
   WhisperTranscriber(const WhisperTranscriber &) = delete;
   WhisperTranscriber &operator=(const WhisperTranscriber &) = delete;
 
-  Transcript transcribe(const std::vector<std::int16_t> &pcm16,
-                        int sample_rate_hz, const std::string &prompt,
-                        const std::string &language) override;
+  Transcript transcribe(const std::vector<std::int16_t> &pcm16, int sample_rate_hz,
+                        const std::string &prompt, const std::string &language) override;
   void warm() override;
 
   // set_use_gpu moves whisper between the GPU and the CPU. The model is let go

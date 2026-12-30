@@ -1,10 +1,10 @@
 #ifndef ZOAL_ATC_UI_PANEL_CANVAS_HPP
 #define ZOAL_ATC_UI_PANEL_CANVAS_HPP
 
-#include "panel/view.hpp"
-#include "panel/theme.hpp"
-#include "zoal_atc/gui/i18n.hpp"
 #include "imgui.h"
+#include "panel/theme.hpp"
+#include "panel/view.hpp"
+#include "zoal_atc/gui/i18n.hpp"
 
 #include <functional>
 #include <utility>
@@ -69,19 +69,15 @@ struct Canvas {
   }
 };
 
-inline float centred(float top, float box, float size) {
-  return top + (box - size) * 0.5f;
-}
+inline float centred(float top, float box, float size) { return top + (box - size) * 0.5f; }
 
 // A path with its own radius at each corner: CSS can tuck one corner of a
 // bubble in to 4px, which ImGui's all-or-nothing corner flags cannot.
-void rounded_path(ImDrawList *draw, ImVec2 a, ImVec2 b, float tl, float tr,
-                  float br, float bl);
+void rounded_path(ImDrawList *draw, ImVec2 a, ImVec2 b, float tl, float tr, float br, float bl);
 
 // Tracked, upper-cased text -- a label -- and how wide it will be.
-void label_text(const Canvas &canvas, ImVec2 pos, const std::string &value,
-                ImU32 colour, float px = 11.0f, float tracking = kLabelTracking,
-                ImFont *font = nullptr);
+void label_text(const Canvas &canvas, ImVec2 pos, const std::string &value, ImU32 colour,
+                float px = 11.0f, float tracking = kLabelTracking, ImFont *font = nullptr);
 
 float label_width(const Canvas &canvas, const std::string &value, float px = 11.0f,
                   float tracking = kLabelTracking, ImFont *font = nullptr);

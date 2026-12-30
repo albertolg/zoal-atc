@@ -25,8 +25,7 @@ constexpr std::uint64_t kAirportChangeAfterUnpauseWindowMs = 15'000;
 
 void queue_auto_new_flight(std::string_view reason, std::uint64_t now_ms) {
   if (g_auto_new_flight_actions.last_queued_ms != 0 &&
-      now_ms - g_auto_new_flight_actions.last_queued_ms <
-          kAutoNewFlightCooldownMs) {
+      now_ms - g_auto_new_flight_actions.last_queued_ms < kAutoNewFlightCooldownMs) {
     return;
   }
   g_auto_new_flight_actions.end_flight_pending = true;
@@ -64,16 +63,16 @@ void run_auto_new_flight_actions(std::uint64_t now_ms) {
     return;
   }
   if (g_auto_new_flight_actions.end_flight_pending) {
-    const auto accepted = g_gui_bridge.submit(
-        R"({"action":"end_flight_session"})", now_ms, zoal_atc::gui::GuiView::panel);
+    const auto accepted = g_gui_bridge.submit(R"({"action":"end_flight_session"})", now_ms,
+                                              zoal_atc::gui::GuiView::panel);
     if (accepted.accepted) {
       g_auto_new_flight_actions.end_flight_pending = false;
     }
   }
   if (g_auto_new_flight_actions.reload_plan_pending) {
-    const auto accepted = g_gui_bridge.submit(
-        R"({"action":"refresh_flight_plan","payload":{"pilotId":""}})", now_ms,
-        zoal_atc::gui::GuiView::panel);
+    const auto accepted =
+        g_gui_bridge.submit(R"({"action":"refresh_flight_plan","payload":{"pilotId":""}})", now_ms,
+                            zoal_atc::gui::GuiView::panel);
     if (accepted.accepted) {
       g_auto_new_flight_actions.reload_plan_pending = false;
     }

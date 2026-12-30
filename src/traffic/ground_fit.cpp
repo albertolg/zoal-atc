@@ -14,9 +14,9 @@ double GroundFit::update(double drawn_y, double terrain_y, bool on_ground, doubl
     // Height as it will be drawn with the last ground correction, so the fade
     // is measured from the ground the model actually left.
     const double height = drawn_y + ground_offset_ - terrain_y;
-    const double keep =
-        config_.fade_height_m > 0.0 ? std::clamp(1.0 - height / config_.fade_height_m, 0.0, 1.0)
-                                    : 0.0;
+    const double keep = config_.fade_height_m > 0.0
+                            ? std::clamp(1.0 - height / config_.fade_height_m, 0.0, 1.0)
+                            : 0.0;
     target = ground_offset_ * keep;
   }
 

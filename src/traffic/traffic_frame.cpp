@@ -32,8 +32,7 @@ const char *kind_name(TrafficKind kind) {
 
 namespace {
 
-double number_or(const std::string &json_text, const char *key,
-                 double fallback) {
+double number_or(const std::string &json_text, const char *key, double fallback) {
   auto value = json::json_number_field(json_text, key);
   return value && std::isfinite(*value) ? *value : fallback;
 }
@@ -64,8 +63,8 @@ std::optional<Target> parse_target(const std::string &element) {
   who.airline = string_or_empty(element, "airline");
   who.livery = string_or_empty(element, "livery");
   who.destination = string_or_empty(element, "destination");
-  who.mode_s = static_cast<std::uint32_t>(
-      json::json_uint_field(element, "mode_s").value_or(0) & 0xFFFFFFu);
+  who.mode_s =
+      static_cast<std::uint32_t>(json::json_uint_field(element, "mode_s").value_or(0) & 0xFFFFFFu);
 
   Sample &s = target.sample;
   s.t_s = *t_ms / 1000.0;
@@ -83,8 +82,7 @@ std::optional<Target> parse_target(const std::string &element) {
   s.flaps = number_or(element, "flaps", 0.0);
   s.speedbrake = number_or(element, "speedbrake", 0.0);
   s.thrust = number_or(element, "thrust", 0.0);
-  s.lights = static_cast<std::uint32_t>(
-      json::json_uint_field(element, "lights").value_or(0));
+  s.lights = static_cast<std::uint32_t>(json::json_uint_field(element, "lights").value_or(0));
   if (auto delay = json::json_number_field(element, "render_delay_ms");
       delay && *delay >= 0.0 && *delay <= 10000.0) {
     target.render_delay_s = *delay / 1000.0;
@@ -105,8 +103,7 @@ std::optional<TrafficFrame> parse_traffic_frame(const std::string &json_text) {
 
   TrafficFrame frame;
   frame.seq = json::json_uint_field(json_text, "seq").value_or(0);
-  frame.server_time_s =
-      number_or(json_text, "server_time_ms", 0.0) / 1000.0;
+  frame.server_time_s = number_or(json_text, "server_time_ms", 0.0) / 1000.0;
 
   if (auto raw = json::json_raw_field(json_text, "targets")) {
     if (auto elements = json::json_array_elements(*raw)) {
@@ -125,15 +122,15 @@ std::optional<TrafficFrame> parse_traffic_frame(const std::string &json_text) {
 std::string encode_traffic_frame(const TrafficFrame &frame) {
   using json::json_escape;
   using json::json_number;
-  std::string out = "{\"type\":\"traffic\",\"seq\":" +
-                    std::to_string(frame.seq) + ",\"server_time_ms\":" +
-                    std::to_string(static_cast<long long>(std::llround(frame.server_time_s * 1000.0))) +
-                    ",\"targets\":[";
+  std::string out =
+      "{\"type\":\"traffic\",\"seq\":" + std::to_string(frame.seq) + ",\"server_time_ms\":" +
+      std::to_string(static_cast<long long>(std::llround(frame.server_time_s * 1000.0))) +
+      ",\"targets\":[";
   for (std::size_t i = 0; i < frame.targets.size(); ++i) {
     const auto &who = frame.targets[i].identity;
     const auto &s = frame.targets[i].sample;
     if (i > 0) {
-      out += ",";
+      out += ',';
     }
     out += "{\"id\":\"" + json_escape(who.id) + "\"";
     out += ",\"kind\":\"" + std::string(kind_name(who.kind)) + "\"";
@@ -156,9 +153,8 @@ std::string encode_traffic_frame(const TrafficFrame &frame) {
     out += ",\"thrust\":" + json_number(s.thrust);
     out += ",\"lights\":" + std::to_string(s.lights);
     if (frame.targets[i].render_delay_s) {
-      out += ",\"render_delay_ms\":" +
-             std::to_string(static_cast<long long>(
-                 std::llround(*frame.targets[i].render_delay_s * 1000.0)));
+      out += ",\"render_delay_ms\":" + std::to_string(static_cast<long long>(std::llround(
+                                           *frame.targets[i].render_delay_s * 1000.0)));
     }
     // Free text last, as on every frame this console sends.
     out += ",\"icao_type\":\"" + json_escape(who.icao_type) + "\"";

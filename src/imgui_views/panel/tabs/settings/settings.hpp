@@ -9,8 +9,8 @@
 
 namespace zoal_atc::ui::panel {
 
-void settings(const Canvas &canvas, PanelSession &session, PanelViewState &state,
-              ImVec2 min, ImVec2 max);
+void settings(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
+              ImVec2 max);
 
 } // namespace zoal_atc::ui::panel
 

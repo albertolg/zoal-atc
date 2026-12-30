@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/models/model_provisioner.hpp"
 #include "zoal_atc/models/model_store.hpp"
 #include "zoal_atc/models/sha256.hpp"
@@ -13,17 +14,12 @@
 #include <string>
 #include <thread>
 
+using test::require;
+
 namespace {
 
 namespace fs = std::filesystem;
 using namespace zoal_atc::models;
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
-    std::exit(1);
-  }
-}
 
 void write(const fs::path &path, const std::string &bytes) {
   fs::create_directories(path.parent_path());
@@ -54,8 +50,9 @@ public:
   std::size_t cut_after = std::string::npos;
   int calls = 0;
 
-  bool fetch(const std::vector<Transfer> &transfers, const fs::path &, const std::atomic_bool &cancel,
-             const std::function<void()> &tick, std::string *why) override {
+  bool fetch(const std::vector<Transfer> &transfers, const fs::path &,
+             const std::atomic_bool &cancel, const std::function<void()> &tick,
+             std::string *why) override {
     ++calls;
     bool ok = true;
     for (const Transfer &transfer : transfers) {
@@ -102,12 +99,14 @@ Fixture fixture(const std::string &name) {
   f.bytes = {{"https://h/one.bin", std::string(5000, 'a')},
              {"https://h/voices/model.onnx", "onnx-bytes"},
              {"https://h/voices/data/table.txt", "table"}};
-  f.sums = {sha256_hex(f.bytes["https://h/one.bin"]), sha256_hex(f.bytes["https://h/voices/model.onnx"]),
+  f.sums = {sha256_hex(f.bytes["https://h/one.bin"]),
+            sha256_hex(f.bytes["https://h/voices/model.onnx"]),
             sha256_hex(f.bytes["https://h/voices/data/table.txt"])};
   f.files = {
       {"stt", "one.bin", 5000, f.sums[0].c_str(), "https://h/one.bin", false},
       {"tts", "voices/model.onnx", 10, f.sums[1].c_str(), "https://h/voices/model.onnx", true},
-      {"tts", "voices/data/table.txt", 5, f.sums[2].c_str(), "https://h/voices/data/table.txt", false},
+      {"tts", "voices/data/table.txt", 5, f.sums[2].c_str(), "https://h/voices/data/table.txt",
+       false},
   };
   return f;
 }
@@ -120,8 +119,10 @@ void wait_done(ModelProvisioner &provisioner) {
 }
 
 void test_sha256() {
-  require(sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 of nothing");
-  require(sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 of abc");
+  require(sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha256 of nothing");
+  require(sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "sha256 of abc");
   require(sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") ==
               "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
           "sha256 across two blocks");
@@ -136,13 +137,15 @@ void test_manifest_matches_the_release() {
   require(stt.size() == 1, "whisper is one file");
   require(tts.size() > 300, "the voices are a tree");
   require(model_id(stt) == pin("stt_sum"), "whisper's id is the pin ensure-models.sh ships");
-  require(model_id(tts) == pin("tts_sum"),
-          "the voices' id is ensure-models.sh's tree_sum: regenerate with scripts/model-manifest.py");
+  require(
+      model_id(tts) == pin("tts_sum"),
+      "the voices' id is ensure-models.sh's tree_sum: regenerate with scripts/model-manifest.py");
   for (const ModelFile &file : manifest()) {
     const std::string url = file.url;
     require(url.rfind("https://huggingface.co/", 0) == 0, "https only: " + url);
     require(url.find_first_of(" \"\\") == std::string::npos, "a URL is percent-encoded: " + url);
-    require(std::string(file.path).find("..") == std::string::npos, std::string("stays in models/: ") + file.path);
+    require(std::string(file.path).find("..") == std::string::npos,
+            std::string("stays in models/: ") + file.path);
   }
   require(marker_path("/m", tts) == fs::path("/m") / "kokoro-multi-lang-v1_0" / ".content-sha256",
           "the voices' marker is the one ensure-models.sh writes");
@@ -181,7 +184,8 @@ void test_store() {
   require(stale_files(f.root, stt).empty(), "the right bytes are not stale");
   require(!quick_ready(f.root, stt), "without a marker it is read, not assumed");
   require(mark_verified(f.root, stt), "marked");
-  require(slurp(f.root / "one.bin.content-sha256") == f.sums[0] + "\n", "a file's marker is its checksum");
+  require(slurp(f.root / "one.bin.content-sha256") == f.sums[0] + "\n",
+          "a file's marker is its checksum");
   require(quick_ready(f.root, stt), "a marked model at its sizes is ready at once");
 
   write(f.root / "one.bin", std::string(5000, 'b'));
@@ -199,13 +203,16 @@ void test_store() {
   // A partial: short is kept for resuming, wrong is removed, right is moved in.
   const ModelFile &one = f.files[0];
   write(partial_path(f.root, one), "aaa");
-  require(!install_partial(f.root, one) && fs::exists(partial_path(f.root, one)), "a short partial waits");
+  require(!install_partial(f.root, one) && fs::exists(partial_path(f.root, one)),
+          "a short partial waits");
   write(partial_path(f.root, one), std::string(5000, 'c'));
-  require(!install_partial(f.root, one) && !fs::exists(partial_path(f.root, one)), "a wrong partial goes");
+  require(!install_partial(f.root, one) && !fs::exists(partial_path(f.root, one)),
+          "a wrong partial goes");
   write(partial_path(f.root, one), f.bytes["https://h/one.bin"]);
   require(install_partial(f.root, one), "a right partial is installed");
   require(slurp(f.root / "one.bin") == f.bytes["https://h/one.bin"], "over the old file");
-  require(partial_path(f.root, one).filename().string().find(f.sums[0].substr(0, 12)) != std::string::npos,
+  require(partial_path(f.root, one).filename().string().find(f.sums[0].substr(0, 12)) !=
+              std::string::npos,
           "a partial is named for the content it should hold");
 }
 
@@ -214,7 +221,8 @@ void test_provisioner_downloads_what_is_missing() {
   write(f.root / "voices/data/table.txt", "table"); // already right
   auto fetcher = std::make_unique<FakeFetcher>();
   fetcher->served = f.bytes;
-  ModelProvisioner provisioner(f.root, f.files, {"stt", "tts"}, std::move(fetcher), {3, std::chrono::milliseconds(1)});
+  ModelProvisioner provisioner(f.root, f.files, {"stt", "tts"}, std::move(fetcher),
+                               {3, std::chrono::milliseconds(1)});
   provisioner.start();
   wait_done(provisioner);
   const auto ready = provisioner.take_ready();
@@ -233,10 +241,12 @@ void test_provisioner_resumes_after_a_drop() {
   FakeFetcher *server = fetcher.get();
   fetcher->served = f.bytes;
   fetcher->cut_after = 2000;
-  ModelProvisioner provisioner(f.root, f.files, {"stt"}, std::move(fetcher), {3, std::chrono::milliseconds(1)});
+  ModelProvisioner provisioner(f.root, f.files, {"stt"}, std::move(fetcher),
+                               {3, std::chrono::milliseconds(1)});
   provisioner.start();
   wait_done(provisioner);
-  require(provisioner.status("stt").state == ModelStatus::State::Ready, "5000 bytes in three drops of 2000");
+  require(provisioner.status("stt").state == ModelStatus::State::Ready,
+          "5000 bytes in three drops of 2000");
   require(server->calls == 3, "one attempt per drop");
 }
 
@@ -244,7 +254,8 @@ void test_provisioner_gives_up_with_a_reason() {
   Fixture f = fixture("fail");
   auto fetcher = std::make_unique<FakeFetcher>(); // serves nothing
   FakeFetcher *server = fetcher.get();
-  ModelProvisioner provisioner(f.root, f.files, {"stt", "tts"}, std::move(fetcher), {2, std::chrono::milliseconds(1)});
+  ModelProvisioner provisioner(f.root, f.files, {"stt", "tts"}, std::move(fetcher),
+                               {2, std::chrono::milliseconds(1)});
   provisioner.start();
   wait_done(provisioner);
   const ModelStatus stt = provisioner.status("stt");

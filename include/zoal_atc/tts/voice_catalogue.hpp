@@ -31,7 +31,7 @@ namespace zoal_atc::tts {
 enum class Lexicon { American, British };
 
 struct VoicePart {
-  int speaker;   // a stock speaker, or -1 for none
+  int speaker; // a stock speaker, or -1 for none
   float weight;
 };
 
@@ -82,6 +82,6 @@ const char *aviation_lexicon_file(Lexicon lexicon);
 // error says why and the stock voices are what the plugin has.
 bool prepare_catalogue(const std::string &model_dir, std::string *error);
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts
 
-#endif  // ZOAL_ATC_TTS_VOICE_CATALOGUE_HPP
+#endif // ZOAL_ATC_TTS_VOICE_CATALOGUE_HPP

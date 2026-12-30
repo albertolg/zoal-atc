@@ -35,8 +35,7 @@ public:
   // synthesize says text in the given speaker's voice, read as language (an
   // ISO 639-1 code; empty is English). An empty Audio is a failure: the reply
   // is then read by X-Plane's own speech instead.
-  virtual Audio synthesize(const std::string &text, int speaker,
-                           const std::string &language) = 0;
+  virtual Audio synthesize(const std::string &text, int speaker, const std::string &language) = 0;
 
   // speakers is how many voices this synthesizer has.
   virtual int speakers() const = 0;
@@ -56,16 +55,15 @@ int speaker_for(std::uint64_t voice, int speakers, int default_speaker);
 // not name its channel — it is the selected radio, because that is the one
 // being listened to. A reply on a channel neither radio is tuned to is not
 // played at all (still_receiving). Returns 1 or 2. selected_com is 1, 2, or 0 when unknown.
-int receiving_com(std::uint64_t channel_hz, std::uint64_t com1_hz,
-                  std::uint64_t com2_hz, int selected_com);
+int receiving_com(std::uint64_t channel_hz, std::uint64_t com1_hz, std::uint64_t com2_hz,
+                  int selected_com);
 
 // still_receiving is whether a transmission on channel_hz can still be heard:
 // one of the COM radios is tuned to it. A pilot who retunes both away is off
 // that frequency and hears nothing more of it, however far into a sentence it
 // was. A channel of zero, from a console that does not name one, is always
 // heard.
-bool still_receiving(std::uint64_t channel_hz, std::uint64_t com1_hz,
-                     std::uint64_t com2_hz);
+bool still_receiving(std::uint64_t channel_hz, std::uint64_t com1_hz, std::uint64_t com2_hz);
 
 // may_key_up is whether the pilot may transmit on transmit_hz while this
 // cockpit is still saying, or has waiting to say, the transmissions whose
@@ -156,8 +154,7 @@ private:
 // first, so the flight loop never waits for a voice.
 class SynthesisQueue {
 public:
-  explicit SynthesisQueue(std::unique_ptr<Synthesizer> synthesizer,
-                          int default_speaker = 0);
+  explicit SynthesisQueue(std::unique_ptr<Synthesizer> synthesizer, int default_speaker = 0);
   ~SynthesisQueue();
 
   SynthesisQueue(const SynthesisQueue &) = delete;
@@ -166,14 +163,13 @@ public:
   // submit queues text to be said in the console's voice, read as language
   // (empty is English), through a radio of that shape. Urgent speech is
   // synthesised ahead of anything waiting.
-  std::shared_ptr<Speech> submit(const std::string &text, std::uint64_t voice,
-                                 bool urgent, const std::string &language = "",
+  std::shared_ptr<Speech> submit(const std::string &text, std::uint64_t voice, bool urgent,
+                                 const std::string &language = "",
                                  const RadioShape &shape = kReceiver);
 
   // shared returns sentence audio that outlives the Speech, for a player that
   // must keep a buffer alive until the mixer lets go of it.
-  static std::shared_ptr<const Audio> shared(const Speech &speech,
-                                             std::size_t i);
+  static std::shared_ptr<const Audio> shared(const Speech &speech, std::size_t i);
 
 private:
   struct Job {
@@ -196,6 +192,6 @@ private:
   std::thread thread_;
 };
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts
 
-#endif  // ZOAL_ATC_TTS_SYNTHESIS_HPP
+#endif // ZOAL_ATC_TTS_SYNTHESIS_HPP

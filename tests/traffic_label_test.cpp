@@ -1,15 +1,15 @@
 #include "test_support.hpp"
+#include "zoal_atc/gui/i18n.hpp"
 #include "zoal_atc/gui/traffic_label.hpp"
 #include "zoal_atc/gui/traffic_panel.hpp"
-#include "zoal_atc/gui/i18n.hpp"
 #include "zoal_atc/traffic/screen_projection.hpp"
 #include <iostream>
 #include <string>
 
 using namespace zoal_atc::gui;
 using zoal_atc::traffic::Nearby;
-using zoal_atc::traffic::TrafficKind;
 using zoal_atc::traffic::project_to_screen;
+using zoal_atc::traffic::TrafficKind;
 
 namespace {
 void eq(const std::string &got, const std::string &want, const std::string &what) {
@@ -20,16 +20,20 @@ void test_detail_by_distance() {
   LabelRange r;
   test::require(label_detail(500, r, false) == LabelDetail::full, "detail_by_distance: 500m");
   test::require(label_detail(5000, r, false) == LabelDetail::compact, "detail_by_distance: 5000m");
-  test::require(label_detail(20000, r, false) == LabelDetail::callsign, "detail_by_distance: 20000m");
-  test::require(label_detail(20000, r, true) == LabelDetail::full, "detail_by_distance: 20000m tracked");
+  test::require(label_detail(20000, r, false) == LabelDetail::callsign,
+                "detail_by_distance: 20000m");
+  test::require(label_detail(20000, r, true) == LabelDetail::full,
+                "detail_by_distance: 20000m tracked");
 }
 
 void test_opacity_fades_in_the_last_fifth() {
   LabelRange r;
   test::near(label_opacity(10000, r, false), 1.0, 1e-5, "opacity_fades_in_the_last_fifth: 10000m");
   test::near(label_opacity(30000, r, false), 0.35, 1e-5, "opacity_fades_in_the_last_fifth: 30000m");
-  test::near(label_opacity(27000, r, false), 0.675, 1e-5, "opacity_fades_in_the_last_fifth: 27000m");
-  test::near(label_opacity(40000, r, true), 1.0, 1e-5, "opacity_fades_in_the_last_fifth: 40000m tracked");
+  test::near(label_opacity(27000, r, false), 0.675, 1e-5,
+             "opacity_fades_in_the_last_fifth: 27000m");
+  test::near(label_opacity(40000, r, true), 1.0, 1e-5,
+             "opacity_fades_in_the_last_fifth: 40000m tracked");
 }
 
 void test_shown_within_range_or_tracked() {
@@ -133,14 +137,15 @@ void test_identity_line() {
   reg.callsign = "CGABC";
   reg.icao_type = "C172";
   reg.airline = "ACA";
-  eq(identity_line(reg), "C172 \xC2\xB7 ACA", "identity_line: a registration flying for an operator");
+  eq(identity_line(reg), "C172 \xC2\xB7 ACA",
+     "identity_line: a registration flying for an operator");
   reg.icao_type = "";
   eq(identity_line(reg), "ACA", "identity_line: operator only");
 }
 
 void test_projection_identity() {
-  float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-  
+  float I[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+
   auto p = project_to_screen(I, I, 0, 0, 0, false);
   test::require(p.has_value(), "projection_identity: identity at origin");
   test::near(p->x, 0.5, 1e-9, "projection_identity: x at origin");
@@ -161,8 +166,8 @@ void test_projection_identity() {
 }
 
 void test_projection_behind_camera() {
-  float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-  float P[16] = {0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0};
+  float I[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  float P[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
   P[0] = 1;
   P[5] = 1;
   P[10] = 1;
@@ -211,7 +216,7 @@ int main() {
   test_identity_line();
   test_projection_identity();
   test_projection_behind_camera();
-  
+
   std::cout << "traffic label tests passed\n";
   return 0;
 }

@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/font_metrics.hpp"
 
 #include <cmath>
@@ -6,17 +7,10 @@
 #include <iostream>
 #include <string>
 
+using test::expect_true;
+using test::g_failures;
+
 namespace {
-
-int g_failures = 0;
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
-  ++g_failures;
-}
 
 void put16(std::string &out, std::size_t at, int value) {
   out[at] = static_cast<char>((value >> 8) & 0xFF);
@@ -25,8 +19,7 @@ void put16(std::string &out, std::size_t at, int value) {
 
 void put32(std::string &out, std::size_t at, std::uint32_t value) {
   for (int i = 0; i < 4; ++i) {
-    out[at + static_cast<std::size_t>(i)] =
-        static_cast<char>((value >> (24 - 8 * i)) & 0xFF);
+    out[at + static_cast<std::size_t>(i)] = static_cast<char>((value >> (24 - 8 * i)) & 0xFF);
   }
 }
 
@@ -54,25 +47,17 @@ bool near(std::optional<float> got, float want) {
 
 void reads_the_line_of_real_typefaces() {
   // Inter 4.1 and Roboto, as X-Plane ships it.
-  expect_true(near(zoal_atc::gui::font_line_to_em(font(2048, 1984, -494)),
-                   1.2099609375f),
-              "Inter");
-  expect_true(near(zoal_atc::gui::font_line_to_em(font(2048, 1900, -500)),
-                   1.171875f),
-              "Roboto");
+  expect_true(near(zoal_atc::gui::font_line_to_em(font(2048, 1984, -494)), 1.2099609375f), "Inter");
+  expect_true(near(zoal_atc::gui::font_line_to_em(font(2048, 1900, -500)), 1.171875f), "Roboto");
 }
 
 void refuses_what_is_not_a_font() {
-  expect_true(!zoal_atc::gui::font_line_to_em(std::string()).has_value(),
-              "empty");
-  expect_true(!zoal_atc::gui::font_line_to_em(std::string("not a font")).has_value(),
-              "text");
+  expect_true(!zoal_atc::gui::font_line_to_em(std::string()).has_value(), "empty");
+  expect_true(!zoal_atc::gui::font_line_to_em(std::string("not a font")).has_value(), "text");
   std::string cut = font(2048, 1984, -494);
   cut.resize(60);
-  expect_true(!zoal_atc::gui::font_line_to_em(cut).has_value(),
-              "tables past the end");
-  expect_true(!zoal_atc::gui::font_line_to_em(font(0, 1984, -494)).has_value(),
-              "no units");
+  expect_true(!zoal_atc::gui::font_line_to_em(cut).has_value(), "tables past the end");
+  expect_true(!zoal_atc::gui::font_line_to_em(font(0, 1984, -494)).has_value(), "no units");
   expect_true(!zoal_atc::gui::font_line_to_em(font(2048, 100, -50)).has_value(),
               "a line too short to be real");
 }

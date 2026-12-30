@@ -25,12 +25,11 @@ void modes_parse() {
 }
 
 void pack_order_reads_enabled_packs() {
-  const std::string ini =
-      "I\r\n1000 Version\r\nSCENERY\r\n\r\n"
-      "SCENERY_PACK Custom Scenery/CYYZ Toronto/\r\n"
-      "SCENERY_PACK_DISABLED Custom Scenery/Old KJFK/\r\n"
-      "SCENERY_PACK *GLOBAL_AIRPORTS*\r\n"
-      "SCENERY_PACK Custom Scenery\\Mesh\\\r\n";
+  const std::string ini = "I\r\n1000 Version\r\nSCENERY\r\n\r\n"
+                          "SCENERY_PACK Custom Scenery/CYYZ Toronto/\r\n"
+                          "SCENERY_PACK_DISABLED Custom Scenery/Old KJFK/\r\n"
+                          "SCENERY_PACK *GLOBAL_AIRPORTS*\r\n"
+                          "SCENERY_PACK Custom Scenery\\Mesh\\\r\n";
   auto order = scenery_pack_order(ini);
   require(order.size() == 3, "three enabled packs, got " + std::to_string(order.size()));
   require(order[0] == "Custom Scenery/CYYZ Toronto", "first: " + order[0]);
@@ -50,12 +49,11 @@ void apt_dat_finds_headers() {
 void the_first_pack_with_the_airport_wins() {
   const auto root = std::filesystem::temp_directory_path() / "zoal_scenery_match_test";
   std::filesystem::remove_all(root);
-  write(root / "Custom Scenery/scenery_packs.ini",
-        "I\n1000 Version\nSCENERY\n\n"
-        "SCENERY_PACK Custom Scenery/Toronto HD/\n"
-        "SCENERY_PACK Custom Scenery/Montreal/\n"
-        "SCENERY_PACK *GLOBAL_AIRPORTS*\n"
-        "SCENERY_PACK Custom Scenery/Ottawa Late/\n");
+  write(root / "Custom Scenery/scenery_packs.ini", "I\n1000 Version\nSCENERY\n\n"
+                                                   "SCENERY_PACK Custom Scenery/Toronto HD/\n"
+                                                   "SCENERY_PACK Custom Scenery/Montreal/\n"
+                                                   "SCENERY_PACK *GLOBAL_AIRPORTS*\n"
+                                                   "SCENERY_PACK Custom Scenery/Ottawa Late/\n");
   write(root / "Custom Scenery/Toronto HD/Earth nav data/apt.dat", "I\n1 569 1 0 CYYZ Pearson\n");
   write(root / "Custom Scenery/Montreal/Earth nav data/apt.dat", "I\n1 118 1 0 CYUL Trudeau\n");
   write(root / "Custom Scenery/Ottawa Late/Earth nav data/apt.dat", "I\n1 374 1 0 CYOW Ottawa\n");

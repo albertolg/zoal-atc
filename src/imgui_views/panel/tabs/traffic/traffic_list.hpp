@@ -11,8 +11,7 @@ namespace zoal_atc::ui::panel {
 
 // `traffic` is the tab's picture, already known to be there; `min` is where the
 // list starts, under the summary and the filter.
-void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic, ImVec2 min,
-                  ImVec2 max);
+void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic, ImVec2 min, ImVec2 max);
 
 } // namespace zoal_atc::ui::panel
 

@@ -38,9 +38,8 @@ public:
 
   // language is the ISO 639-1 code to transcribe in ("en"), as the console
   // chose it. A recogniser that does not know it transcribes in English.
-  virtual Transcript transcribe(const std::vector<std::int16_t> &pcm16,
-                                int sample_rate_hz, const std::string &prompt,
-                                const std::string &language) = 0;
+  virtual Transcript transcribe(const std::vector<std::int16_t> &pcm16, int sample_rate_hz,
+                                const std::string &prompt, const std::string &language) = 0;
 
   // warm loads whatever the first transcription would otherwise wait for. It
   // is called once on the transcription thread before any turn, because the
@@ -76,8 +75,8 @@ public:
   void set(SttContext context) {
     std::lock_guard<std::mutex> lock(mutex_);
     prompt_ = std::move(context.prompt);
-    language_ = context.language.empty() ? std::string(kDefaultLanguage)
-                                         : std::move(context.language);
+    language_ =
+        context.language.empty() ? std::string(kDefaultLanguage) : std::move(context.language);
   }
   std::string get() const {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -97,10 +96,8 @@ private:
 // build_transcript_frame is the transcript frame that closes a turn the
 // aircraft transcribed, after its audio_start. Text is
 // last, because it is the free text.
-std::string build_transcript_frame(const std::string &session_id,
-                                   std::uint64_t sequence,
-                                   std::uint64_t duration_ms,
-                                   const Transcript &transcript);
+std::string build_transcript_frame(const std::string &session_id, std::uint64_t sequence,
+                                   std::uint64_t duration_ms, const Transcript &transcript);
 
 // parse_stt_context returns the prompt and language in an stt_context frame,
 // or nothing for any other frame.

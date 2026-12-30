@@ -19,17 +19,17 @@ enum class TrafficFilter { all, pilots, ai };
 inline constexpr double kLevelFpm = 200.0;
 
 struct TrafficPanelRow {
-  std::string id;          // console track id; what follow and track name
-  bool pilot = false;      // a participant, not console AI
-  std::string callsign;    // callsign, else the track id
-  std::string type;        // identity_line, or kUnknown
-  std::string distance;    // "12.4 nm"; kUnknown without own-ship
-  std::string bearing;     // "284°", "001°", "360°" never; kUnknown without own-ship
-  std::string altitude;    // format_traffic_altitude
-  std::string relative;    // format_relative_altitude; "" when unknown or on the ground
-  std::string speed;       // "210 kt"
-  std::string vertical;    // format_vertical_speed
-  int trend = 0;           // +1 climbing, -1 descending, 0 level
+  std::string id;       // console track id; what follow and track name
+  bool pilot = false;   // a participant, not console AI
+  std::string callsign; // callsign, else the track id
+  std::string type;     // identity_line, or kUnknown
+  std::string distance; // "12.4 nm"; kUnknown without own-ship
+  std::string bearing;  // "284°", "001°", "360°" never; kUnknown without own-ship
+  std::string altitude; // format_traffic_altitude
+  std::string relative; // format_relative_altitude; "" when unknown or on the ground
+  std::string speed;    // "210 kt"
+  std::string vertical; // format_vertical_speed
+  int trend = 0;        // +1 climbing, -1 descending, 0 level
   bool on_ground = false;
   bool tracked = false;
   bool followed = false;
@@ -53,13 +53,13 @@ struct CslStatus {
   // No models anywhere the plugin looked: the tab shows the picker instead
   // of the list.
   bool missing = false;
-  std::string folder;       // in use; empty when missing
-  bool configured = false;  // the pilot chose it (zoal_atc.cfg csl_path)
-  std::size_t models = 0;   // CSL models XPMP2 loaded
+  std::string folder;      // in use; empty when missing
+  bool configured = false; // the pilot chose it (zoal_atc.cfg csl_path)
+  std::size_t models = 0;  // CSL models XPMP2 loaded
   std::vector<CslOffer> found;
-  bool browsing = false;    // the system folder dialog is open
-  std::string error;        // why the last choice was refused
-  std::string notice;       // what the last choice did, e.g. needs a restart
+  bool browsing = false; // the system folder dialog is open
+  std::string error;     // why the last choice was refused
+  std::string notice;    // what the last choice did, e.g. needs a restart
 };
 
 struct TrafficPanel {
@@ -99,9 +99,8 @@ int vertical_trend(double fpm);
 // followed mark the matching rows and are copied into the result. `total`,
 // `pilots` and `ai` count `picture` before filtering (an Unknown kind counts
 // as AI). available is set true; the caller sets it false with a reason.
-TrafficPanel traffic_panel(const std::vector<traffic::Nearby> &picture,
-                           TrafficFilter filter, const std::string &tracked,
-                           const std::string &followed);
+TrafficPanel traffic_panel(const std::vector<traffic::Nearby> &picture, TrafficFilter filter,
+                           const std::string &tracked, const std::string &followed);
 
 } // namespace zoal_atc::gui
 

@@ -68,8 +68,7 @@ struct SnapOptions {
 // simplify_m. A point's hold_short stays on the point it was given on. Fewer than two points, or no
 // centrelines: the route as it is.
 std::vector<RoutePoint> snap_to_centerlines(const std::vector<RoutePoint> &route,
-                                            const Centerlines &lines,
-                                            SnapOptions options = {});
+                                            const Centerlines &lines, SnapOptions options = {});
 
 } // namespace zoal_atc::taxi
 

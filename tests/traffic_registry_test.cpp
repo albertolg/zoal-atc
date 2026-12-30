@@ -38,8 +38,7 @@ void clock_takes_the_fastest_packet() {
   clock.observe(100.0, 1000.30); // 300 ms late
   clock.observe(101.0, 1001.05); // 50 ms late: better
   clock.observe(102.0, 1002.40); // slow packet must not move it up much
-  near(clock.offset(), 900.05, 0.01,
-       "clock did not keep the least-delayed observation");
+  near(clock.offset(), 900.05, 0.01, "clock did not keep the least-delayed observation");
 }
 
 void added_remodelled_relabelled_removed() {

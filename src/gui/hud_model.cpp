@@ -1,5 +1,7 @@
 #include "zoal_atc/gui/hud_model.hpp"
 
+#include "civil_date.hpp"
+
 #include <algorithm>
 #include <cctype>
 
@@ -58,8 +60,7 @@ const Position *find_position(std::string_view key) {
 }
 
 // Reads exactly `digits` decimal digits at `pos`, advancing it.
-bool read_number(std::string_view text, std::size_t &pos, std::size_t digits,
-                 int &out) {
+bool read_number(std::string_view text, std::size_t &pos, std::size_t digits, int &out) {
   if (pos + digits > text.size()) {
     return false;
   }
@@ -82,18 +83,6 @@ bool expect_char(std::string_view text, std::size_t &pos, char want) {
   }
   ++pos;
   return true;
-}
-
-// Days from 1970-01-01 to a proleptic Gregorian date (Howard Hinnant's
-// days_from_civil).
-std::int64_t days_from_civil(int year, int month, int day) {
-  const int y = year - (month <= 2 ? 1 : 0);
-  const int era = (y >= 0 ? y : y - 399) / 400;
-  const int yoe = y - era * 400;
-  const int mp = (month + 9) % 12;
-  const int doy = (153 * mp + 2) / 5 + day - 1;
-  const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-  return static_cast<std::int64_t>(era) * 146097 + doe - 719468;
 }
 
 } // namespace
@@ -125,13 +114,11 @@ void HudFeed::clear() {
 void HudFeed::expire(std::int64_t now_ms) {
   lines_.erase(std::remove_if(lines_.begin(), lines_.end(),
                               [now_ms](const HudLine &line) {
-                                return now_ms - line.shown_at_ms >=
-                                       kHudLifespanMs;
+                                return now_ms - line.shown_at_ms >= kHudLifespanMs;
                               }),
                lines_.end());
   if (lines_.size() > kHudLineLimit) {
-    lines_.erase(lines_.begin(),
-                 lines_.end() - static_cast<std::ptrdiff_t>(kHudLineLimit));
+    lines_.erase(lines_.begin(), lines_.end() - static_cast<std::ptrdiff_t>(kHudLineLimit));
   }
 }
 
@@ -139,9 +126,8 @@ bool HudFeed::seen_before(const HudEntry &entry) const {
   if (entry.at.empty()) {
     return false;
   }
-  return std::any_of(seen_.begin(), seen_.end(), [&](const HudEntry &held) {
-    return same_line(held, entry);
-  });
+  return std::any_of(seen_.begin(), seen_.end(),
+                     [&](const HudEntry &held) { return same_line(held, entry); });
 }
 
 bool hud_line_fading(const HudLine &line, std::int64_t now_ms) {
@@ -241,8 +227,7 @@ std::optional<std::int64_t> parse_iso8601_ms(std::string_view text) {
       !read_number(text, pos, 2, day)) {
     return std::nullopt;
   }
-  if (pos >= text.size() || (text[pos] != 'T' && text[pos] != 't' &&
-                             text[pos] != ' ')) {
+  if (pos >= text.size() || (text[pos] != 'T' && text[pos] != 't' && text[pos] != ' ')) {
     return std::nullopt;
   }
   ++pos;
@@ -251,8 +236,7 @@ std::optional<std::int64_t> parse_iso8601_ms(std::string_view text) {
       !read_number(text, pos, 2, second)) {
     return std::nullopt;
   }
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 ||
-      minute > 59 || second > 60) {
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 60) {
     return std::nullopt;
   }
 
@@ -261,8 +245,7 @@ std::optional<std::int64_t> parse_iso8601_ms(std::string_view text) {
   if (pos < text.size() && text[pos] == '.') {
     ++pos;
     int digits = 0;
-    while (pos < text.size() &&
-           std::isdigit(static_cast<unsigned char>(text[pos])) != 0) {
+    while (pos < text.size() && std::isdigit(static_cast<unsigned char>(text[pos])) != 0) {
       if (digits < 3) {
         millis = millis * 10 + (text[pos] - '0');
       }
@@ -303,9 +286,9 @@ std::optional<std::int64_t> parse_iso8601_ms(std::string_view text) {
     return std::nullopt;
   }
 
-  const std::int64_t days = days_from_civil(year, month, day);
-  const std::int64_t seconds = days * 86'400 + hour * 3'600 + minute * 60 +
-                               second - offset_minutes * 60;
+  const std::int64_t days = days_from_civil(CivilDate{year, month, day});
+  const std::int64_t seconds =
+      days * 86'400 + hour * 3'600 + minute * 60 + second - offset_minutes * 60;
   return seconds * 1'000 + millis;
 }
 
@@ -420,18 +403,15 @@ void HudCalls::put(HudCallMenu menu) {
     // Moved to the end: the most recently updated role is the one whose
     // calls come first.
     menus_.erase(it);
-    menus_.push_back(std::move(menu));
     replaced = true;
     break;
   }
-  if (!replaced) {
-    // A handful of channels and roles is a whole flight; the oldest goes.
-    constexpr std::size_t kHeld = 12;
-    if (menus_.size() >= kHeld) {
-      menus_.erase(menus_.begin());
-    }
-    menus_.push_back(std::move(menu));
+  // A handful of channels and roles is a whole flight; the oldest goes.
+  constexpr std::size_t kHeld = 12;
+  if (!replaced && menus_.size() >= kHeld) {
+    menus_.erase(menus_.begin());
   }
+  menus_.push_back(std::move(menu));
   merge(frequency_hz);
 }
 

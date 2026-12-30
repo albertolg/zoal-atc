@@ -14,14 +14,14 @@ LightsMode parse_lights_mode(const std::string &text) {
   // Trim leading whitespace
   size_t start = 0;
   while (start < text.length() && (text[start] == ' ' || text[start] == '\t' ||
-                                    text[start] == '\r' || text[start] == '\n')) {
+                                   text[start] == '\r' || text[start] == '\n')) {
     start++;
   }
 
   // Trim trailing whitespace
   size_t end = text.length();
-  while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t' ||
-                         text[end - 1] == '\r' || text[end - 1] == '\n')) {
+  while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t' || text[end - 1] == '\r' ||
+                         text[end - 1] == '\n')) {
     end--;
   }
 
@@ -31,14 +31,18 @@ LightsMode parse_lights_mode(const std::string &text) {
     trimmed += static_cast<char>(std::tolower(static_cast<unsigned char>(text[i])));
   }
 
-  if (trimmed == "off") return LightsMode::Off;
-  if (trimmed == "matching") return LightsMode::MatchingScenery;
+  if (trimmed == "off")
+    return LightsMode::Off;
+  if (trimmed == "matching")
+    return LightsMode::MatchingScenery;
   return LightsMode::Always;
 }
 
 const char *lights_mode_name(LightsMode mode) {
-  if (mode == LightsMode::Off) return "off";
-  if (mode == LightsMode::MatchingScenery) return "matching";
+  if (mode == LightsMode::Off)
+    return "off";
+  if (mode == LightsMode::MatchingScenery)
+    return "matching";
   return "always";
 }
 
@@ -65,7 +69,8 @@ std::vector<std::string> scenery_pack_order(const std::string &ini_text) {
 
       // Replace backslashes with forward slashes
       for (auto &c : path) {
-        if (c == '\\') c = '/';
+        if (c == '\\')
+          c = '/';
       }
 
       // Remove trailing '/'
@@ -75,7 +80,7 @@ std::vector<std::string> scenery_pack_order(const std::string &ini_text) {
 
       // Handle *GLOBAL_AIRPORTS*
       if (path == "*GLOBAL_AIRPORTS*") {
-        result.push_back(kGlobalAirports);
+        result.emplace_back(kGlobalAirports);
       } else if (!path.empty()) {
         result.push_back(path);
       }
@@ -105,8 +110,7 @@ bool apt_dat_has_airport(const std::string &apt_text, const std::string &icao) {
     }
 
     // Check conditions: at least 5 fields, first is "1", "16" or "17", fifth matches icao
-    if (fields.size() >= 5 &&
-        (fields[0] == "1" || fields[0] == "16" || fields[0] == "17")) {
+    if (fields.size() >= 5 && (fields[0] == "1" || fields[0] == "16" || fields[0] == "17")) {
       // Compare ICAO case-insensitively
       std::string field_icao = fields[4];
       std::string icao_lower = icao;
@@ -136,8 +140,8 @@ struct AirportSource {
 
 AirportSource source_for_airport(const std::string &xplane_root, const std::string &icao) {
   const std::filesystem::path root(xplane_root);
-  const AirportSource global{kGlobalAirports,
-                             root / "Global Scenery" / "Global Airports" / "Earth nav data" / "apt.dat"};
+  AirportSource global{kGlobalAirports,
+                       root / "Global Scenery" / "Global Airports" / "Earth nav data" / "apt.dat"};
   try {
     std::ifstream ini_file(root / "Custom Scenery" / "scenery_packs.ini", std::ios::binary);
     if (!ini_file) {
@@ -190,8 +194,10 @@ std::string apt_dat_for_airport(const std::string &xplane_root, const std::strin
 
 bool should_light(LightsMode mode, const std::string &route_scenery,
                   const std::string &own_scenery) {
-  if (mode == LightsMode::Off) return false;
-  if (mode == LightsMode::Always) return true;
+  if (mode == LightsMode::Off)
+    return false;
+  if (mode == LightsMode::Always)
+    return true;
   // MatchingScenery
   return !route_scenery.empty() && route_scenery == own_scenery;
 }

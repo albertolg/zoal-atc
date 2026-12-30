@@ -7,23 +7,17 @@ namespace zoal_atc::gui {
 namespace {
 
 std::uint32_t u32(const unsigned char *p) {
-  return (static_cast<std::uint32_t>(p[0]) << 24) |
-         (static_cast<std::uint32_t>(p[1]) << 16) |
+  return (static_cast<std::uint32_t>(p[0]) << 24) | (static_cast<std::uint32_t>(p[1]) << 16) |
          (static_cast<std::uint32_t>(p[2]) << 8) | static_cast<std::uint32_t>(p[3]);
 }
 
-std::uint16_t u16(const unsigned char *p) {
-  return static_cast<std::uint16_t>((p[0] << 8) | p[1]);
-}
+std::uint16_t u16(const unsigned char *p) { return static_cast<std::uint16_t>((p[0] << 8) | p[1]); }
 
-std::int16_t i16(const unsigned char *p) {
-  return static_cast<std::int16_t>(u16(p));
-}
+std::int16_t i16(const unsigned char *p) { return static_cast<std::int16_t>(u16(p)); }
 
 } // namespace
 
-std::optional<float> font_line_to_em(const unsigned char *data,
-                                     std::size_t size) {
+std::optional<float> font_line_to_em(const unsigned char *data, std::size_t size) {
   // The offset table: a 12-byte header, then 16 bytes per table record.
   if (data == nullptr || size < 12) {
     return std::nullopt;
@@ -37,11 +31,9 @@ std::optional<float> font_line_to_em(const unsigned char *data,
   for (std::size_t i = 0; i < tables; ++i) {
     const unsigned char *record = data + 12 + i * 16;
     const std::uint32_t offset = u32(record + 8);
-    if (record[0] == 'h' && record[1] == 'e' && record[2] == 'a' &&
-        record[3] == 'd') {
+    if (record[0] == 'h' && record[1] == 'e' && record[2] == 'a' && record[3] == 'd') {
       head = offset;
-    } else if (record[0] == 'h' && record[1] == 'h' && record[2] == 'e' &&
-               record[3] == 'a') {
+    } else if (record[0] == 'h' && record[1] == 'h' && record[2] == 'e' && record[3] == 'a') {
       hhea = offset;
     }
   }
@@ -65,8 +57,7 @@ std::optional<float> font_line_to_em(const unsigned char *data,
 }
 
 std::optional<float> font_line_to_em(const std::string &bytes) {
-  return font_line_to_em(reinterpret_cast<const unsigned char *>(bytes.data()),
-                         bytes.size());
+  return font_line_to_em(reinterpret_cast<const unsigned char *>(bytes.data()), bytes.size());
 }
 
 } // namespace zoal_atc::gui

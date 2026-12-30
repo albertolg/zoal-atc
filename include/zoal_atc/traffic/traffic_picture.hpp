@@ -24,10 +24,10 @@ struct OwnPosition {
 // One drawn aircraft relative to own-ship.
 struct Nearby {
   Identity identity;
-  Sample sample;              // the state drawn this frame
-  bool has_own = false;       // false: the three fields below are zero
-  double distance_nm = 0.0;   // great-circle distance from own-ship
-  double bearing_deg = 0.0;   // true bearing from own-ship, [0, 360)
+  Sample sample;                // the state drawn this frame
+  bool has_own = false;         // false: the three fields below are zero
+  double distance_nm = 0.0;     // great-circle distance from own-ship
+  double bearing_deg = 0.0;     // true bearing from own-ship, [0, 360)
   double relative_alt_ft = 0.0; // sample.alt_ft_msl - own.alt_ft_msl
 };
 
@@ -35,11 +35,9 @@ struct Nearby {
 inline constexpr double kEarthRadiusNm = 3440.065;
 
 // Great-circle distance in nm (haversine).
-double distance_nm(double lat1_deg, double lon1_deg, double lat2_deg,
-                   double lon2_deg);
+double distance_nm(double lat1_deg, double lon1_deg, double lat2_deg, double lon2_deg);
 // Initial true bearing from point 1 to point 2, normalised to [0, 360).
-double bearing_deg(double lat1_deg, double lon1_deg, double lat2_deg,
-                   double lon2_deg);
+double bearing_deg(double lat1_deg, double lon1_deg, double lat2_deg, double lon2_deg);
 
 // Every track the registry can draw at `local_time_s` (tracks with no state
 // yet are left out), nearest first. Ties, and the whole order when own-ship
@@ -73,8 +71,8 @@ struct CameraPose {
 // The camera looking at a target at local (x, y, z) whose nose points
 // `target_heading_deg`, from `offset`. Distance is clamped to
 // [kChaseMinDistanceM, kChaseMaxDistanceM].
-CameraPose chase_pose(double target_x, double target_y, double target_z,
-                      double target_heading_deg, const ChaseOffset &offset);
+CameraPose chase_pose(double target_x, double target_y, double target_z, double target_heading_deg,
+                      const ChaseOffset &offset);
 
 } // namespace zoal_atc::traffic
 

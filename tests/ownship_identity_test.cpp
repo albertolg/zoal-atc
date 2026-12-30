@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/telemetry/ownship_identity.hpp"
 #include "zoal_atc/telemetry/telemetry_frame.hpp"
 
@@ -6,16 +7,11 @@
 #include <string>
 #include <vector>
 
+using test::require;
+
 using namespace zoal_atc::telemetry;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 void require_contains(const std::string &haystack, const std::string &needle,
                       const std::string &message) {
@@ -34,8 +30,8 @@ std::vector<char> blob_of(const std::vector<std::string> &slots) {
 }
 
 void identity_comes_from_slot_zero() {
-  const auto got = ownship_identity(0x00001F, blob_of({"JIA5419", "ACA123"}),
-                                    blob_of({"SR22", "B738"}));
+  const auto got =
+      ownship_identity(0x00001F, blob_of({"JIA5419", "ACA123"}), blob_of({"SR22", "B738"}));
   require(got.mode_s_id == 0x00001F, "ownship Mode S");
   require(got.callsign == "JIA5419", "ownship callsign comes from slot 0");
   require(got.icao_type == "SR22", "ownship type comes from slot 0");
@@ -83,15 +79,13 @@ void a_typed_callsign_is_cleaned() {
   // A separator is a space; anything else is dropped, so a stray character
   // cannot join two halves of a callsign with a gap the pilot did not type.
   require(normalise_callsign("DAL\tTXT123") == "DAL TXT123", "a tab is a space");
-  require(normalise_callsign("DAL\nTXT123") == "DALTXT123",
-          "a control character is dropped");
+  require(normalise_callsign("DAL\nTXT123") == "DALTXT123", "a control character is dropped");
 }
 
 // Flying with friends: the callsign the pilot typed is who they are, and the
 // one a dispatcher plugin put in slot 0 from a plan they are not flying is not.
 void group_flight_reports_the_callsign_typed() {
-  require(group_flight_callsign("DAL123", true, "FLYING1") == "FLYING1",
-          "the typed one wins");
+  require(group_flight_callsign("DAL123", true, "FLYING1") == "FLYING1", "the typed one wins");
   require(group_flight_callsign("DAL123", false, "FLYING1") == "DAL123",
           "off, the simulator's is reported");
   // On, but nothing typed: there is nothing to report but the simulator's.
@@ -103,8 +97,8 @@ void group_flight_reports_the_callsign_typed() {
   // A stored callsign that normalises to nothing must never be stored, so the
   // empty check above is the whole of the guard; this is the shape it saves.
   require(normalise_callsign("###") == "", "no usable characters is nothing");
-  require(group_flight_callsign("DAL123", true, normalise_callsign("###")) ==
-              "DAL123", "so the simulator's is reported instead");
+  require(group_flight_callsign("DAL123", true, normalise_callsign("###")) == "DAL123",
+          "so the simulator's is reported instead");
 }
 
 // The plugin no longer reports the traffic around it. The block stays on the

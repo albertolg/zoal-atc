@@ -1,9 +1,12 @@
+#include "test_support.hpp"
 #include "zoal_atc/transport/endpoint_config.hpp"
 
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <string>
+
+using test::require;
 
 using zoal_atc::transport::apply_config_text;
 using zoal_atc::transport::default_config_template;
@@ -15,27 +18,16 @@ using zoal_atc::transport::WebSocketEndpoint;
 
 namespace {
 
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
+void require_eq(const std::string &got, const std::string &want, const std::string &message) {
+  if (got != want) {
+    std::cerr << "FAIL: " << message << "\n  got:  `" << got << "`\n  want: `" << want << "`\n";
     std::exit(1);
   }
 }
 
-void require_eq(const std::string &got, const std::string &want,
-                const std::string &message) {
+void require_eq(std::uint16_t got, std::uint16_t want, const std::string &message) {
   if (got != want) {
-    std::cerr << "FAIL: " << message << "\n  got:  `" << got << "`\n  want: `"
-              << want << "`\n";
-    std::exit(1);
-  }
-}
-
-void require_eq(std::uint16_t got, std::uint16_t want,
-                const std::string &message) {
-  if (got != want) {
-    std::cerr << "FAIL: " << message << "\n  got:  " << got
-              << "\n  want: " << want << "\n";
+    std::cerr << "FAIL: " << message << "\n  got:  " << got << "\n  want: " << want << "\n";
     std::exit(1);
   }
 }
@@ -52,7 +44,7 @@ void reject_url(const std::string &url, const std::string &why) {
   require(!result.error.empty(), "rejection of `" + url + "` needs a reason");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
   // Where a plugin nobody configured connects. The console is hosted, and the
@@ -104,8 +96,7 @@ int main() {
   // Scheme is case-insensitive; a trailing slash is a real (root) path.
   require_eq(ok_url("WS://atc.zoal.app/plugin").endpoint.host, "atc.zoal.app",
              "uppercase scheme accepted");
-  require_eq(ok_url("ws://atc.zoal.app/").endpoint.path, "/",
-             "explicit root path preserved");
+  require_eq(ok_url("ws://atc.zoal.app/").endpoint.path, "/", "explicit root path preserved");
 
   // IPv6 literals keep their brackets out of the host but their colons in.
   {
@@ -113,8 +104,7 @@ int main() {
     require_eq(parsed.endpoint.host, "::1", "IPv6 host unbracketed");
     require_eq(parsed.endpoint.port, 8765, "IPv6 port parsed");
   }
-  require_eq(ok_url("ws://[::1]/plugin").endpoint.port, 80,
-             "IPv6 default port");
+  require_eq(ok_url("ws://[::1]/plugin").endpoint.port, 80, "IPv6 default port");
 
   // `wss://` must fail loudly. This client speaks plain TCP, so quietly
   // treating it as `ws://` would downgrade the transport without telling
@@ -140,11 +130,10 @@ int main() {
   // The file the user actually writes: a URL, a token, comments, and the
   // blank lines and CRLF endings a Windows editor leaves behind.
   {
-    const std::string text =
-        "# zoal-atc console\r\n"
-        "\r\n"
-        "url = ws://atc.zoal.app/plugin\r\n"
-        "token = s3cr3t-value\r\n";
+    const std::string text = "# zoal-atc console\r\n"
+                             "\r\n"
+                             "url = ws://atc.zoal.app/plugin\r\n"
+                             "token = s3cr3t-value\r\n";
     const auto result = apply_config_text(text, WebSocketEndpoint{});
     require(result.ok, "config parsed: " + result.error);
     require_eq(result.endpoint.host, "atc.zoal.app", "config host");
@@ -155,8 +144,7 @@ int main() {
 
   // Keys are case-insensitive and tolerate missing spaces around `=`.
   {
-    const auto result =
-        apply_config_text("URL=ws://host:9000/x\nToken:abc\n", WebSocketEndpoint{});
+    const auto result = apply_config_text("URL=ws://host:9000/x\nToken:abc\n", WebSocketEndpoint{});
     require(result.ok, "loose syntax parsed: " + result.error);
     require_eq(result.endpoint.host, "host", "loose host");
     require_eq(result.endpoint.port, 9000, "loose port");
@@ -165,15 +153,14 @@ int main() {
 
   // A token containing `=` (base64 padding is everywhere) survives intact:
   // only the first separator splits the line.
-  require_eq(apply_config_text("token = YWJjZA==\n", WebSocketEndpoint{})
-                 .endpoint.auth_token,
+  require_eq(apply_config_text("token = YWJjZA==\n", WebSocketEndpoint{}).endpoint.auth_token,
              "YWJjZA==", "token keeps base64 padding");
 
   // An unknown key is ignored rather than fatal, so a config written for a
   // newer plugin never stops an older one from starting.
   {
-    const auto result = apply_config_text(
-        "future_option = 1\ntoken = keep-me\n", WebSocketEndpoint{});
+    const auto result =
+        apply_config_text("future_option = 1\ntoken = keep-me\n", WebSocketEndpoint{});
     require(result.ok, "unknown key ignored: " + result.error);
     require_eq(result.endpoint.auth_token, "keep-me", "token still applied");
   }
@@ -182,8 +169,7 @@ int main() {
   // console can tell two aircraft apart. It is the airframe's identity, not the
   // flight's — the analogue of a Mode S address rather than a callsign.
   {
-    const auto result =
-        apply_config_text("client_id = 3f1a-aaaa\n", WebSocketEndpoint{});
+    const auto result = apply_config_text("client_id = 3f1a-aaaa\n", WebSocketEndpoint{});
     require(result.ok, "client_id parsed: " + result.error);
     require_eq(result.endpoint.client_id, "3f1a-aaaa", "client_id applied");
   }
@@ -192,12 +178,10 @@ int main() {
   // survive that rebuild, exactly as the token already does — otherwise key
   // order in the file silently decides whether the plugin has an identity.
   {
-    const auto result = apply_config_text(
-        "client_id = keep-me\nurl = ws://atc.zoal.app/plugin\n",
-        WebSocketEndpoint{});
+    const auto result = apply_config_text("client_id = keep-me\nurl = ws://atc.zoal.app/plugin\n",
+                                          WebSocketEndpoint{});
     require(result.ok, "client_id before url: " + result.error);
-    require_eq(result.endpoint.client_id, "keep-me",
-               "client_id survives a url line");
+    require_eq(result.endpoint.client_id, "keep-me", "client_id survives a url line");
     require_eq(result.endpoint.host, "atc.zoal.app", "url still applied");
   }
 
@@ -205,8 +189,8 @@ int main() {
   // typed is read down to one this plugin can be answered in, so it never
   // reaches the hello as written.
   {
-    const auto result = apply_config_text(
-        "language = FR-ca\nurl = ws://atc.zoal.app/plugin\n", WebSocketEndpoint{});
+    const auto result = apply_config_text("language = FR-ca\nurl = ws://atc.zoal.app/plugin\n",
+                                          WebSocketEndpoint{});
     require(result.ok, "language parsed: " + result.error);
     require_eq(result.endpoint.language, "fr", "French, from fr-CA");
     const auto italian = apply_config_text("language = it_IT\n", WebSocketEndpoint{});
@@ -220,8 +204,7 @@ int main() {
   // The identity is interpolated into a JSON frame, so a quote or control
   // character in it would let the file forge fields of its own.
   {
-    const auto result =
-        apply_config_text("client_id = bad\"id\n", WebSocketEndpoint{});
+    const auto result = apply_config_text("client_id = bad\"id\n", WebSocketEndpoint{});
     require(!result.ok, "unsafe client_id rejected");
   }
 
@@ -240,8 +223,7 @@ int main() {
   // connecting somewhere other than where the user asked is a worse failure
   // than not connecting.
   {
-    const auto result =
-        apply_config_text("url = wss://atc.zoal.app/plugin\n", WebSocketEndpoint{});
+    const auto result = apply_config_text("url = wss://atc.zoal.app/plugin\n", WebSocketEndpoint{});
     require(!result.ok, "bad config url rejected");
     require(result.error.find("url") != std::string::npos,
             "config error names the offending key; got: " + result.error);
@@ -250,14 +232,12 @@ int main() {
   // The token is interpolated into an HTTP header, so a control character in
   // the config file must not become a header of the config file's choosing.
   {
-    const auto result = apply_config_text("token = abc\rX-Evil: 1\n",
-                                          WebSocketEndpoint{});
+    const auto result = apply_config_text("token = abc\rX-Evil: 1\n", WebSocketEndpoint{});
     require(!result.ok, "control character in token rejected");
   }
 
   // An empty value clears rather than corrupts.
-  require(apply_config_text("token =\n", WebSocketEndpoint{})
-              .endpoint.auth_token.empty(),
+  require(apply_config_text("token =\n", WebSocketEndpoint{}).endpoint.auth_token.empty(),
           "empty token value yields no token");
 
   // --- first-run template --------------------------------------------------
@@ -286,10 +266,8 @@ int main() {
   {
     const std::string tmpl = default_config_template();
     require(tmpl.find("url") != std::string::npos, "template documents `url`");
-    require(tmpl.find("token") != std::string::npos,
-            "template documents `token`");
-    require(tmpl.find("ws://") != std::string::npos,
-            "template shows a ws:// example");
+    require(tmpl.find("token") != std::string::npos, "template documents `token`");
+    require(tmpl.find("ws://") != std::string::npos, "template shows a ws:// example");
   }
 
   // Uncommenting the example line has to produce a working endpoint. This
@@ -298,7 +276,7 @@ int main() {
     std::string tmpl = default_config_template();
     const auto marker = tmpl.find("# url");
     require(marker != std::string::npos, "template has a commented url line");
-    tmpl.erase(marker, 2);  // strip the "# "
+    tmpl.erase(marker, 2); // strip the "# "
 
     const auto result = apply_config_text(tmpl, WebSocketEndpoint{});
     require(result.ok, "uncommented template url parses: " + result.error);
@@ -319,8 +297,7 @@ int main() {
     WebSocketEndpoint endpoint;
     endpoint.host = "127.0.0.1";
     endpoint.port = 8765;
-    require_eq(host_header(endpoint), "127.0.0.1:8765",
-               "non-default port retained");
+    require_eq(host_header(endpoint), "127.0.0.1:8765", "non-default port retained");
   }
   {
     WebSocketEndpoint endpoint;
@@ -340,8 +317,8 @@ int main() {
   // The panel writes the token into a file the pilot also edits by hand, so the
   // property under test is mostly what *survives* the write.
   {
-    require_eq(upsert_config_value("token = old\n", "token", "new"),
-               "token = new\n", "rewrites a live assignment");
+    require_eq(upsert_config_value("token = old\n", "token", "new"), "token = new\n",
+               "rewrites a live assignment");
   }
   {
     require_eq(upsert_config_value("", "token", "secret"), "token = secret\n",
@@ -355,11 +332,10 @@ int main() {
   {
     // The template ships every key commented out. Uncommenting in place keeps
     // the key under the comment that explains it.
-    require_eq(upsert_config_value("# token = your-shared-secret\n", "token",
-                                   "secret"),
+    require_eq(upsert_config_value("# token = your-shared-secret\n", "token", "secret"),
                "token = secret\n", "uncomments the template line in place");
-    require_eq(upsert_config_value("#token=x\n", "token", "secret"),
-               "token = secret\n", "uncomments without spaces");
+    require_eq(upsert_config_value("#token=x\n", "token", "secret"), "token = secret\n",
+               "uncomments without spaces");
   }
   {
     const std::string before = "# a comment\n"
@@ -380,24 +356,21 @@ int main() {
   {
     // A live assignment wins over a commented one no matter the order, or a
     // save would edit the dead line and appear to do nothing.
-    require_eq(upsert_config_value("token = live\n# token = dead\n", "token",
-                                   "new"),
-               "token = new\n# token = dead\n",
-               "prefers the live assignment over a commented one");
-    require_eq(upsert_config_value("# token = dead\ntoken = live\n", "token",
-                                   "new"),
+    require_eq(upsert_config_value("token = live\n# token = dead\n", "token", "new"),
+               "token = new\n# token = dead\n", "prefers the live assignment over a commented one");
+    require_eq(upsert_config_value("# token = dead\ntoken = live\n", "token", "new"),
                "# token = dead\ntoken = new\n",
                "prefers the live assignment even when it is second");
   }
   {
-    require_eq(upsert_config_value("token = old\r\n", "token", "new"),
-               "token = new\r\n", "preserves CRLF line endings");
+    require_eq(upsert_config_value("token = old\r\n", "token", "new"), "token = new\r\n",
+               "preserves CRLF line endings");
   }
   {
     // Clearing is a write, not a delete: the key stays visible so the pilot can
     // see it is deliberately empty rather than never set.
-    require_eq(upsert_config_value("token = old\n", "token", ""),
-               "token = \n", "an empty value clears in place");
+    require_eq(upsert_config_value("token = old\n", "token", ""), "token = \n",
+               "an empty value clears in place");
   }
   {
     // `auth_token` is the accepted alias, and must not be mistaken for `token`
@@ -407,18 +380,15 @@ int main() {
                "auth_token = old\ntoken = new\n",
                "does not rewrite a different key that ends the same way");
     require_eq(upsert_config_value("# url = ws://elsewhere\n", "token", "s"),
-               "# url = ws://elsewhere\ntoken = s\n",
-               "does not uncomment an unrelated key");
+               "# url = ws://elsewhere\ntoken = s\n", "does not uncomment an unrelated key");
   }
   {
     // Round trip: what we write has to be what the parser reads back.
     WebSocketEndpoint base;
-    const std::string written =
-        upsert_config_value(default_config_template(), "token", "secret");
+    const std::string written = upsert_config_value(default_config_template(), "token", "secret");
     const auto parsed = apply_config_text(written, base);
     require(parsed.ok, "written template still parses");
-    require_eq(parsed.endpoint.auth_token, "secret",
-               "the parser reads back what was written");
+    require_eq(parsed.endpoint.auth_token, "secret", "the parser reads back what was written");
   }
 
   std::cout << "endpoint config tests passed\n";

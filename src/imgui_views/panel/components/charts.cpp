@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/components/charts.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/logbook_words.hpp"
 #include "panel/widgets.hpp"
 
@@ -10,10 +10,6 @@
 // The pieces the Logbook's charts are built from, and Home's sparkline: a
 // column, the busiest bar, a gridline step, a title and a tooltip.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 constexpr int kTopShares = 5;
@@ -67,7 +63,8 @@ void tooltip(const Canvas &canvas, ImVec2 at, float left, float right, const std
   const float vp = canvas.css(14.0f);
   const float dp = canvas.css(12.0f);
   const float width = std::max(measure(canvas.face.semibold, vp, value).x,
-                               measure(canvas.face.regular, dp, detail).x) + 20.0f;
+                               measure(canvas.face.regular, dp, detail).x) +
+                      20.0f;
   const float height = 44.0f;
   const float x = std::clamp(at.x - width * 0.5f, left, std::max(left, right - width));
   const ImVec2 min(x, at.y - height - 6.0f);
@@ -88,7 +85,9 @@ void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 mi
   const bool by_day = !stats.bars.empty() && stats.bars.front().day != 0;
   const bool by_year = !stats.bars.empty() && stats.bars.front().month == 0;
   chart_title(canvas, min,
-              by_day ? tr("Hours by day") : by_year ? tr("Hours by year") : tr("Hours by month"));
+              by_day    ? tr("Hours by day")
+              : by_year ? tr("Hours by year")
+                        : tr("Hours by month"));
   if (stats.bars.empty()) {
     return;
   }
@@ -96,7 +95,8 @@ void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 mi
   const std::uint64_t step = grid_step(most);
   const std::uint64_t top_minutes = std::max(step, (most + step - 1) / step * step);
   const float tick = canvas.css(11.0f);
-  const float axis = measure(canvas.face.regular, tick, std::to_string(top_minutes / 60) + " h").x + 10.0f;
+  const float axis =
+      measure(canvas.face.regular, tick, std::to_string(top_minutes / 60) + " h").x + 10.0f;
   const float left = min.x + 12.0f + axis;
   const float right = max.x - 12.0f;
   const float top = min.y + 48.0f;
@@ -106,11 +106,12 @@ void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 mi
   };
   for (std::uint64_t at = 0; at <= top_minutes; at += step) {
     const float y = std::round(base - height_of(at));
-    canvas.draw->AddLine(ImVec2(left, y), ImVec2(right, y), at == 0 ? p.border_strong : p.border, 1.0f);
+    canvas.draw->AddLine(ImVec2(left, y), ImVec2(right, y), at == 0 ? p.border_strong : p.border,
+                         1.0f);
     const std::string label = std::to_string(at / 60) + " h";
     const float w = measure(canvas.face.regular, tick, label).x;
-    canvas.draw->AddText(canvas.face.regular, tick, ImVec2(left - 8.0f - w, y - tick * 0.5f), p.text_dim,
-                         label.c_str());
+    canvas.draw->AddText(canvas.face.regular, tick, ImVec2(left - 8.0f - w, y - tick * 0.5f),
+                         p.text_dim, label.c_str());
   }
 
   const float slot = (right - left) / static_cast<float>(stats.bars.size());
@@ -127,8 +128,7 @@ void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 mi
     const gui::FlightBar &bar = stats.bars[i];
     const float x = left + slot * static_cast<float>(i);
     const float middle = x + slot * 0.5f;
-    const float height =
-        bar.minutes > 0 ? std::max(2.0f, height_of(bar.minutes)) : 0.0f;
+    const float height = bar.minutes > 0 ? std::max(2.0f, height_of(bar.minutes)) : 0.0f;
     ImGui::SetCursorScreenPos(ImVec2(x, top));
     ImGui::PushID(static_cast<int>(i));
     ImGui::InvisibleButton("bar", ImVec2(slot, base - top));
@@ -147,17 +147,17 @@ void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 mi
       most_labelled = true;
       const std::string label = gui::format_hours(most);
       const float w = measure(canvas.face.semibold, tick, label).x;
-      canvas.draw->AddText(canvas.face.semibold, tick,
-                           ImVec2(std::clamp(middle - w * 0.5f, left, right - w),
-                              base - height - tick - 2.0f),
-                       p.text, label.c_str());
+      canvas.draw->AddText(
+          canvas.face.semibold, tick,
+          ImVec2(std::clamp(middle - w * 0.5f, left, right - w), base - height - tick - 2.0f),
+          p.text, label.c_str());
     }
     if ((stats.bars.size() - 1 - i) % every == 0) {
       const std::string label = bar_tick(bar);
       const float w = measure(canvas.face.regular, tick, label).x;
       canvas.draw->AddText(canvas.face.regular, tick,
                            ImVec2(std::clamp(middle - w * 0.5f, left, right - w), base + 7.0f),
-                       p.text_dim, label.c_str());
+                           p.text_dim, label.c_str());
     }
   }
 }

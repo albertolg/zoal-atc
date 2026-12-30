@@ -6,6 +6,7 @@
 // socket, found that number current and closed the new connection a second
 // after it opened. The plugin dialled the console twice, and the console kept
 // the abandoned socket as the aircraft's flight.
+#include "test_support.hpp"
 #include "zoal_atc/transport/websocket_client.hpp"
 
 #include <atomic>
@@ -22,16 +23,11 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+using test::require;
 #endif
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 #if !defined(_WIN32)
 // A console that upgrades every connection and then only listens, recording
@@ -40,6 +36,7 @@ class Console {
 public:
   Console() {
     listener_ = ::socket(AF_INET, SOCK_STREAM, 0);
+    require(listener_ >= 0, "socket");
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -105,9 +102,8 @@ private:
       }
       request.append(buf, static_cast<std::size_t>(n));
     }
-    const std::string reply =
-        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
-        "Connection: Upgrade\r\nSec-WebSocket-Accept: test\r\n\r\n";
+    const std::string reply = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                              "Connection: Upgrade\r\nSec-WebSocket-Accept: test\r\n\r\n";
     ::send(fd, reply.data(), reply.size(), 0);
     for (;;) {
       const ssize_t n = ::recv(fd, buf, sizeof(buf), 0);

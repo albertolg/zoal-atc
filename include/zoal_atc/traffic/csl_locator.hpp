@@ -18,9 +18,8 @@ bool holds_csl(const std::filesystem::path &folder, int max_depth = 6);
 
 // The folders tried without asking, in order: ours, then the packages that
 // IVAO, LiveTraffic, xPilot and X-Ivap install.
-std::vector<std::filesystem::path>
-default_csl_folders(const std::filesystem::path &plugin_root,
-                    const std::filesystem::path &plugins_dir);
+std::vector<std::filesystem::path> default_csl_folders(const std::filesystem::path &plugin_root,
+                                                       const std::filesystem::path &plugins_dir);
 
 // A CSL folder found on this computer, for the panel to offer.
 struct FoundCsl {

@@ -3,7 +3,8 @@
 // scripted console, rasterized in software.
 //
 //   panel_preview <fonts-dir> <out.ppm> [home|traffic|logbook|settings] [graphite|daylight|night]
-//                 [width height] [scale] [full|empty|unreachable|armed|nocsl|tcas-held|30-days|all|flight|flight-gone|lb]
+//                 [width height] [scale]
+//                 [full|empty|unreachable|armed|nocsl|tcas-held|30-days|all|flight|flight-gone|lb]
 //                 [mouse_x mouse_y]
 //   panel_preview <fonts-dir> <out.ppm> hud [graphite|daylight|night]
 //                 [width height] [scale] <scene.json> [open-choice-key] [typed]
@@ -17,7 +18,7 @@
 // It exists so a change to the panel's look can be checked -- and compared
 // across the three themes -- without starting the sim.
 
-#include "../src/imgui_views/hud_view.hpp"
+#include "../src/imgui_views/hud/view.hpp"
 #include "../src/imgui_views/kit.hpp"
 #include "../src/imgui_views/panel/tabs/settings/settings_index.hpp"
 #include "../src/imgui_views/panel/view.hpp"
@@ -76,8 +77,7 @@ void update_textures(ImDrawData *data) {
       }
       g_textures[texture->TexID] = texture;
       texture->SetStatus(ImTextureStatus_OK);
-    } else if (texture->Status == ImTextureStatus_WantDestroy &&
-               texture->UnusedFrames > 0) {
+    } else if (texture->Status == ImTextureStatus_WantDestroy && texture->UnusedFrames > 0) {
       g_textures.erase(texture->TexID);
       texture->SetTexID(ImTextureID_Invalid);
       texture->SetStatus(ImTextureStatus_Destroyed);
@@ -118,8 +118,7 @@ void render(const ImDrawData *data, Image &image, float scale) {
         continue;
       }
       const auto found = g_textures.find(cmd.GetTexID());
-      const ImTextureData *texture =
-          found == g_textures.end() ? nullptr : found->second;
+      const ImTextureData *texture = found == g_textures.end() ? nullptr : found->second;
       const int clip_x0 = std::max(0, static_cast<int>(cmd.ClipRect.x * scale));
       const int clip_y0 = std::max(0, static_cast<int>(cmd.ClipRect.y * scale));
       const int clip_x1 =
@@ -159,8 +158,8 @@ void render(const ImDrawData *data, Image &image, float scale) {
             float tex[4];
             sample(texture, u, v, tex);
             float src[4];
-            const int shifts[4] = {IM_COL32_R_SHIFT, IM_COL32_G_SHIFT,
-                                   IM_COL32_B_SHIFT, IM_COL32_A_SHIFT};
+            const int shifts[4] = {IM_COL32_R_SHIFT, IM_COL32_G_SHIFT, IM_COL32_B_SHIFT,
+                                   IM_COL32_A_SHIFT};
             for (int k = 0; k < 4; ++k) {
               src[k] = (w0 * colour(a.col, shifts[k]) + w1 * colour(b.col, shifts[k]) +
                         w2 * colour(c.col, shifts[k])) *
@@ -218,11 +217,10 @@ std::string gui_ok(std::uint64_t id, const std::string &payload = "{}") {
          R"(,"ok":true,"payload":)" + payload + "}";
 }
 
-std::string entry(const std::string &kind, const std::string &text,
-                  const std::string &spoken_by, const std::string &at,
-                  bool overheard = false, const std::string &to = "") {
-  std::string out = R"({"kind":")" + kind + R"(","text":")" + text +
-                    R"(","spokenBy":")" + spoken_by + R"(","at":")" + at + "\"";
+std::string entry(const std::string &kind, const std::string &text, const std::string &spoken_by,
+                  const std::string &at, bool overheard = false, const std::string &to = "") {
+  std::string out = R"({"kind":")" + kind + R"(","text":")" + text + R"(","spokenBy":")" +
+                    spoken_by + R"(","at":")" + at + "\"";
   if (overheard) {
     out += R"(,"overheard":true,"addressedTo":")" + to + "\"";
   }
@@ -252,7 +250,7 @@ std::string logbook_csv() {
   int i = 0;
   for (int ago = 425; ago >= 1; ago -= 3 + (i * 7) % 11, ++i) {
     if (ago < 250 && ago > 205) {
-      continue;  // a month off
+      continue; // a month off
     }
     const Leg &leg = legs[static_cast<std::size_t>((i * 5 + i / 8) % 8)];
     const int block = leg.block + (i * 13) % 17 - 8;
@@ -274,9 +272,11 @@ std::string logbook_csv() {
            gui::format_hours(static_cast<std::uint64_t>(block)) + "," +
            gui::format_hours(static_cast<std::uint64_t>(air)) + "," +
            gui::format_hours(static_cast<std::uint64_t>(night ? block : 0)) + "," +
-           (night ? "0,1" : circuits ? "5,0" : "1,0") + "," + std::to_string(leg.nm) + "," +
-           std::to_string(leg.kg) + "," + std::to_string(leg.alt) + "," +
-           (ago < 150 ? "kept.log" : "") + "\n";
+           (night      ? "0,1"
+            : circuits ? "5,0"
+                       : "1,0") +
+           "," + std::to_string(leg.nm) + "," + std::to_string(leg.kg) + "," +
+           std::to_string(leg.alt) + "," + (ago < 150 ? "kept.log" : "") + "\n";
   }
   return csv;
 }
@@ -288,9 +288,7 @@ std::string read_all(const std::string &path) {
   return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
-std::string quoted(const std::string &value) {
-  return "\"" + transport::json_escape(value) + "\"";
-}
+std::string quoted(const std::string &value) { return "\"" + transport::json_escape(value) + "\""; }
 
 // The scene's menu (contract.Menu) as the console's pilot_menu event carries it.
 std::string menu_event(const std::string &scene) {
@@ -306,34 +304,33 @@ std::string menu_event(const std::string &scene) {
       }
     }
   }
-  items += "]";
-  const std::uint64_t next =
-      transport::json_uint_field(menu, "next_frequency_hz").value_or(0);
+  items += ']';
+  const std::uint64_t next = transport::json_uint_field(menu, "next_frequency_hz").value_or(0);
   return R"({"frequencyHz":)" +
          std::to_string(transport::json_uint_field(scene, "frequencyHz").value_or(0)) +
          R"(,"role":)" + quoted(transport::json_string_field(scene, "role").value_or("")) +
          R"(,"station":)" + quoted(transport::json_string_field(scene, "station").value_or("")) +
-         R"(,"revision":1,"nextFrequencyHz":)" + std::to_string(next) +
-         R"(,"items":)" + items + "}";
+         R"(,"revision":1,"nextFrequencyHz":)" + std::to_string(next) + R"(,"items":)" + items +
+         "}";
 }
 
 int render_hud(const std::string &fonts, const std::string &out, const std::string &theme,
                int width, int height, float scale, const std::string &scene_path,
-               const std::string &open_choice, const std::string &typed,
-               bool transcript, bool collapsed) {
+               const std::string &open_choice, const std::string &typed, bool transcript,
+               bool collapsed, bool horizontal) {
   const std::string scene = read_all(scene_path);
   if (scene.empty()) {
     std::cerr << "no scene at " << scene_path << "\n";
     return 2;
   }
   gui::GuiBridge bridge;
-  bridge.set_local_action([&](const std::string &action, const std::string &)
-                              -> std::optional<gui::LocalAnswer> {
-    if (action == "settings") {
-      return gui::LocalAnswer{true, R"({"theme":")" + theme + R"("})", ""};
-    }
-    return std::nullopt;
-  });
+  bridge.set_local_action(
+      [&](const std::string &action, const std::string &) -> std::optional<gui::LocalAnswer> {
+        if (action == "settings") {
+          return gui::LocalAnswer{true, R"({"theme":")" + theme + R"("})", ""};
+        }
+        return std::nullopt;
+      });
   gui::HudSession session(bridge);
 
   ImGui::CreateContext();
@@ -343,8 +340,8 @@ int render_hud(const std::string &fonts, const std::string &out, const std::stri
   io.Fonts->TexDesiredFormat = ImTextureFormat_RGBA32;
   io.DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
   io.DisplayFramebufferScale = ImVec2(scale, scale);
-  const ui::Typeface face = ui::load_typeface(
-      fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
+  const ui::Typeface face =
+      ui::load_typeface(fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
   ImGui::GetStyle().ItemSpacing = ImVec2(0.0f, 0.0f);
 
   const std::int64_t wall = 1'794'052'800'000;
@@ -353,8 +350,8 @@ int render_hud(const std::string &fonts, const std::string &out, const std::stri
   session.attach(0);
   for (const std::string &frame : bridge.take_socket_frames()) {
     if (transport::json_string_field(frame, "type").value_or("") == "gui_subscribe") {
-      bridge.on_socket_frame(
-          gui_ok(transport::json_uint_field(frame, "request_id").value_or(0)), 0);
+      bridge.on_socket_frame(gui_ok(transport::json_uint_field(frame, "request_id").value_or(0)),
+                             0);
     }
   }
   session.pump(0, wall);
@@ -385,6 +382,10 @@ int render_hud(const std::string &fonts, const std::string &out, const std::stri
   if (!transcript) {
     session.pump(0, wall);
     session.on_settings_changed(R"({"hudTranscript":false})");
+  }
+  if (horizontal) {
+    session.pump(0, wall);
+    session.on_settings_changed(R"({"hudLayout":"horizontal"})");
   }
   if (!open_choice.empty()) {
     session.pump(0, wall);
@@ -424,13 +425,12 @@ int render_labels(const std::string &fonts, const std::string &out, const std::s
   io.Fonts->TexDesiredFormat = ImTextureFormat_RGBA32;
   io.DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
   io.DisplayFramebufferScale = ImVec2(scale, scale);
-  const ui::Typeface face = ui::load_typeface(
-      fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
+  const ui::Typeface face =
+      ui::load_typeface(fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
 
-  auto tag = [](const char *id, traffic::TrafficKind kind, const char *callsign,
-                const char *type, const char *airline, double nm, double alt, double gs,
-                double vs, bool ground, double camera_m, const char *tracked,
-                const char *followed) {
+  auto tag = [](const char *id, traffic::TrafficKind kind, const char *callsign, const char *type,
+                const char *airline, double nm, double alt, double gs, double vs, bool ground,
+                double camera_m, const char *tracked, const char *followed) {
     traffic::Nearby n;
     n.identity.id = id;
     n.identity.kind = kind;
@@ -449,17 +449,23 @@ int render_labels(const std::string &fonts, const std::string &out, const std::s
   const float w = static_cast<float>(width);
   const float h = static_cast<float>(height);
   std::vector<ui::PlacedLabel> labels = {
-      {tag("ai:ACA451", TrafficKind::Ai, "ACA451", "A320", "ACA", 1.2, 3400, 180, -750, false, 1800, "", ""),
+      {tag("ai:ACA451", TrafficKind::Ai, "ACA451", "A320", "ACA", 1.2, 3400, 180, -750, false, 1800,
+           "", ""),
        ImVec2(w * 0.22f, h * 0.55f), 0.90},
-      {tag("participant:a", TrafficKind::Participant, "BLS382", "BE99", "BLS", 0.4, 653, 12, 0, true, 700, "", ""),
+      {tag("participant:a", TrafficKind::Participant, "BLS382", "BE99", "BLS", 0.4, 653, 12, 0,
+           true, 700, "", ""),
        ImVec2(w * 0.50f, h * 0.80f), 0.80},
-      {tag("ai:JZA7721", TrafficKind::Ai, "JZA7721", "DH8D", "JZA", 4.1, 6500, 230, 1500, false, 7500, "ai:JZA7721", "ai:JZA7721"),
+      {tag("ai:JZA7721", TrafficKind::Ai, "JZA7721", "DH8D", "JZA", 4.1, 6500, 230, 1500, false,
+           7500, "ai:JZA7721", "ai:JZA7721"),
        ImVec2(w * 0.74f, h * 0.42f), 0.95},
-      {tag("ai:WJA612", TrafficKind::Ai, "WJA612", "B38M", "WJA", 6.2, 11000, 290, 0, false, 9000, "", ""),
+      {tag("ai:WJA612", TrafficKind::Ai, "WJA612", "B38M", "WJA", 6.2, 11000, 290, 0, false, 9000,
+           "", ""),
        ImVec2(w * 0.40f, h * 0.30f), 0.97},
-      {tag("ai:POE233", TrafficKind::Ai, "POE233", "DH8D", "POE", 13.5, 15000, 300, 0, false, 25000, "", ""),
+      {tag("ai:POE233", TrafficKind::Ai, "POE233", "DH8D", "POE", 13.5, 15000, 300, 0, false, 25000,
+           "", ""),
        ImVec2(w * 0.62f, h * 0.20f), 0.99},
-      {tag("ai:ACA88", TrafficKind::Ai, "ACA88", "B77W", "ACA", 15.0, 37000, 480, 0, false, 28500, "", ""),
+      {tag("ai:ACA88", TrafficKind::Ai, "ACA88", "B77W", "ACA", 15.0, 37000, 480, 0, false, 28500,
+           "", ""),
        ImVec2(w * 0.12f, h * 0.18f), 0.995},
   };
   for (int i = 0; i < 4; ++i) {
@@ -503,13 +509,15 @@ int main(int argc, char **argv) {
   }
   if (tab == "hud") {
     if (argc < 9) {
-      std::cerr << "usage: panel_preview <fonts-dir> <out.ppm> hud <theme> <width> <height> <scale> <scene.json>\n";
+      std::cerr << "usage: panel_preview <fonts-dir> <out.ppm> hud <theme> <width> <height> "
+                   "<scale> <scene.json>\n";
       return 2;
     }
-    return render_hud(fonts, out, theme, width, height, scale, argv[8],
-                      argc > 9 ? argv[9] : "", argc > 10 ? argv[10] : "",
+    return render_hud(fonts, out, theme, width, height, scale, argv[8], argc > 9 ? argv[9] : "",
+                      argc > 10 ? argv[10] : "",
                       !(argc > 11 && std::string(argv[11]) == "no-transcript"),
-                      argc > 11 && std::string(argv[11]) == "collapsed");
+                      argc > 11 && std::string(argv[11]) == "collapsed",
+                      argc > 12 && std::string(argv[12]) == "horizontal");
   }
   const std::string mode = argc > 8 ? argv[8] : "full";
   const float mouse_x = argc > 10 ? static_cast<float>(std::atof(argv[9])) : -1.0f;
@@ -519,23 +527,22 @@ int main(int argc, char **argv) {
 
   // The plugin's local answers, as xplane_plugin.cpp gives them.
   gui::GuiBridge bridge;
-  bridge.set_local_action([&](const std::string &action, const std::string &)
-                              -> std::optional<gui::LocalAnswer> {
+  bridge.set_local_action([&](const std::string &action,
+                              const std::string &) -> std::optional<gui::LocalAnswer> {
     if (action == "settings") {
-      return gui::LocalAnswer{
-          true,
-          // Group flight mode shown on, with a callsign typed: the Settings
-          // tab's Callsign section is easier to judge in the state a pilot
-          // would have reached it in.
-          R"({"simbriefPilotId":"412933","theme":")" + theme +
-              R"(","sttModel":"medium","fuelUnit":")" + std::string(mode_lb ? "lb" : "kg") +
-              R"(","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true)"
-              R"(,"groupFlight":true,"ownCallsign":"FLYING1"})",
-          ""};
+      return gui::LocalAnswer{true,
+                              // Group flight mode shown on, with a callsign typed: the Settings
+                              // tab's Callsign section is easier to judge in the state a pilot
+                              // would have reached it in.
+                              R"({"simbriefPilotId":"412933","theme":")" + theme +
+                                  R"(","sttModel":"medium","fuelUnit":")" +
+                                  std::string(mode_lb ? "lb" : "kg") +
+                                  R"(","sttModelInUse":"small","sttDevice":"gpu","sttGpu":true)"
+                                  R"(,"groupFlight":true,"ownCallsign":"FLYING1"})",
+                              ""};
     }
     if (action == "connection_settings") {
-      return gui::LocalAnswer{true,
-                              R"({"token":"s3cret-token","url":"wss://atc.zoal.app/plugin"})",
+      return gui::LocalAnswer{true, R"({"token":"s3cret-token","url":"wss://atc.zoal.app/plugin"})",
                               ""};
     }
     return std::nullopt;
@@ -549,8 +556,8 @@ int main(int argc, char **argv) {
   io.Fonts->TexDesiredFormat = ImTextureFormat_RGBA32;
   io.DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
   io.DisplayFramebufferScale = ImVec2(scale, scale);
-  const ui::Typeface face = ui::load_typeface(
-      fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
+  const ui::Typeface face =
+      ui::load_typeface(fonts, fonts, [](const std::string &line) { std::cerr << line << "\n"; });
   ui::setup_panel_style();
 
   ui::PanelViewState state;
@@ -564,13 +571,11 @@ int main(int argc, char **argv) {
   if (tab == "settings" && argc > 8) {
     const std::string argument = argv[8];
     const std::size_t colon = argument.find(':');
-    const std::string first =
-        colon == std::string::npos ? argument : argument.substr(0, colon);
+    const std::string first = colon == std::string::npos ? argument : argument.substr(0, colon);
     const std::string second =
         colon == std::string::npos ? std::string() : argument.substr(colon + 1);
     if (!second.empty()) {
-      std::snprintf(state.settings_search, sizeof(state.settings_search), "%s",
-                    second.c_str());
+      std::snprintf(state.settings_search, sizeof(state.settings_search), "%s", second.c_str());
     } else {
       const auto &sections = ui::panel::settings_sections();
       for (std::size_t i = 0; i < sections.size(); ++i) {
@@ -587,8 +592,8 @@ int main(int argc, char **argv) {
   for (const std::string &frame : bridge.take_socket_frames()) {
     const auto type = transport::json_string_field(frame, "type").value_or("");
     if (type == "gui_subscribe") {
-      bridge.on_socket_frame(
-          gui_ok(transport::json_uint_field(frame, "request_id").value_or(0)), 0);
+      bridge.on_socket_frame(gui_ok(transport::json_uint_field(frame, "request_id").value_or(0)),
+                             0);
     }
   }
   session.pump(0, wall);
@@ -600,23 +605,44 @@ int main(int argc, char **argv) {
       std::string log = "[]";
       if (mode != "empty") {
         log = "[" +
-              entry("pilot", "Thunder Bay ground, Air Canada two one, at gate four with information Bravo, request taxi", "", "2026-11-07T11:58:00Z") + "," +
-              entry("atc", "Air Canada two one, Thunder Bay ground, taxi to runway two five via Alpha, hold short of runway three one", "ground", "2026-11-07T11:58:10Z") + "," +
-              entry("pilot", "Taxi two five via Alpha, hold short three one, Air Canada two one", "", "2026-11-07T11:58:20Z") + "," +
-              entry("atc", "Bearskin three eight two, cleared to land runway two five", "tower", "2026-11-07T11:58:40Z", true, "BLS382") + "," +
-              entry("atc", "Air Canada two one, contact tower one one eight decimal one", "ground", "2026-11-07T11:59:00Z") + "," +
-              entry("atc", "Air Canada two one, Thunder Bay tower, runway two five, wind two six zero at eight, cleared for takeoff", "tower", "2026-11-07T11:59:30Z") + "]";
+              entry("pilot",
+                    "Thunder Bay ground, Air Canada two one, at gate four with information Bravo, "
+                    "request taxi",
+                    "", "2026-11-07T11:58:00Z") +
+              "," +
+              entry("atc",
+                    "Air Canada two one, Thunder Bay ground, taxi to runway two five via Alpha, "
+                    "hold short of runway three one",
+                    "ground", "2026-11-07T11:58:10Z") +
+              "," +
+              entry("pilot", "Taxi two five via Alpha, hold short three one, Air Canada two one",
+                    "", "2026-11-07T11:58:20Z") +
+              "," +
+              entry("atc", "Bearskin three eight two, cleared to land runway two five", "tower",
+                    "2026-11-07T11:58:40Z", true, "BLS382") +
+              "," +
+              entry("atc", "Air Canada two one, contact tower one one eight decimal one", "ground",
+                    "2026-11-07T11:59:00Z") +
+              "," +
+              entry("atc",
+                    "Air Canada two one, Thunder Bay tower, runway two five, wind two six zero at "
+                    "eight, cleared for takeoff",
+                    "tower", "2026-11-07T11:59:30Z") +
+              "]";
       }
       bridge.on_socket_frame(gui_ok(id, log), 0);
     } else if (action == "flight_plan") {
       bridge.on_socket_frame(
-          gui_ok(id, R"({"hasPlan":true,"origin":"CYQT","destination":"CYYZ","cruiseAltFt":24000,"aircraftIcao":"DH8D","firstFix":"OPKAM","route":"OPKAM J501 VIBRO DUXUT"})"),
+          gui_ok(
+              id,
+              R"({"hasPlan":true,"origin":"CYQT","destination":"CYYZ","cruiseAltFt":24000,"aircraftIcao":"DH8D","firstFix":"OPKAM","route":"OPKAM J501 VIBRO DUXUT"})"),
           0);
     }
   }
   bridge.on_socket_frame(
-      gui_event("telemetry",
-                R"({"frequencyMhz":118.1,"standbyMhz":121.9,"altitudeFtMsl":2150,"heightAglFt":0,"groundspeedKts":12,"onGround":false,"airport":"CYQT","surveillance":"current","trafficCount":3})"),
+      gui_event(
+          "telemetry",
+          R"({"frequencyMhz":118.1,"standbyMhz":121.9,"altitudeFtMsl":2150,"heightAglFt":0,"groundspeedKts":12,"onGround":false,"airport":"CYQT","surveillance":"current","trafficCount":3})"),
       0);
   bridge.on_socket_frame(
       gui_event("flight_snapshot",
@@ -638,8 +664,8 @@ int main(int argc, char **argv) {
   // The Traffic tab: a few of the console's aircraft round CYQT, one tracked
   // and followed ("traffic" mode "empty" shows none).
   auto nearby = [](const char *id, traffic::TrafficKind kind, const char *callsign,
-                   const char *type, const char *airline, double nm, double brg,
-                   double alt, double rel, double gs, double vs, bool ground) {
+                   const char *type, const char *airline, double nm, double brg, double alt,
+                   double rel, double gs, double vs, bool ground) {
     traffic::Nearby n;
     n.identity.id = id;
     n.identity.kind = kind;
@@ -660,15 +686,20 @@ int main(int argc, char **argv) {
   if (mode != "empty") {
     using traffic::TrafficKind;
     picture = {
-        nearby("participant:b", TrafficKind::Participant, "CGXYZ", "C172", "", 0.4, 190, 653, 0, 8, 0, true),
-        nearby("participant:a", TrafficKind::Participant, "BLS382", "BE99", "BLS", 2.1, 254, 2600, 450, 140, -700, false),
-        nearby("ai:JZA7721", TrafficKind::Ai, "JZA7721", "DH8D", "JZA", 6.8, 71, 9000, 6850, 245, 1500, false),
-        nearby("ai:ACA451", TrafficKind::Ai, "ACA451", "A320", "ACA", 14.3, 112, 24000, 21850, 410, 0, false),
-        nearby("ai:WJA612", TrafficKind::Ai, "WJA612", "B38M", "WJA", 22.9, 300, 35000, 32850, 452, -1800, false),
+        nearby("participant:b", TrafficKind::Participant, "CGXYZ", "C172", "", 0.4, 190, 653, 0, 8,
+               0, true),
+        nearby("participant:a", TrafficKind::Participant, "BLS382", "BE99", "BLS", 2.1, 254, 2600,
+               450, 140, -700, false),
+        nearby("ai:JZA7721", TrafficKind::Ai, "JZA7721", "DH8D", "JZA", 6.8, 71, 9000, 6850, 245,
+               1500, false),
+        nearby("ai:ACA451", TrafficKind::Ai, "ACA451", "A320", "ACA", 14.3, 112, 24000, 21850, 410,
+               0, false),
+        nearby("ai:WJA612", TrafficKind::Ai, "WJA612", "B38M", "WJA", 22.9, 300, 35000, 32850, 452,
+               -1800, false),
     };
   }
-  gui::TrafficPanel traffic = gui::traffic_panel(picture, state.traffic_filter,
-                                                 "ai:JZA7721", "ai:JZA7721");
+  gui::TrafficPanel traffic =
+      gui::traffic_panel(picture, state.traffic_filter, "ai:JZA7721", "ai:JZA7721");
   traffic.chase_distance_m = 60.0;
   traffic.csl.folder = "/X-Plane 12/Resources/plugins/LiveTraffic/Resources/CSL";
   traffic.csl.models = 1874;
@@ -695,14 +726,12 @@ int main(int argc, char **argv) {
   state.logbook_range = mode == "30-days" ? gui::LogbookRange::days_30
                         : mode == "all"   ? gui::LogbookRange::all
                                           : gui::LogbookRange::months_12;
-  std::vector<gui::LoggedFlight> logged =
-      gui::parse_flights(mode == "empty" ? "" : logbook_csv());
+  std::vector<gui::LoggedFlight> logged = gui::parse_flights(mode == "empty" ? "" : logbook_csv());
   for (gui::LoggedFlight &flight : logged) {
     flight.log_kept = !flight.log.empty();
   }
   const gui::LogbookStats logbook =
-      gui::logbook_stats(logged,
-                         state.logbook_range, gui::day_of(wall));
+      gui::logbook_stats(logged, state.logbook_range, gui::day_of(wall));
   frame.logbook = &logbook;
   frame.read_log = [](const gui::LoggedFlight &) { return std::optional<gui::FlightLog>(); };
   if (mode == "flight" || mode == "flight-gone") {
@@ -713,14 +742,20 @@ int main(int argc, char **argv) {
           "======== FLIGHT PLAN ========\nCallsign      ACA181\nAircraft      A320\n"
           "From          CYYZ\nTo            CYHZ\nCruise        37000 ft\n"
           "Route         DEDKI Q907 EBONY TUSKY4\n=============================\n"
-          "[14:51:02Z] ACA181: Toronto Clearance, Air Canada one eight one, gate one four one, IFR to Halifax\n"
-          "[14:51:11Z] Toronto Clearance: Air Canada one eight one, cleared to Halifax via the DEDKI departure, squawk two four one six\n"
-          "[14:51:24Z] ACA181: Cleared to Halifax, DEDKI departure, squawk two four one six, Air Canada one eight one\n"
-          "[15:02:40Z] Toronto Ground: Air Canada one eight one, taxi runway two three via Delta, Alpha\n"
+          "[14:51:02Z] ACA181: Toronto Clearance, Air Canada one eight one, gate one four one, IFR "
+          "to Halifax\n"
+          "[14:51:11Z] Toronto Clearance: Air Canada one eight one, cleared to Halifax via the "
+          "DEDKI departure, squawk two four one six\n"
+          "[14:51:24Z] ACA181: Cleared to Halifax, DEDKI departure, squawk two four one six, Air "
+          "Canada one eight one\n"
+          "[15:02:40Z] Toronto Ground: Air Canada one eight one, taxi runway two three via Delta, "
+          "Alpha\n"
           "[15:02:49Z] ACA181: Runway two three via Delta, Alpha, Air Canada one eight one\n"
-          "[15:12:05Z] Toronto Tower: Air Canada one eight one, wind two five zero at one two, runway two three, cleared for takeoff\n"
+          "[15:12:05Z] Toronto Tower: Air Canada one eight one, wind two five zero at one two, "
+          "runway two three, cleared for takeoff\n"
           "[15:12:12Z] ACA181: Cleared for takeoff runway two three, Air Canada one eight one\n"
-          "[15:13:30Z] Toronto Departure: Air Canada one eight one, radar identified, climb flight level two three zero\n",
+          "[15:13:30Z] Toronto Departure: Air Canada one eight one, radar identified, climb flight "
+          "level two three zero\n",
           flight.callsign);
     }
   }

@@ -26,17 +26,15 @@ constexpr float kBubbleLine = 15.0f * 1.45f;
 constexpr float kSpeakerBox = 16.0f;
 constexpr float kSpeakerGap = 3.0f;
 
-
-
 // How tall and wide a transmission will be, and what it says: measured before
 // it is drawn, because a long log only draws what is on screen.
-Bubble measure_bubble(const Canvas &canvas, const HudEntry &entry,
-                      const std::string &own_callsign, float max_width);
+Bubble measure_bubble(const Canvas &canvas, const HudEntry &entry, const std::string &own_callsign,
+                      float max_width);
 
 // One transmission, as a chat bubble: who spoke is carried by side, by colour
 // and by a name above it -- three cues, because this is read at a glance.
-void bubble(const Canvas &canvas, const HudEntry &entry, const Bubble &b, float left,
-            float right, float y);
+void bubble(const Canvas &canvas, const HudEntry &entry, const Bubble &b, float left, float right,
+            float y);
 
 } // namespace zoal_atc::ui::panel
 

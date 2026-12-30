@@ -10,8 +10,8 @@
 
 namespace zoal_atc::ui::panel {
 
-void csl_picker(const Canvas &canvas, PanelViewState &state,
-                const gui::TrafficPanel &traffic, ImVec2 min, ImVec2 max);
+void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficPanel &traffic,
+                ImVec2 min, ImVec2 max);
 
 } // namespace zoal_atc::ui::panel
 

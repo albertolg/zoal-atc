@@ -34,8 +34,7 @@ ImTextureID texture_id(void *handle) {
 // leave another's context in place.
 class ContextScope {
 public:
-  explicit ContextScope(ImGuiContext *context)
-      : previous_(ImGui::GetCurrentContext()) {
+  explicit ContextScope(ImGuiContext *context) : previous_(ImGui::GetCurrentContext()) {
     ImGui::SetCurrentContext(context);
   }
   ~ContextScope() { ImGui::SetCurrentContext(previous_); }
@@ -48,8 +47,7 @@ private:
 
 } // namespace
 
-ImguiWindow::ImguiWindow(int left, int top, int right, int bottom,
-                         BuildFn build, Options options)
+ImguiWindow::ImguiWindow(int left, int top, int right, int bottom, BuildFn build, Options options)
     : build_(std::move(build)), options_(options) {
   context_ = ImGui::CreateContext();
   {
@@ -90,9 +88,9 @@ ImguiWindow::ImguiWindow(int left, int top, int right, int bottom,
     params.handleCursorFunc = cursor_cb;
     params.handleMouseWheelFunc = wheel_cb;
     // No chrome of X-Plane's, and clicks inside the window stop here.
-    params.decorateAsFloatingWindow =
-        options_.resizable ? xplm_WindowDecorationSelfDecoratedResizable
-                           : xplm_WindowDecorationSelfDecorated;
+    params.decorateAsFloatingWindow = options_.resizable
+                                          ? xplm_WindowDecorationSelfDecoratedResizable
+                                          : xplm_WindowDecorationSelfDecorated;
     params.layer = xplm_WindowLayerFloatingWindows;
   }
   params.contentType = xplm_WindowContentTypePanelGraphics;
@@ -102,8 +100,7 @@ ImguiWindow::ImguiWindow(int left, int top, int right, int bottom,
                                  *options_.fullscreen_monitor);
   }
   if (window_ && options_.resizable) {
-    XPLMSetWindowResizingLimits(window_, options_.min_width, options_.min_height,
-                                100000, 100000);
+    XPLMSetWindowResizingLimits(window_, options_.min_width, options_.min_height, 100000, 100000);
   }
 }
 
@@ -122,9 +119,7 @@ ImguiWindow::~ImguiWindow() {
   }
 }
 
-bool ImguiWindow::visible() const {
-  return window_ && XPLMGetWindowIsVisible(window_) != 0;
-}
+bool ImguiWindow::visible() const { return window_ && XPLMGetWindowIsVisible(window_) != 0; }
 
 void ImguiWindow::set_visible(bool visible) {
   if (!window_) {
@@ -160,16 +155,19 @@ void ImguiWindow::set_geometry(int left, int top, int right, int bottom) {
   }
 }
 
-void ImguiWindow::geometry(int *left, int *top, int *right,
-                           int *bottom) const {
+void ImguiWindow::geometry(int *left, int *top, int *right, int *bottom) const {
   int l = 0, t = 0, r = 0, b = 0;
   if (window_) {
     XPLMGetWindowGeometry(window_, &l, &t, &r, &b);
   }
-  if (left) *left = l;
-  if (top) *top = t;
-  if (right) *right = r;
-  if (bottom) *bottom = b;
+  if (left)
+    *left = l;
+  if (top)
+    *top = t;
+  if (right)
+    *right = r;
+  if (bottom)
+    *bottom = b;
 }
 
 void ImguiWindow::set_framebuffer_scale(float scale) {
@@ -190,20 +188,17 @@ void ImguiWindow::draw_cb(XPLMWindowID, void *refcon) {
   static_cast<ImguiWindow *>(refcon)->draw();
 }
 
-int ImguiWindow::click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status,
-                          void *refcon) {
+int ImguiWindow::click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status, void *refcon) {
   return static_cast<ImguiWindow *>(refcon)->click(x, y, status, 0);
 }
 
-int ImguiWindow::right_click_cb(XPLMWindowID, int x, int y,
-                                XPLMMouseStatus status, void *refcon) {
+int ImguiWindow::right_click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status, void *refcon) {
   return static_cast<ImguiWindow *>(refcon)->click(x, y, status, 1);
 }
 
-void ImguiWindow::key_cb(XPLMWindowID, char key, XPLMKeyFlags flags,
-                         char virtual_key, void *refcon, int losing_focus) {
-  static_cast<ImguiWindow *>(refcon)->key(key, flags, virtual_key,
-                                          losing_focus != 0);
+void ImguiWindow::key_cb(XPLMWindowID, char key, XPLMKeyFlags flags, char virtual_key, void *refcon,
+                         int losing_focus) {
+  static_cast<ImguiWindow *>(refcon)->key(key, flags, virtual_key, losing_focus != 0);
 }
 
 XPLMCursorStatus ImguiWindow::cursor_cb(XPLMWindowID, int, int, void *refcon) {
@@ -222,8 +217,7 @@ XPLMCursorStatus ImguiWindow::cursor_cb(XPLMWindowID, int, int, void *refcon) {
   return xplm_CursorDefault;
 }
 
-int ImguiWindow::wheel_cb(XPLMWindowID, int x, int y, int wheel, int clicks,
-                          void *refcon) {
+int ImguiWindow::wheel_cb(XPLMWindowID, int x, int y, int wheel, int clicks, void *refcon) {
   auto *self = static_cast<ImguiWindow *>(refcon);
   ContextScope scope(self->context_);
   float lx = 0.0f, ly = 0.0f;
@@ -239,8 +233,7 @@ int ImguiWindow::wheel_cb(XPLMWindowID, int x, int y, int wheel, int clicks,
 
 // X-Plane reports the mouse in global boxels with y up; ImGui wants window-local
 // boxels with y down from the top-left corner.
-void ImguiWindow::mouse_to_local(int x, int y, float *out_x,
-                                 float *out_y) const {
+void ImguiWindow::mouse_to_local(int x, int y, float *out_x, float *out_y) const {
   int left = 0, top = 0, right = 0, bottom = 0;
   geometry(&left, &top, &right, &bottom);
   *out_x = static_cast<float>(x - left) / zoom_;
@@ -308,8 +301,7 @@ ImGuiKey imgui_key(unsigned char virtual_key) {
 
 } // namespace
 
-void ImguiWindow::key(char key, XPLMKeyFlags flags, char virtual_key,
-                      bool losing_focus) {
+void ImguiWindow::key(char key, XPLMKeyFlags flags, char virtual_key, bool losing_focus) {
   ContextScope scope(context_);
   if (losing_focus) {
     // The pilot clicked the sim, or another window took the keys: stop
@@ -317,8 +309,7 @@ void ImguiWindow::key(char key, XPLMKeyFlags flags, char virtual_key,
     // the keys back itself, ImGui has already moved on -- often to the button
     // the pilot just pressed, whose click must not be cancelled under them.
     ImGuiContext &g = *ImGui::GetCurrentContext();
-    if (!releasing_focus_ && g.ActiveId != 0 &&
-        g.ActiveId == g.InputTextState.ID) {
+    if (!releasing_focus_ && g.ActiveId != 0 && g.ActiveId == g.InputTextState.ID) {
       ImGui::ClearActiveID();
     }
     return;
@@ -373,13 +364,12 @@ void ImguiWindow::draw() {
 
   int left = 0, top = 0, right = 0, bottom = 0;
   geometry(&left, &top, &right, &bottom);
-  io.DisplaySize = ImVec2(static_cast<float>(right - left) / zoom_,
-                          static_cast<float>(top - bottom) / zoom_);
+  io.DisplaySize =
+      ImVec2(static_cast<float>(right - left) / zoom_, static_cast<float>(top - bottom) / zoom_);
   io.DisplayFramebufferScale = ImVec2(framebuffer_scale_, framebuffer_scale_);
 
   const float now = XPLMGetElapsedTime();
-  io.DeltaTime = (last_time_ > 0.0f && now > last_time_) ? now - last_time_
-                                                          : 1.0f / 60.0f;
+  io.DeltaTime = (last_time_ > 0.0f && now > last_time_) ? now - last_time_ : 1.0f / 60.0f;
   last_time_ = now;
 
   // Hover follows the mouse wherever it is: X-Plane sends the cursor and click
@@ -413,7 +403,7 @@ void ImguiWindow::draw() {
       }
     }
   }
-  if (data->CmdListsCount == 0) {
+  if (data->CmdLists.Size == 0) {
     return;
   }
 
@@ -468,13 +458,11 @@ void ImguiWindow::update_texture(ImTextureData *texture) {
     if (texture->TexID != ImTextureID_Invalid) {
       XPLMDestroyTexture(texture_handle(texture->TexID));
     }
-    void *handle = XPLMCreateTexture(
-        static_cast<const unsigned char *>(texture->GetPixels()),
-        texture->Width, texture->Height);
+    void *handle = XPLMCreateTexture(static_cast<const unsigned char *>(texture->GetPixels()),
+                                     texture->Width, texture->Height);
     texture->SetTexID(texture_id(handle));
     texture->SetStatus(ImTextureStatus_OK);
-  } else if (texture->Status == ImTextureStatus_WantDestroy &&
-             texture->UnusedFrames > 0) {
+  } else if (texture->Status == ImTextureStatus_WantDestroy && texture->UnusedFrames > 0) {
     if (texture->TexID != ImTextureID_Invalid) {
       XPLMDestroyTexture(texture_handle(texture->TexID));
     }

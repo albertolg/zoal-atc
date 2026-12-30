@@ -37,6 +37,6 @@ std::string tr(const std::string &english);
 std::size_t translations();
 bool translation_complete(std::string *missing);
 
-}  // namespace zoal_atc::gui
+} // namespace zoal_atc::gui
 
-#endif  // ZOAL_ATC_GUI_I18N_HPP
+#endif // ZOAL_ATC_GUI_I18N_HPP

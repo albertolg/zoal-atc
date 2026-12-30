@@ -31,8 +31,7 @@ struct AircraftIdentity {
 
 // ownship_identity is slot 0: the Mode S id the simulator gave it, and the
 // first record of the flight_id and icao_type blobs.
-AircraftIdentity ownship_identity(std::int32_t mode_s_id,
-                                  const std::vector<char> &flight_id,
+AircraftIdentity ownship_identity(std::int32_t mode_s_id, const std::vector<char> &flight_id,
                                   const std::vector<char> &icao_type);
 
 // tcas_string_at reads one fixed-width record out of a byte[512] array,
@@ -81,8 +80,7 @@ std::string normalise_callsign(std::string_view text);
 //
 // `own` is expected to have been through normalise_callsign before it is stored;
 // this only chooses, so that the choice can be tested on its own.
-std::string group_flight_callsign(const std::string &held, bool group_flight,
-                                  std::string_view own);
+std::string group_flight_callsign(const std::string &held, bool group_flight, std::string_view own);
 
 } // namespace zoal_atc::telemetry
 

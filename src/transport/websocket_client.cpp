@@ -9,13 +9,14 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
-#include <limits>
 #include <random>
 #include <sstream>
 #include <vector>
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #else
@@ -55,17 +56,11 @@ WinsockRuntime &winsock_runtime() {
   return runtime;
 }
 
-std::string socket_error_message() {
-  return "socket error " + std::to_string(WSAGetLastError());
-}
+std::string socket_error_message() { return "socket error " + std::to_string(WSAGetLastError()); }
 
-void close_socket(SocketHandle socket) {
-  closesocket(static_cast<SOCKET>(socket));
-}
+void close_socket(SocketHandle socket) { closesocket(static_cast<SOCKET>(socket)); }
 
-void shutdown_socket(SocketHandle socket) {
-  shutdown(static_cast<SOCKET>(socket), SD_BOTH);
-}
+void shutdown_socket(SocketHandle socket) { shutdown(static_cast<SOCKET>(socket), SD_BOTH); }
 
 int send_socket(SocketHandle socket, const char *data, int size) {
   return send(static_cast<SOCKET>(socket), data, size, 0);
@@ -79,18 +74,13 @@ using SocketIOResult = ssize_t;
 
 std::string socket_error_message() { return std::strerror(errno); }
 
-void close_socket(SocketHandle socket) {
-  close(static_cast<int>(socket));
-}
+void close_socket(SocketHandle socket) { close(static_cast<int>(socket)); }
 
-void shutdown_socket(SocketHandle socket) {
-  shutdown(static_cast<int>(socket), SHUT_RDWR);
-}
+void shutdown_socket(SocketHandle socket) { shutdown(static_cast<int>(socket), SHUT_RDWR); }
 
 SocketIOResult send_socket(SocketHandle socket, const char *data, int size) {
 #if defined(MSG_NOSIGNAL)
-  return send(static_cast<int>(socket), data, static_cast<std::size_t>(size),
-              MSG_NOSIGNAL);
+  return send(static_cast<int>(socket), data, static_cast<std::size_t>(size), MSG_NOSIGNAL);
 #else
   return send(static_cast<int>(socket), data, static_cast<std::size_t>(size), 0);
 #endif
@@ -131,9 +121,8 @@ void append_u64(std::vector<std::uint8_t> &out, std::uint64_t value) {
 }
 
 std::uint16_t read_u16(const std::uint8_t *data) {
-  return static_cast<std::uint16_t>(
-      (static_cast<std::uint16_t>(data[0]) << 8U) |
-      static_cast<std::uint16_t>(data[1]));
+  return static_cast<std::uint16_t>((static_cast<std::uint16_t>(data[0]) << 8U) |
+                                    static_cast<std::uint16_t>(data[1]));
 }
 
 std::uint64_t read_u64(const std::uint8_t *data) {
@@ -145,10 +134,9 @@ std::uint64_t read_u64(const std::uint8_t *data) {
 }
 
 std::uint64_t steady_ms() {
-  return static_cast<std::uint64_t>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          std::chrono::steady_clock::now().time_since_epoch())
-          .count());
+  return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                        std::chrono::steady_clock::now().time_since_epoch())
+                                        .count());
 }
 
 // How long a single dial may take. The OS default is far longer — about 75
@@ -160,7 +148,7 @@ constexpr int kConnectTimeoutMs = 5000;
 bool set_non_blocking(SocketHandle handle, bool enable) {
 #if defined(_WIN32)
   u_long mode = enable ? 1UL : 0UL;
-  return ioctlsocket(static_cast<SOCKET>(handle), FIONBIO, &mode) == 0;
+  return ioctlsocket(static_cast<SOCKET>(handle), static_cast<long>(FIONBIO), &mode) == 0;
 #else
   const int fd = static_cast<int>(handle);
   const int flags = fcntl(fd, F_GETFL, 0);
@@ -221,8 +209,8 @@ bool connect_within(SocketHandle handle, const addrinfo *ai, int timeout_ms) {
         int error = 0;
 #if defined(_WIN32)
         int error_len = static_cast<int>(sizeof(error));
-        const int got = getsockopt(fd, SOL_SOCKET, SO_ERROR,
-                                   reinterpret_cast<char *>(&error), &error_len);
+        const int got =
+            getsockopt(fd, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&error), &error_len);
 #else
         socklen_t error_len = sizeof(error);
         const int got = getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &error_len);
@@ -240,8 +228,7 @@ bool connect_within(SocketHandle handle, const addrinfo *ai, int timeout_ms) {
 
 } // namespace
 
-WebSocketClient::WebSocketClient(WebSocketEndpoint endpoint)
-    : endpoint_(std::move(endpoint)) {}
+WebSocketClient::WebSocketClient(WebSocketEndpoint endpoint) : endpoint_(std::move(endpoint)) {}
 
 WebSocketClient::~WebSocketClient() {
   close();
@@ -270,9 +257,8 @@ WebSocketStatus WebSocketClient::connect_locked() {
     // Worded from the backoff rather than the countdown so the text is stable
     // while a wait runs: a caller that suppresses repeats then prints one line
     // per escalation, not one per second.
-    return WebSocketStatus::failure(
-        "console not reachable; retrying every " +
-        std::to_string(reconnect_gate_.delay_ms() / 1000) + "s");
+    return WebSocketStatus::failure("console not reachable; retrying every " +
+                                    std::to_string(reconnect_gate_.delay_ms() / 1000) + "s");
   }
 
 #if defined(_WIN32)
@@ -288,18 +274,15 @@ WebSocketStatus WebSocketClient::connect_locked() {
   const std::string port = std::to_string(endpoint_.port);
 
   addrinfo *results = nullptr;
-  const int gai =
-      getaddrinfo(endpoint_.host.c_str(), port.c_str(), &hints, &results);
+  const int gai = getaddrinfo(endpoint_.host.c_str(), port.c_str(), &hints, &results);
   if (gai != 0) {
     reconnect_gate_.note_failure(now_ms);
-    return WebSocketStatus::failure("resolve " + endpoint_.host + ": " +
-                                    gai_strerror(gai));
+    return WebSocketStatus::failure("resolve " + endpoint_.host + ": " + gai_strerror(gai));
   }
 
   WebSocketStatus status = WebSocketStatus::failure("connect failed");
   for (addrinfo *ai = results; ai != nullptr; ai = ai->ai_next) {
-    const auto fd =
-        socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+    const auto fd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
 #if defined(_WIN32)
     if (fd == INVALID_SOCKET) {
 #else
@@ -439,8 +422,8 @@ WebSocketStatus WebSocketClient::send_hello_locked() {
   }
   // client_id is character-fenced at parse time (endpoint_config.cpp), so it
   // cannot carry a quote or backslash into this literal.
-  std::string frame = std::string("{\"type\":\"hello\",\"protocol\":2,") +
-                      "\"client_id\":\"" + endpoint_.client_id + "\"";
+  std::string frame = std::string("{\"type\":\"hello\",\"protocol\":2,") + "\"client_id\":\"" +
+                      endpoint_.client_id + "\"";
   if (!endpoint_.simbrief_id.empty()) {
     frame += ",\"simbrief_id\":\"" + endpoint_.simbrief_id + "\"";
   }
@@ -449,7 +432,7 @@ WebSocketStatus WebSocketClient::send_hello_locked() {
     for (std::size_t i = 0; i < endpoint_.capabilities.size(); ++i) {
       frame += (i == 0 ? "\"" : ",\"") + endpoint_.capabilities[i] + "\"";
     }
-    frame += "]";
+    frame += ']';
   }
   // Fenced by reply_language to one of three codes, so it cannot carry a
   // quote into this literal.
@@ -457,7 +440,7 @@ WebSocketStatus WebSocketClient::send_hello_locked() {
   if (language != "en") {
     frame += ",\"language\":\"" + language + "\"";
   }
-  frame += "}";
+  frame += '}';
   return send_text_locked(frame);
 }
 
@@ -479,8 +462,8 @@ WebSocketStatus WebSocketClient::send_text_locked(std::string_view payload) {
   const auto mask = random_mask();
   frame.insert(frame.end(), mask.begin(), mask.end());
   for (std::size_t i = 0; i < payload.size(); ++i) {
-    frame.push_back(static_cast<std::uint8_t>(
-        static_cast<std::uint8_t>(payload[i]) ^ mask[i % mask.size()]));
+    frame.push_back(
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(payload[i]) ^ mask[i % mask.size()]));
   }
 
   WebSocketStatus status = send_all_locked(frame.data(), frame.size());
@@ -529,9 +512,7 @@ WebSocketStatus WebSocketClient::receive_text(std::string &payload) {
     }
 
     constexpr std::uint64_t kMaxInboundFrameBytes = 1024U * 1024U;
-    if (payload_size > kMaxInboundFrameBytes ||
-        payload_size > static_cast<std::uint64_t>(
-                           std::numeric_limits<std::size_t>::max())) {
+    if (payload_size > kMaxInboundFrameBytes) {
       close();
       return WebSocketStatus::failure("websocket frame too large");
     }
@@ -564,8 +545,7 @@ WebSocketStatus WebSocketClient::receive_text(std::string &payload) {
     if (opcode == 0x1U) {
       if (!final_frame) {
         close();
-        return WebSocketStatus::failure(
-            "fragmented websocket text frames are unsupported");
+        return WebSocketStatus::failure("fragmented websocket text frames are unsupported");
       }
       payload.assign(reinterpret_cast<const char *>(data.data()), data.size());
       return WebSocketStatus::success();
@@ -576,8 +556,7 @@ WebSocketStatus WebSocketClient::receive_text(std::string &payload) {
   }
 }
 
-WebSocketStatus WebSocketClient::recv_exact(std::uint8_t *data,
-                                            std::size_t size) {
+WebSocketStatus WebSocketClient::recv_exact(std::uint8_t *data, std::size_t size) {
   std::size_t received = 0;
   while (received < size) {
     SocketHandle socket = -1;
@@ -592,10 +571,9 @@ WebSocketStatus WebSocketClient::recv_exact(std::uint8_t *data,
       reading_ = socket;
     }
 
-    const int chunk = static_cast<int>(std::min<std::size_t>(
-        size - received, static_cast<std::size_t>(16 * 1024)));
-    const SocketIOResult n =
-        recv_socket(socket, reinterpret_cast<char *>(data + received), chunk);
+    const int chunk = static_cast<int>(
+        std::min<std::size_t>(size - received, static_cast<std::size_t>(16 * 1024)));
+    const SocketIOResult n = recv_socket(socket, reinterpret_cast<char *>(data + received), chunk);
     // Captured before the lock is retaken, so the error belongs to this read.
     const std::string error = n < 0 ? socket_error_message() : std::string();
     {
@@ -610,8 +588,7 @@ WebSocketStatus WebSocketClient::recv_exact(std::uint8_t *data,
       if (n <= 0) {
         // Only the connection this read was on. A newer one is somebody
         // else's to close.
-        if (socket_ == socket &&
-            generation_.load(std::memory_order_relaxed) == generation) {
+        if (socket_ == socket && generation_.load(std::memory_order_relaxed) == generation) {
           close_locked();
         }
         return WebSocketStatus::failure(n == 0 ? "websocket closed" : error);
@@ -622,12 +599,11 @@ WebSocketStatus WebSocketClient::recv_exact(std::uint8_t *data,
   return WebSocketStatus::success();
 }
 
-WebSocketStatus
-WebSocketClient::send_all_locked(const std::uint8_t *data, std::size_t size) {
+WebSocketStatus WebSocketClient::send_all_locked(const std::uint8_t *data, std::size_t size) {
   std::size_t sent = 0;
   while (sent < size) {
-    const int chunk = static_cast<int>(std::min<std::size_t>(
-        size - sent, static_cast<std::size_t>(16 * 1024)));
+    const int chunk =
+        static_cast<int>(std::min<std::size_t>(size - sent, static_cast<std::size_t>(16 * 1024)));
     const SocketIOResult n =
         send_socket(socket_, reinterpret_cast<const char *>(data + sent), chunk);
     if (n <= 0) {
@@ -651,22 +627,19 @@ WebSocketStatus WebSocketClient::send_handshake_locked() {
   }
   request << "\r\n";
   const std::string payload = request.str();
-  return send_all_locked(reinterpret_cast<const std::uint8_t *>(payload.data()),
-                         payload.size());
+  return send_all_locked(reinterpret_cast<const std::uint8_t *>(payload.data()), payload.size());
 }
 
 WebSocketStatus WebSocketClient::read_handshake_response_locked() {
   std::string response;
   response.reserve(1024);
   std::array<char, 512> buffer{};
-  const auto deadline = std::chrono::steady_clock::now() +
-                        std::chrono::seconds(3);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
   while (response.find("\r\n\r\n") == std::string::npos) {
     if (std::chrono::steady_clock::now() > deadline) {
       return WebSocketStatus::failure("websocket handshake timed out");
     }
-    const SocketIOResult n =
-        recv_socket(socket_, buffer.data(), static_cast<int>(buffer.size()));
+    const SocketIOResult n = recv_socket(socket_, buffer.data(), static_cast<int>(buffer.size()));
     if (n <= 0) {
       return WebSocketStatus::failure(socket_error_message());
     }
@@ -676,8 +649,7 @@ WebSocketStatus WebSocketClient::read_handshake_response_locked() {
     }
   }
 
-  if (response.rfind("HTTP/1.1 101", 0) != 0 &&
-      response.rfind("HTTP/1.0 101", 0) != 0) {
+  if (response.rfind("HTTP/1.1 101", 0) != 0 && response.rfind("HTTP/1.0 101", 0) != 0) {
     return WebSocketStatus::failure("websocket upgrade rejected");
   }
   return WebSocketStatus::success();

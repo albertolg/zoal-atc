@@ -29,7 +29,7 @@ namespace zoal_atc::gui {
 
 // What the console says about own-ship (the console's PanelTelemetry view).
 struct PanelTelemetry {
-  double frequency_mhz = 0.0;  // 0 when the console sent none
+  double frequency_mhz = 0.0; // 0 when the console sent none
   double standby_mhz = 0.0;
   double altitude_ft_msl = 0.0;
   double groundspeed_kts = 0.0;
@@ -232,8 +232,7 @@ public:
   // The language replies are spoken in, with the voice the pilot's own calls
   // are said in, chosen from that language's speakers. Saving it re-dials the
   // console, which learns the language on the hello.
-  void pick_language(const std::string &language, std::uint64_t voice,
-                     std::uint64_t steady_ms);
+  void pick_language(const std::string &language, std::uint64_t voice, std::uint64_t steady_ms);
   void set_auto_readback(bool on, std::uint64_t steady_ms);
   void set_logbook_keep(std::uint64_t keep, std::uint64_t steady_ms);
   void set_fuel_in_lb(bool in_lb, std::uint64_t steady_ms);
@@ -283,10 +282,9 @@ private:
     HudTheme previous_theme = HudTheme::graphite;
   };
 
-  void send(const std::string &action, const std::string &payload_json,
-            Pending pending, std::uint64_t steady_ms);
-  void handle(const std::string &envelope, std::int64_t wall_ms,
-              std::uint64_t steady_ms);
+  void send(const std::string &action, const std::string &payload_json, Pending pending,
+            std::uint64_t steady_ms);
+  void handle(const std::string &envelope, std::int64_t wall_ms, std::uint64_t steady_ms);
   void handle_status(const std::string &envelope, std::uint64_t steady_ms);
   void handle_event(const std::string &envelope, std::int64_t wall_ms);
   void handle_response(const std::string &envelope);

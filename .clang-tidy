@@ -1,0 +1,38 @@
+# Checks that find bugs or needless cost, not ones that argue style: formatting
+# is clang-format's, and naming is settled by the code. `make tidy` runs these
+# over the SDK-free core and its tests; a finding is an error.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-exception-escape,
+  -bugprone-unchecked-optional-access,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-signed-bitwise,
+  -bugprone-misplaced-widening-cast,
+  -bugprone-throwing-static-initialization,
+  -bugprone-random-generator-seed,
+  -bugprone-float-loop-counter,
+  -bugprone-unchecked-string-to-number-conversion,
+  clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
+  -clang-analyzer-security.ArrayBound,
+  -clang-analyzer-security.FloatLoopCounter,
+  -clang-analyzer-unix.BlockInCriticalSection,
+  performance-*,
+  -performance-enum-size,
+  -performance-avoid-endl,
+  -performance-inefficient-vector-operation,
+  -performance-inefficient-string-concatenation,
+  misc-unused-using-decls,
+  misc-redundant-expression,
+  misc-definitions-in-headers,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-emplace,
+  readability-redundant-string-cstr,
+  readability-misleading-indentation,
+  readability-duplicate-include
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(include/zoal_atc|src|tests|tools)/'

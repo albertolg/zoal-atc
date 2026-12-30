@@ -35,8 +35,7 @@ struct Identity {
   std::string destination;
 
   [[nodiscard]] bool same_model(const Identity &other) const {
-    return icao_type == other.icao_type && airline == other.airline &&
-           livery == other.livery;
+    return icao_type == other.icao_type && airline == other.airline && livery == other.livery;
   }
 };
 

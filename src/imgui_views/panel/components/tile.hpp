@@ -15,13 +15,10 @@ struct TileAction {
   Variant variant = Variant::text;
 };
 
-
-
 // A tile. With an `action`, the one obvious thing to do with the readout sits
 // on its label line, so it costs no height.
-void tile(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
-          const std::string &label, const std::string &value,
-          const std::string &detail, bool dim, const TileAction *action);
+void tile(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size, const std::string &label,
+          const std::string &value, const std::string &detail, bool dim, const TileAction *action);
 
 } // namespace zoal_atc::ui::panel
 

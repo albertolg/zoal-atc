@@ -10,10 +10,8 @@ using zoal_atc::transport::json_escape;
 using zoal_atc::transport::json_number;
 using zoal_atc::transport::json_string_field;
 
-std::string build_transcript_frame(const std::string &session_id,
-                                   std::uint64_t sequence,
-                                   std::uint64_t duration_ms,
-                                   const Transcript &transcript) {
+std::string build_transcript_frame(const std::string &session_id, std::uint64_t sequence,
+                                   std::uint64_t duration_ms, const Transcript &transcript) {
   std::ostringstream out;
   out << "{\"type\":\"transcript\",\"session_id\":\"" << json_escape(session_id)
       << "\",\"sequence\":" << sequence << ",\"duration_ms\":" << duration_ms
@@ -29,14 +27,13 @@ std::string build_transcript_frame(const std::string &session_id,
       if (i > 0) {
         out << ",";
       }
-      out << "{\"text\":\"" << json_escape(word.text)
-          << "\",\"start_ms\":" << word.start_ms << ",\"end_ms\":" << word.end_ms
-          << ",\"confidence\":" << json_number(word.confidence) << "}";
+      out << "{\"text\":\"" << json_escape(word.text) << "\",\"start_ms\":" << word.start_ms
+          << ",\"end_ms\":" << word.end_ms << ",\"confidence\":" << json_number(word.confidence)
+          << "}";
     }
     out << "]";
   }
-  out << ",\"text\":\""
-      << json_escape(transcript.no_speech ? std::string() : transcript.text)
+  out << ",\"text\":\"" << json_escape(transcript.no_speech ? std::string() : transcript.text)
       << "\"}";
   return out.str();
 }
@@ -50,8 +47,7 @@ std::optional<SttContext> parse_stt_context(const std::string &payload) {
   context.prompt = json_string_field(payload, "prompt").value_or(std::string());
   // Additive: a console that sends none leaves it empty, which is English. It
   // comes before the prompt on the wire, so the free text cannot answer for it.
-  context.language =
-      json_string_field(payload, "language").value_or(std::string());
+  context.language = json_string_field(payload, "language").value_or(std::string());
   return context;
 }
 

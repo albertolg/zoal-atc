@@ -37,7 +37,6 @@ struct Flow {
   }
 };
 
-
 // A label, an entry field and the buttons that act on it, in one row.
 struct RowButton {
   std::string label;

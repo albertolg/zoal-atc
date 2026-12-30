@@ -1,25 +1,19 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/hud_layout.hpp"
 
 #include <cstdlib>
 #include <iostream>
 
-namespace {
+using test::expect_true;
+using test::g_failures;
 
-int g_failures = 0;
+namespace {
 
 void expect_int(int got, int want, const char *label) {
   if (got == want) {
     return;
   }
   std::cerr << label << ": got " << got << ", want " << want << "\n";
-  ++g_failures;
-}
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
   ++g_failures;
 }
 

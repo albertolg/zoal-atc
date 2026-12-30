@@ -115,8 +115,8 @@ public:
 
   // submit turns one console.request envelope into a pending console request.
   // The answer goes back to the view that asked.
-  SubmitResult submit(const std::string &panel_request_json,
-                      std::uint64_t now_ms, GuiView view = GuiView::panel);
+  SubmitResult submit(const std::string &panel_request_json, std::uint64_t now_ms,
+                      GuiView view = GuiView::panel);
 
   // attach_panel records that a page loaded and is listening. It replays the
   // cached snapshot so a reloaded page is current before the console pushes
@@ -130,10 +130,9 @@ public:
   // Installs the local action handler after construction. The bridge is a
   // static and the plugin only learns its config path at XPluginStart, so the
   // handler cannot be supplied to the constructor.
-  void set_local_action(
-      std::function<std::optional<LocalAnswer>(const std::string &action,
-                                               const std::string &payload_json)>
-          handler);
+  void set_local_action(std::function<std::optional<LocalAnswer>(const std::string &action,
+                                                                 const std::string &payload_json)>
+                            handler);
 
   // set_event_observer sees every gui_event the console pushes, whether or not
   // a page is open to show it: the logbook keeps the radio log with the panel
@@ -142,8 +141,7 @@ public:
 
   // set_panel_visible gates the high-volume event stream. A hidden page keeps
   // only the latest of each event; showing it again replays that.
-  void set_panel_visible(bool visible, std::uint64_t now_ms,
-                         GuiView view = GuiView::panel);
+  void set_panel_visible(bool visible, std::uint64_t now_ms, GuiView view = GuiView::panel);
 
   // --- websocket receiver thread -------------------------------------------
 
@@ -166,8 +164,7 @@ public:
   void hold_controller_log(bool hold);
 
   // take_js_messages returns at most `max` posts for one view, oldest first.
-  std::vector<JsMessage> take_js_messages(std::size_t max,
-                                          GuiView view = GuiView::panel);
+  std::vector<JsMessage> take_js_messages(std::size_t max, GuiView view = GuiView::panel);
 
   [[nodiscard]] std::size_t pending_count() const;
   // Updates this view never saw: replaced in the cache while it was hidden, or
@@ -200,10 +197,8 @@ private:
     std::size_t dropped_events = 0;
   };
 
-  void settle_locked(const Pending &pending, const GuiResponse &response,
-                     std::uint64_t now_ms);
-  void settle_subscribe_locked(const GuiResponse &response,
-                               std::uint64_t now_ms);
+  void settle_locked(const Pending &pending, const GuiResponse &response, std::uint64_t now_ms);
+  void settle_subscribe_locked(const GuiResponse &response, std::uint64_t now_ms);
   void fail_all_locked(const std::string &reason, std::uint64_t now_ms);
   void enqueue_js_locked(GuiView view, std::string payload, bool controller_log = false);
   void enqueue_status_locked();

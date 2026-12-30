@@ -1,6 +1,6 @@
 #include "zoal_atc/gui/traffic_panel.hpp"
-#include "zoal_atc/gui/panel_session.hpp"
 #include "zoal_atc/gui/i18n.hpp"
+#include "zoal_atc/gui/panel_session.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -39,18 +39,22 @@ std::string format_distance_nm(double nm) {
 
 std::string format_bearing(double deg) {
   auto r = std::llround(deg) % 360;
-  if (r < 0) r += 360;
-  if (r == 0) r = 360;
+  if (r < 0)
+    r += 360;
+  if (r == 0)
+    r = 360;
   char buf[16];
   std::snprintf(buf, sizeof(buf), "%03lld\xc2\xb0", r);
   return std::string(buf);
 }
 
 std::string format_traffic_altitude(double alt_ft_msl, bool on_ground) {
-  if (on_ground) return "GND";
+  if (on_ground)
+    return "GND";
   auto h = std::llround(alt_ft_msl / 100.0) * 100;
   if (h >= 18000) {
-    char buf[16];
+    // Room for any long long, so the compiler can see nothing is cut short.
+    char buf[32];
     std::snprintf(buf, sizeof(buf), "FL%03lld", h / 100);
     return std::string(buf);
   } else {
@@ -60,7 +64,8 @@ std::string format_traffic_altitude(double alt_ft_msl, bool on_ground) {
 
 std::string format_relative_altitude(double relative_ft) {
   auto h = std::llround(relative_ft / 100.0) * 100;
-  if (h == 0) return "0";
+  if (h == 0)
+    return "0";
   if (h > 0) {
     return "+" + format_thousands(double(h));
   } else {
@@ -83,15 +88,15 @@ std::string format_vertical_speed(double fpm) {
 }
 
 int vertical_trend(double fpm) {
-  if (fpm >= kLevelFpm) return 1;
-  if (fpm <= -kLevelFpm) return -1;
+  if (fpm >= kLevelFpm)
+    return 1;
+  if (fpm <= -kLevelFpm)
+    return -1;
   return 0;
 }
 
-TrafficPanel traffic_panel(const std::vector<traffic::Nearby> &picture,
-                           TrafficFilter filter,
-                           const std::string &tracked,
-                           const std::string &followed) {
+TrafficPanel traffic_panel(const std::vector<traffic::Nearby> &picture, TrafficFilter filter,
+                           const std::string &tracked, const std::string &followed) {
   TrafficPanel result;
   result.available = true;
   result.tracked = tracked;
@@ -110,8 +115,7 @@ TrafficPanel traffic_panel(const std::vector<traffic::Nearby> &picture,
 
   for (const auto &n : picture) {
     bool pilot = n.identity.kind == traffic::TrafficKind::Participant;
-    if ((filter == TrafficFilter::pilots && !pilot) ||
-        (filter == TrafficFilter::ai && pilot)) {
+    if ((filter == TrafficFilter::pilots && !pilot) || (filter == TrafficFilter::ai && pilot)) {
       continue;
     }
 

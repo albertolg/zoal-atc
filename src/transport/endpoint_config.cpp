@@ -14,16 +14,12 @@ constexpr const char *kDefaultPath = "/plugin";
 std::string to_lower(std::string_view text) {
   std::string lowered(text);
   std::transform(lowered.begin(), lowered.end(), lowered.begin(),
-                 [](unsigned char c) {
-                   return static_cast<char>(std::tolower(c));
-                 });
+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return lowered;
 }
 
 std::string_view trim(std::string_view text) {
-  const auto is_space = [](unsigned char c) {
-    return std::isspace(c) != 0;
-  };
+  const auto is_space = [](unsigned char c) { return std::isspace(c) != 0; };
   while (!text.empty() && is_space(static_cast<unsigned char>(text.front()))) {
     text.remove_prefix(1);
   }
@@ -35,8 +31,8 @@ std::string_view trim(std::string_view text) {
 
 // Splits `authority` into host and optional port text, honouring the bracket
 // form so an IPv6 literal's own colons are not read as a port separator.
-bool split_authority(std::string_view authority, std::string &host,
-                     std::string_view &port_text, std::string &error) {
+bool split_authority(std::string_view authority, std::string &host, std::string_view &port_text,
+                     std::string &error) {
   if (!authority.empty() && authority.front() == '[') {
     const auto close = authority.find(']');
     if (close == std::string_view::npos) {
@@ -50,8 +46,7 @@ bool split_authority(std::string_view authority, std::string &host,
       return true;
     }
     if (rest.front() != ':') {
-      error = "unexpected text after IPv6 literal in `" +
-              std::string(authority) + "`";
+      error = "unexpected text after IPv6 literal in `" + std::string(authority) + "`";
       return false;
     }
     port_text = rest.substr(1);
@@ -69,8 +64,7 @@ bool split_authority(std::string_view authority, std::string &host,
   return true;
 }
 
-bool parse_port(std::string_view text, std::uint16_t &port,
-                std::string &error) {
+bool parse_port(std::string_view text, std::uint16_t &port, std::string &error) {
   if (text.empty()) {
     error = "empty port";
     return false;
@@ -179,8 +173,7 @@ std::string upsert_config_value(std::string_view text, std::string_view key,
       endings.back() = text.find("\r\n") != std::string_view::npos ? "\r\n" : "\n";
     }
     lines.push_back(assignment);
-    endings.emplace_back(text.find("\r\n") != std::string_view::npos ? "\r\n"
-                                                                    : "\n");
+    endings.emplace_back(text.find("\r\n") != std::string_view::npos ? "\r\n" : "\n");
   }
   // We are writing the file, so it ends like a text file should.
   if (!endings.empty() && endings.back().empty()) {
@@ -226,8 +219,7 @@ EndpointConfigResult parse_websocket_url(std::string_view url) {
     rest.remove_prefix(scheme_end + 3);
   }
   if (rest.empty()) {
-    return EndpointConfigResult::failure("no host in `" + std::string(trimmed) +
-                                         "`");
+    return EndpointConfigResult::failure("no host in `" + std::string(trimmed) + "`");
   }
 
   std::string_view authority = rest;
@@ -238,8 +230,8 @@ EndpointConfigResult parse_websocket_url(std::string_view url) {
   if (rest.front() == '[') {
     const auto close = rest.find(']');
     if (close == std::string_view::npos) {
-      return EndpointConfigResult::failure("unterminated IPv6 literal in `" +
-                                           std::string(trimmed) + "`");
+      return EndpointConfigResult::failure("unterminated IPv6 literal in `" + std::string(trimmed) +
+                                           "`");
     }
     search_from = close;
   }
@@ -256,8 +248,7 @@ EndpointConfigResult parse_websocket_url(std::string_view url) {
     return EndpointConfigResult::failure(error);
   }
   if (endpoint.host.empty()) {
-    return EndpointConfigResult::failure("no host in `" + std::string(trimmed) +
-                                         "`");
+    return EndpointConfigResult::failure("no host in `" + std::string(trimmed) + "`");
   }
 
   endpoint.port = kDefaultWsPort;
@@ -268,15 +259,12 @@ EndpointConfigResult parse_websocket_url(std::string_view url) {
   return EndpointConfigResult::success(std::move(endpoint));
 }
 
-EndpointConfigResult apply_config_text(std::string_view text,
-                                       WebSocketEndpoint base) {
+EndpointConfigResult apply_config_text(std::string_view text, WebSocketEndpoint base) {
   std::size_t line_start = 0;
   while (line_start <= text.size()) {
     const auto newline = text.find('\n', line_start);
-    const auto line_end = newline == std::string_view::npos ? text.size()
-                                                            : newline;
-    const std::string_view line =
-        trim(text.substr(line_start, line_end - line_start));
+    const auto line_end = newline == std::string_view::npos ? text.size() : newline;
+    const std::string_view line = trim(text.substr(line_start, line_end - line_start));
     line_start = line_end + 1;
 
     if (line.empty() || line.front() == '#' || line.front() == ';') {
@@ -301,8 +289,7 @@ EndpointConfigResult apply_config_text(std::string_view text,
     if (key == "url" || key == "console_url") {
       auto parsed = parse_websocket_url(value);
       if (!parsed.ok) {
-        return EndpointConfigResult::failure("config key `" + key + "`: " +
-                                             parsed.error);
+        return EndpointConfigResult::failure("config key `" + key + "`: " + parsed.error);
       }
       parsed.endpoint.auth_token = base.auth_token;
       // Carry the identity across the rebuild too, or key order in the file
@@ -313,15 +300,14 @@ EndpointConfigResult apply_config_text(std::string_view text,
       base = std::move(parsed.endpoint);
     } else if (key == "token" || key == "auth_token") {
       if (!token_is_safe(value)) {
-        return EndpointConfigResult::failure(
-            "config key `" + key + "`: token contains a control character");
+        return EndpointConfigResult::failure("config key `" + key +
+                                             "`: token contains a control character");
       }
       base.auth_token = value;
     } else if (key == "client_id") {
       // Interpolated into a JSON frame, so the same character fence the token
       // gets: a quote or control character here would forge fields of its own.
-      if (!token_is_safe(value) ||
-          value.find('"') != std::string::npos ||
+      if (!token_is_safe(value) || value.find('"') != std::string::npos ||
           value.find('\\') != std::string::npos) {
         return EndpointConfigResult::failure(
             "config key `client_id`: contains an unsafe character");
@@ -331,8 +317,8 @@ EndpointConfigResult apply_config_text(std::string_view text,
       // Interpolated into a JSON frame like client_id, so the same fence.
       if (!token_is_safe(value) || value.find('"') != std::string::npos ||
           value.find('\\') != std::string::npos) {
-        return EndpointConfigResult::failure(
-            "config key `" + key + "`: contains an unsafe character");
+        return EndpointConfigResult::failure("config key `" + key +
+                                             "`: contains an unsafe character");
       }
       base.simbrief_id = value;
     } else if (key == "language") {
@@ -350,113 +336,112 @@ EndpointConfigResult apply_config_text(std::string_view text,
 }
 
 std::string default_config_template() {
-  return
-      "# zoal-atc plugin configuration\n"
-      "#\n"
-      "# Every setting here is on the panel's Settings tab too, and the tab is\n"
-      "# the easier way to change them: this file is what the tab writes, and\n"
-      "# editing it here works just as well.\n"
-      "#\n"
-      "# Where the ATC console is. Leave `url` commented to use the hosted\n"
-      "# console, wss://atc.zoal.app/plugin -- that is the default and it is\n"
-      "# what you want unless you are running a console yourself.\n"
-      "#\n"
-      "# Uncomment it to point the plugin somewhere else; a console you run on\n"
-      "# this machine listens on 8765. Omitting the port means the scheme\n"
-      "# default (80), so a local console needs its port spelled out.\n"
-      "# wss:// is not supported: this plugin has no TLS layer and refuses to\n"
-      "# connect rather than quietly sending your audio in the clear.\n"
-      "#\n"
-      "# url = ws://127.0.0.1:8765/plugin\n"
-      "\n"
-      "# Shared secret for a console that requires one. It is sent as an\n"
-      "# Authorization: Bearer header, and must match ZOAL_ATC_PLUGIN_TOKEN in\n"
-      "# the console's environment. Over ws:// it crosses the network in\n"
-      "# cleartext, so treat it as a gate against strangers finding an open\n"
-      "# endpoint, not as transport security.\n"
-      "#\n"
-      "# You can also set this in the sim, on the in-sim panel's Settings tab.\n"
-      "# Saving there rewrites this line and reconnects, so you can see whether\n"
-      "# the console accepts it. Editing here works too; the plugin reads this\n"
-      "# file at startup.\n"
-      "#\n"
-      "# token = your-shared-secret\n"
-      "\n"
-      "# Identity for this plugin installation. The plugin generates one on\n"
-      "# first run and appends it below, so you do not need to set this. The\n"
-      "# console uses it to tell connected aircraft apart; copying it to\n"
-      "# another machine makes both look like the same aircraft.\n"
-      "#\n"
-      "# client_id = 0123456789abcdef\n"
-      "\n"
-      "# Your SimBrief pilot ID. The console fetches this aircraft's flight\n"
-      "# plan with it, which is how a pilot flying against someone else's\n"
-      "# console gets an OFP at all - there is no UI on your side to type\n"
-      "# it into. Leave it unset to fly without one.\n"
-      "#\n"
-      "# simbrief_id = your-simbrief-id\n"
-      "\n"
-      "# Group flight mode. For flying with friends rather than filing a plan\n"
-      "# for the sake of it: with it on, ATC calls you the callsign in\n"
-      "# own_callsign instead of the one your simulator reports from your\n"
-      "# SimBrief plan. Your filed plan, route and clearances are the same\n"
-      "# either way. The panel's Settings tab writes both lines.\n"
-      "#\n"
-      "# group_flight = false\n"
-      "# own_callsign = DAL123\n"
-      "\n"
-      "# The folder of CSL aircraft models other pilots and the console's\n"
-      "# traffic are drawn with. Leave it unset to use the plugin's own\n"
-      "# Resources/CSL or the models IVAO, LiveTraffic, xPilot or X-Ivap\n"
-      "# installed. Choosing a folder on the panel's Traffic tab writes this\n"
-      "# line. A path may not contain '#'.\n"
-      "#\n"
-      "# csl_path = /path/to/CSL\n"
-      "\n"
-      "# Which whisper model hears you on push-to-talk: small (the one the\n"
-      "# plugin ships), medium or large. A larger one hears clipped and\n"
-      "# accented calls better and takes about three times as long and as\n"
-      "# much memory. It is downloaded into the plugin's models folder the\n"
-      "# first time it is chosen, and used from the start after that. The\n"
-      "# panel's Settings tab writes this line.\n"
-      "#\n"
-      "# stt_model = small\n"
-      "\n"
-      "# Where whisper runs: gpu (the default) or cpu. The GPU (Metal on a\n"
-      "# Mac, Vulkan elsewhere) is quickest but shares the graphics card with\n"
-      "# X-Plane; if the picture stutters as you let go of push-to-talk, try\n"
-      "# cpu. The panel's Settings tab writes this line.\n"
-      "#\n"
-      "# stt_device = gpu\n"
-      "\n"
-      "# How big the HUD is drawn, text and all. 1 (the default) is the size it\n"
-      "# is designed at, 1.25 a quarter bigger, 0.75 a quarter smaller. From 0.5\n"
-      "# to 3. Read when X-Plane starts. The panel's Settings > HUD writes this\n"
-      "# line.\n"
-      "#\n"
-      "# hud_scale = 1.0\n"
-      "#\n"
-      "# Whether the taxi route Ground cleared is lit in the cockpit once read\n"
-      "# back: always (the default), matching (only when the route matches the\n"
-      "# runway ahead) or off. The panel's Settings > Cockpit writes this line.\n"
-      "#\n"
-      "# taxi_lights = always\n"
-      "#\n"
-      "# How many lights a second the pulse runs along the greens, from 0.5 to\n"
-      "# 60. 0 leaves them steady. Read when X-Plane starts. The panel's\n"
-      "# Settings > Cockpit writes this line.\n"
-      "#\n"
-      "# taxi_lights_pulse = 20\n"
-      "#\n"
-      "# Only your own exchanges with ATC in the panel's radio log (default false).\n"
-      "# radio_own_only = false\n"
-      "#\n"
-      "# When the callsign tags over other aircraft are drawn: all (every\n"
-      "# view), no_cockpit (every view but the ones from inside the\n"
-      "# aircraft) or off. The panel's Traffic tab and Settings tab write\n"
-      "# this line.\n"
-      "#\n"
-      "# traffic_label_mode = all\n";
+  return "# zoal-atc plugin configuration\n"
+         "#\n"
+         "# Every setting here is on the panel's Settings tab too, and the tab is\n"
+         "# the easier way to change them: this file is what the tab writes, and\n"
+         "# editing it here works just as well.\n"
+         "#\n"
+         "# Where the ATC console is. Leave `url` commented to use the hosted\n"
+         "# console, wss://atc.zoal.app/plugin -- that is the default and it is\n"
+         "# what you want unless you are running a console yourself.\n"
+         "#\n"
+         "# Uncomment it to point the plugin somewhere else; a console you run on\n"
+         "# this machine listens on 8765. Omitting the port means the scheme\n"
+         "# default (80), so a local console needs its port spelled out.\n"
+         "# wss:// is not supported: this plugin has no TLS layer and refuses to\n"
+         "# connect rather than quietly sending your audio in the clear.\n"
+         "#\n"
+         "# url = ws://127.0.0.1:8765/plugin\n"
+         "\n"
+         "# Shared secret for a console that requires one. It is sent as an\n"
+         "# Authorization: Bearer header, and must match ZOAL_ATC_PLUGIN_TOKEN in\n"
+         "# the console's environment. Over ws:// it crosses the network in\n"
+         "# cleartext, so treat it as a gate against strangers finding an open\n"
+         "# endpoint, not as transport security.\n"
+         "#\n"
+         "# You can also set this in the sim, on the in-sim panel's Settings tab.\n"
+         "# Saving there rewrites this line and reconnects, so you can see whether\n"
+         "# the console accepts it. Editing here works too; the plugin reads this\n"
+         "# file at startup.\n"
+         "#\n"
+         "# token = your-shared-secret\n"
+         "\n"
+         "# Identity for this plugin installation. The plugin generates one on\n"
+         "# first run and appends it below, so you do not need to set this. The\n"
+         "# console uses it to tell connected aircraft apart; copying it to\n"
+         "# another machine makes both look like the same aircraft.\n"
+         "#\n"
+         "# client_id = 0123456789abcdef\n"
+         "\n"
+         "# Your SimBrief pilot ID. The console fetches this aircraft's flight\n"
+         "# plan with it, which is how a pilot flying against someone else's\n"
+         "# console gets an OFP at all - there is no UI on your side to type\n"
+         "# it into. Leave it unset to fly without one.\n"
+         "#\n"
+         "# simbrief_id = your-simbrief-id\n"
+         "\n"
+         "# Group flight mode. For flying with friends rather than filing a plan\n"
+         "# for the sake of it: with it on, ATC calls you the callsign in\n"
+         "# own_callsign instead of the one your simulator reports from your\n"
+         "# SimBrief plan. Your filed plan, route and clearances are the same\n"
+         "# either way. The panel's Settings tab writes both lines.\n"
+         "#\n"
+         "# group_flight = false\n"
+         "# own_callsign = DAL123\n"
+         "\n"
+         "# The folder of CSL aircraft models other pilots and the console's\n"
+         "# traffic are drawn with. Leave it unset to use the plugin's own\n"
+         "# Resources/CSL or the models IVAO, LiveTraffic, xPilot or X-Ivap\n"
+         "# installed. Choosing a folder on the panel's Traffic tab writes this\n"
+         "# line. A path may not contain '#'.\n"
+         "#\n"
+         "# csl_path = /path/to/CSL\n"
+         "\n"
+         "# Which whisper model hears you on push-to-talk: small (the one the\n"
+         "# plugin ships), medium or large. A larger one hears clipped and\n"
+         "# accented calls better and takes about three times as long and as\n"
+         "# much memory. It is downloaded into the plugin's models folder the\n"
+         "# first time it is chosen, and used from the start after that. The\n"
+         "# panel's Settings tab writes this line.\n"
+         "#\n"
+         "# stt_model = small\n"
+         "\n"
+         "# Where whisper runs: gpu (the default) or cpu. The GPU (Metal on a\n"
+         "# Mac, Vulkan elsewhere) is quickest but shares the graphics card with\n"
+         "# X-Plane; if the picture stutters as you let go of push-to-talk, try\n"
+         "# cpu. The panel's Settings tab writes this line.\n"
+         "#\n"
+         "# stt_device = gpu\n"
+         "\n"
+         "# How big the HUD is drawn, text and all. 1 (the default) is the size it\n"
+         "# is designed at, 1.25 a quarter bigger, 0.75 a quarter smaller. From 0.5\n"
+         "# to 3. Read when X-Plane starts. The panel's Settings > HUD writes this\n"
+         "# line.\n"
+         "#\n"
+         "# hud_scale = 1.0\n"
+         "#\n"
+         "# Whether the taxi route Ground cleared is lit in the cockpit once read\n"
+         "# back: always (the default), matching (only when the route matches the\n"
+         "# runway ahead) or off. The panel's Settings > Cockpit writes this line.\n"
+         "#\n"
+         "# taxi_lights = always\n"
+         "#\n"
+         "# How many lights a second the pulse runs along the greens, from 0.5 to\n"
+         "# 60. 0 leaves them steady. Read when X-Plane starts. The panel's\n"
+         "# Settings > Cockpit writes this line.\n"
+         "#\n"
+         "# taxi_lights_pulse = 20\n"
+         "#\n"
+         "# Only your own exchanges with ATC in the panel's radio log (default false).\n"
+         "# radio_own_only = false\n"
+         "#\n"
+         "# When the callsign tags over other aircraft are drawn: all (every\n"
+         "# view), no_cockpit (every view but the ones from inside the\n"
+         "# aircraft) or off. The panel's Traffic tab and Settings tab write\n"
+         "# this line.\n"
+         "#\n"
+         "# traffic_label_mode = all\n";
 }
 
 std::string host_header(const WebSocketEndpoint &endpoint) {

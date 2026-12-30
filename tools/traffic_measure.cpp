@@ -31,11 +31,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
-#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -112,9 +112,7 @@ std::string group(const std::string &phase, const Sample &s, double field_ft) {
 // The signed turn from b to a, in (-180, 180].
 double angle_err_signed(double a, double b) { return std::fmod(a - b + 540.0, 360.0) - 180.0; }
 
-double angle_err(double a, double b) {
-  return std::abs(std::fmod(a - b + 540.0, 360.0) - 180.0);
-}
+double angle_err(double a, double b) { return std::abs(std::fmod(a - b + 540.0, 360.0) - 180.0); }
 
 struct Point {
   double x = 0, y = 0; // metres east/north of an origin
@@ -128,7 +126,8 @@ Point local(const Sample &s, double lat0, double lon0) {
 struct Stats {
   std::vector<double> pos, accel, hdg_kink, pitch_kink, roll_kink;
   double alt = 0, hdg = 0, roll = 0, ref_accel = 0;
-  void add(double p, double a, double drawn_accel, double reference_accel, double h, double r, bool has_accel) {
+  void add(double p, double a, double drawn_accel, double reference_accel, double h, double r,
+           bool has_accel) {
     pos.push_back(p);
     if (has_accel) {
       accel.push_back(drawn_accel);
@@ -208,9 +207,9 @@ std::map<std::string, Stats> render(const Feed &feed, double delay, double from,
     auto kink = [](const double *v) { return std::abs(v[2] - 2 * v[1] + v[0]) / kFrame; };
     const Point dp = local(*d, lat0, lon0), rp = local(*r, lat0, lon0);
     const std::string phase = group(truth[phase_at].phase, truth[phase_at].s, field_ft);
-    out[phase].add(std::hypot(dp.x - rp.x, dp.y - rp.y), std::abs(d->alt_ft_msl - r->alt_ft_msl), drawn_accel,
-                   reference_accel,
-                   angle_err(d->heading_deg, r->heading_deg), std::abs(d->roll_deg - r->roll_deg), have == 3);
+    out[phase].add(std::hypot(dp.x - rp.x, dp.y - rp.y), std::abs(d->alt_ft_msl - r->alt_ft_msl),
+                   drawn_accel, reference_accel, angle_err(d->heading_deg, r->heading_deg),
+                   std::abs(d->roll_deg - r->roll_deg), have == 3);
     if (have == 3) {
       out[phase].hdg_kink.push_back(kink(hdg));
       out[phase].pitch_kink.push_back(kink(pitch));
@@ -237,12 +236,15 @@ Reference truth_reference(const std::vector<Row> &truth) {
   };
 }
 
-void print(const std::string &file, const std::string &feed, const std::map<std::string, Stats> &stats) {
+void print(const std::string &file, const std::string &feed,
+           const std::map<std::string, Stats> &stats) {
   for (const auto &[phase, s] : stats) {
-    std::printf("| %s | %s | %s | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.2f | %.2f | %.2f |\n",
-                file.c_str(), feed.c_str(), phase.c_str(), Stats::pct(s.pos, 0.95), Stats::pct(s.pos, 1.0), s.alt,
-                s.hdg, s.roll, Stats::pct(s.accel, 0.99), Stats::pct(s.accel, 1.0), s.ref_accel,
-                Stats::pct(s.hdg_kink, 1.0), Stats::pct(s.pitch_kink, 1.0), Stats::pct(s.roll_kink, 1.0));
+    std::printf("| %s | %s | %s | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.2f | "
+                "%.2f | %.2f |\n",
+                file.c_str(), feed.c_str(), phase.c_str(), Stats::pct(s.pos, 0.95),
+                Stats::pct(s.pos, 1.0), s.alt, s.hdg, s.roll, Stats::pct(s.accel, 0.99),
+                Stats::pct(s.accel, 1.0), s.ref_accel, Stats::pct(s.hdg_kink, 1.0),
+                Stats::pct(s.pitch_kink, 1.0), Stats::pct(s.roll_kink, 1.0));
   }
 }
 
@@ -327,7 +329,9 @@ void measure_real(const std::string &name, const std::vector<Row> &truth) {
     s.t_s = sim_on_console[i];
     reference_smoother->add(s);
   }
-  Reference reference = [reference_smoother](double at) { return reference_smoother->evaluate(at); };
+  Reference reference = [reference_smoother](double at) {
+    return reference_smoother->evaluate(at);
+  };
   const double field = 0.0;
   const double from = truth.front().s.t_s + 5.0, to = truth.back().s.t_s;
   struct Variant {
@@ -335,13 +339,13 @@ void measure_real(const std::string &name, const std::vector<Row> &truth) {
     double cap;
     bool sim;
   };
-  for (const Variant &v : {Variant{"native, arrival stamp (today)", 0.0, false},
-                           Variant{"2 Hz cap, arrival stamp", 0.45, false},
-                           Variant{"1 Hz cap, arrival stamp", 0.95, false},
-                           Variant{"native, sim clock", 0.0, true},
-                           Variant{"2 Hz cap, sim clock", 0.45, true},
-                           Variant{"1 Hz cap, sim clock", 0.95, true}}) {
-    print(name, v.label, render(feed_of(v.cap, v.sim), kParticipantDelay, from, to, reference, truth, field));
+  for (const Variant &v :
+       {Variant{"native, arrival stamp (today)", 0.0, false},
+        Variant{"2 Hz cap, arrival stamp", 0.45, false},
+        Variant{"1 Hz cap, arrival stamp", 0.95, false}, Variant{"native, sim clock", 0.0, true},
+        Variant{"2 Hz cap, sim clock", 0.45, true}, Variant{"1 Hz cap, sim clock", 0.95, true}}) {
+    print(name, v.label,
+          render(feed_of(v.cap, v.sim), kParticipantDelay, from, to, reference, truth, field));
   }
 }
 
@@ -359,7 +363,9 @@ int main(int argc, char **argv) {
     }
   }
   std::sort(files.begin(), files.end());
-  std::printf("| truth | feed | phase | pos p95 m | pos max m | alt max ft | hdg max ° | roll max ° | drawn accel p99 m/s² | drawn accel max m/s² | reference accel max m/s² | heading rate step max °/s | pitch rate step max °/s | roll rate step max °/s |\n");
+  std::printf("| truth | feed | phase | pos p95 m | pos max m | alt max ft | hdg max ° | roll max "
+              "° | drawn accel p99 m/s² | drawn accel max m/s² | reference accel max m/s² | "
+              "heading rate step max °/s | pitch rate step max °/s | roll rate step max °/s |\n");
   std::printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
   for (const auto &path : files) {
     const auto truth = read_truth(path.string());

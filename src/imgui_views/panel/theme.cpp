@@ -1,14 +1,11 @@
-#include "panel/canvas.hpp"
 #include "panel/theme.hpp"
 #include "kit.hpp"
+#include "panel/canvas.hpp"
 
 // The panel's palette, one per theme, and the seat colour a HudTone maps to.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
 using gui::HudTheme;
 using gui::HudTone;
-using gui::PanelSession;
-using zoal_atc::gui::tr;
 
 Palette graphite() {
   Palette p{};

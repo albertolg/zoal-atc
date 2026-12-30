@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/components/label_mode.hpp"
+#include "panel/canvas.hpp"
 #include "panel/widgets.hpp"
 
 #include <algorithm>
@@ -12,8 +12,7 @@ using zoal_atc::gui::tr;
 // The three modes, and the words each is called. One list, so the Traffic
 // tab's chooser and Settings' row cannot drift apart.
 const std::vector<gui::LabelMode> &label_modes() {
-  static const std::vector<gui::LabelMode> kModes{gui::LabelMode::all,
-                                                  gui::LabelMode::no_cockpit,
+  static const std::vector<gui::LabelMode> kModes{gui::LabelMode::all, gui::LabelMode::no_cockpit,
                                                   gui::LabelMode::off};
   return kModes;
 }
@@ -28,8 +27,8 @@ float label_mode_picker(const Canvas &canvas, PanelSession &session, float left,
                         bool ready) {
   const std::vector<gui::LabelMode> &modes = label_modes();
   const gui::LabelMode chosen = session.label_mode();
-  const int selected = static_cast<int>(
-      std::find(modes.begin(), modes.end(), chosen) - modes.begin());
+  const int selected =
+      static_cast<int>(std::find(modes.begin(), modes.end(), chosen) - modes.begin());
   const std::vector<std::string> labels = label_mode_labels();
   float width = 0.0f;
   const int picked = segmented_at(canvas, "label_mode", left, y, labels, selected, &width);

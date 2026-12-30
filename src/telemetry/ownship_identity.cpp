@@ -4,8 +4,7 @@
 
 namespace zoal_atc::telemetry {
 
-AircraftIdentity ownship_identity(std::int32_t mode_s_id,
-                                  const std::vector<char> &flight_id,
+AircraftIdentity ownship_identity(std::int32_t mode_s_id, const std::vector<char> &flight_id,
                                   const std::vector<char> &icao_type) {
   AircraftIdentity out;
   out.mode_s_id = mode_s_id;
@@ -14,8 +13,7 @@ AircraftIdentity ownship_identity(std::int32_t mode_s_id,
   return out;
 }
 
-std::string tcas_string_at(const std::vector<char> &blob, int index,
-                           int slot_width) {
+std::string tcas_string_at(const std::vector<char> &blob, int index, int slot_width) {
   if (index < 0 || slot_width <= 0) {
     return {};
   }
@@ -23,8 +21,7 @@ std::string tcas_string_at(const std::vector<char> &blob, int index,
   if (base < 0 || base >= static_cast<int>(blob.size())) {
     return {};
   }
-  const int end =
-      std::min(base + slot_width, static_cast<int>(blob.size()));
+  const int end = std::min(base + slot_width, static_cast<int>(blob.size()));
 
   std::string out;
   out.reserve(static_cast<std::size_t>(slot_width));
@@ -60,8 +57,7 @@ std::string normalise_callsign(std::string_view text) {
   // at all: "  dal-123  " is DAL 123.
   bool pending_space = false;
   for (const char raw : text) {
-    const char c = (raw >= 'a' && raw <= 'z') ? static_cast<char>(raw - 'a' + 'A')
-                                              : raw;
+    const char c = (raw >= 'a' && raw <= 'z') ? static_cast<char>(raw - 'a' + 'A') : raw;
     if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
       if (pending_space && !out.empty()) {
         out.push_back(' ');

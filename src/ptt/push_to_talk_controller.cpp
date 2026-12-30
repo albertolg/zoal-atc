@@ -5,8 +5,7 @@
 
 namespace zoal_atc::ptt {
 
-PushToTalkController::PushToTalkController(AudioRecorder &recorder,
-                                           PttEventSink &sink,
+PushToTalkController::PushToTalkController(AudioRecorder &recorder, PttEventSink &sink,
                                            PushToTalkConfig config)
     : recorder_(recorder), sink_(sink), config_(config) {}
 
@@ -68,8 +67,7 @@ void PushToTalkController::reset_fault() {
   }
 }
 
-void PushToTalkController::finish_recording(std::uint64_t now_ms,
-                                            PttEndReason reason) {
+void PushToTalkController::finish_recording(std::uint64_t now_ms, PttEndReason reason) {
   AudioBuffer audio;
   RecorderStatus status = recorder_.stop(audio);
   if (!status.ok) {
@@ -102,8 +100,7 @@ void PushToTalkController::finish_recording(std::uint64_t now_ms,
   sink_.publish(std::move(event));
 }
 
-void PushToTalkController::publish_ignored(std::uint64_t now_ms,
-                                           PttIgnoreReason reason) {
+void PushToTalkController::publish_ignored(std::uint64_t now_ms, PttIgnoreReason reason) {
   PttEvent event;
   event.type = PttEventType::Ignored;
   event.sequence = active_sequence_;
@@ -112,8 +109,7 @@ void PushToTalkController::publish_ignored(std::uint64_t now_ms,
   sink_.publish(std::move(event));
 }
 
-void PushToTalkController::publish_error(std::uint64_t now_ms,
-                                         std::string message) {
+void PushToTalkController::publish_error(std::uint64_t now_ms, std::string message) {
   PttEvent event;
   event.type = PttEventType::Error;
   event.sequence = active_sequence_;

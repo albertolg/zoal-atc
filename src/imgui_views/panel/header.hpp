@@ -12,12 +12,12 @@ constexpr float kMastHeight = 44.0f;
 constexpr float kTabsHeight = 36.0f;
 
 // The console's verdict, at the mast's right: reachable, or why not.
-void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready,
-                 const std::string &value, float *out_left);
+void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready, const std::string &value,
+                 float *out_left);
 
 // The round handle the HUD uses, so the two read as one instrument.
-bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter,
-                  Icon which, ImU32 colour);
+bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter, Icon which,
+                  ImU32 colour);
 
 // The mast: the close handle, the console's verdict, and the panel's name.
 void mast(const Canvas &canvas, PanelSession &session, ImVec2 min, float width,

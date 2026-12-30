@@ -1,14 +1,15 @@
 #include "panel_window.hpp"
 
+#include "../imgui_views/kit.hpp"
+#include "../imgui_views/panel/view.hpp"
 #include "hud_window.hpp"
 #include "imgui_window.hpp"
 #include "plugin_flight_log.hpp"
 #include "plugin_runtime.hpp"
+#include "plugin_typeface.hpp"
 #include "traffic_layer.hpp"
-#include "zoal_atc/gui/panel_paths.hpp"
+#include "wall_clock.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
-#include "../imgui_views/kit.hpp"
-#include "../imgui_views/panel/view.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>
@@ -17,9 +18,7 @@
 #include <XPLMUtilities.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
-#include <filesystem>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -65,15 +64,7 @@ void panel_log(const std::string &message) {
   XPLMDebugString(("[zoal-atc panel] " + message + "\n").c_str());
 }
 
-std::uint64_t steady_now() {
-  return g_panel && g_panel->steady_ms ? g_panel->steady_ms() : 0;
-}
-
-std::int64_t wall_now() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(
-             std::chrono::system_clock::now().time_since_epoch())
-      .count();
-}
+std::uint64_t steady_now() { return g_panel && g_panel->steady_ms ? g_panel->steady_ms() : 0; }
 
 // The Traffic tab's presses, into the traffic layer (run from the flight
 // loop, after the frame, like every press).
@@ -88,8 +79,7 @@ const ui::TrafficActions kTrafficActions{
 };
 
 void build() {
-  ui::PanelFrame frame{g_panel->version, steady_now(), wall_now(),
-                       &g_panel->later};
+  ui::PanelFrame frame{g_panel->version, steady_now(), wall_clock_ms(), &g_panel->later};
   // Only the tab that shows it pays for the picture.
   gui::TrafficPanel traffic;
   if (g_panel->state.tab == ui::kTrafficTab) {
@@ -101,8 +91,7 @@ void build() {
     return plugin::g_logbook ? plugin::g_logbook->read_log(flight) : std::nullopt;
   };
   frame.traffic_actions = &kTrafficActions;
-  g_panel->last = ui::draw_panel(*g_panel->session, g_panel->state,
-                                 g_panel->face, frame);
+  g_panel->last = ui::draw_panel(*g_panel->session, g_panel->state, g_panel->face, frame);
 }
 
 // Centred on the main screen the first time it opens; where the pilot left it
@@ -159,18 +148,6 @@ void install_menu() {
   }
 }
 
-std::filesystem::path plugin_dir() {
-  char binary[1024] = {};
-  XPLMGetPluginInfo(XPLMGetMyID(), nullptr, binary, nullptr, nullptr);
-  return std::filesystem::path(gui::plugin_root_from_binary_path(binary));
-}
-
-std::filesystem::path xplane_fonts_dir() {
-  char system_path[1024] = {};
-  XPLMGetSystemPath(system_path);
-  return std::filesystem::path(system_path) / "Resources" / "fonts";
-}
-
 } // namespace
 
 void start_panel(const PanelConfig &config) {
@@ -186,8 +163,7 @@ void start_panel(const PanelConfig &config) {
   options.resizable = true;
   options.min_width = kMinWidth;
   options.min_height = kMinHeight;
-  g_panel->window = std::make_unique<ImguiWindow>(
-      0, kOpenHeight, kOpenWidth, 0, build, options);
+  g_panel->window = std::make_unique<ImguiWindow>(0, kOpenHeight, kOpenWidth, 0, build, options);
   if (!g_panel->window->valid()) {
     panel_log("X-Plane did not create the panel window (it needs X-Plane "
               "12.4.4 or newer)");
@@ -197,8 +173,7 @@ void start_panel(const PanelConfig &config) {
   {
     ImGuiContext *previous = ImGui::GetCurrentContext();
     ImGui::SetCurrentContext(g_panel->window->context());
-    g_panel->face = ui::load_typeface(plugin_dir() / "fonts", xplane_fonts_dir(),
-                                      panel_log);
+    g_panel->face = load_plugin_typeface(panel_log);
     ui::setup_panel_style();
     ImGui::SetCurrentContext(previous);
   }
@@ -210,8 +185,7 @@ void start_panel(const PanelConfig &config) {
   }
   g_panel->session->attach(steady_now());
 
-  g_panel->command =
-      XPLMCreateCommand(kPanelCommandName, "zoal-atc: Toggle the radio panel");
+  g_panel->command = XPLMCreateCommand(kPanelCommandName, "zoal-atc: Toggle the radio panel");
   XPLMRegisterCommandHandler(g_panel->command, toggle_handler, 1, nullptr);
   install_menu();
   panel_log("ready; open it with Plugins > zoal-atc > Toggle Panel or bind " +
@@ -272,7 +246,7 @@ void tick_panel() {
     g_panel->dragging = false;
   }
 
-  g_panel->session->pump(steady_now(), wall_now());
+  g_panel->session->pump(steady_now(), wall_clock_ms());
   // Text is rasterized for the screen's real density: X-Plane reports its UI
   // scale but not the display's, so twice the UI scale keeps it sharp on a
   // Retina screen and a scaled one alike (as the HUD does).

@@ -1,13 +1,13 @@
 #include "traffic_labels.hpp"
 
+#include "../imgui_views/kit.hpp"
+#include "../imgui_views/traffic_labels_view.hpp"
 #include "hud_window.hpp"
 #include "imgui_window.hpp"
 #include "panel_window.hpp"
+#include "plugin_typeface.hpp"
 #include "zoal_atc/gui/hud_layout.hpp"
-#include "zoal_atc/gui/panel_paths.hpp"
 #include "zoal_atc/traffic/screen_projection.hpp"
-#include "../imgui_views/kit.hpp"
-#include "../imgui_views/traffic_labels_view.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>
@@ -15,7 +15,6 @@
 #include <XPLMUtilities.h>
 
 #include <algorithm>
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <utility>
@@ -43,7 +42,7 @@ struct Labels {
   std::map<int, std::unique_ptr<Overlay>> overlays;
   std::function<std::vector<Target>()> targets;
   bool enabled = false;
-  bool shown = true; // the pilot's toggle
+  bool shown = true;                         // the pilot's toggle
   gui::LabelMode mode = gui::LabelMode::all; // the pilot's setting
   XPLMCommandRef command = nullptr;
   XPLMDataRef world = nullptr;
@@ -62,9 +61,7 @@ void log(const std::string &line) {
 // Is this the view from outside the aircraft? Read in a draw callback, so like
 // the camera matrices below it is that view's, not the desktop's. A sim with no
 // such dataref is taken to be outside, and tags as it did before the setting.
-bool view_is_external() {
-  return !g_labels->external || XPLMGetDatai(g_labels->external) != 0;
-}
+bool view_is_external() { return !g_labels->external || XPLMGetDatai(g_labels->external) != 0; }
 
 // Read the camera matrices during each monitor's draw callback. They belong
 // to that 3-D view, so the normalised point must be mapped onto that monitor's
@@ -89,8 +86,8 @@ void build(const ui::Typeface &face) {
 
   std::vector<ui::PlacedLabel> placed;
   for (Target &target : g_labels->targets()) {
-    const auto at = traffic::project_to_screen(world, projection, target.x, target.y,
-                                               target.z, zero_to_one);
+    const auto at =
+        traffic::project_to_screen(world, projection, target.x, target.y, target.z, zero_to_one);
     if (!at) {
       continue;
     }
@@ -105,16 +102,9 @@ void build(const ui::Typeface &face) {
   ui::draw_traffic_labels(std::move(placed), hud_theme(), face);
 }
 
-std::filesystem::path plugin_fonts_dir() {
-  char binary[1024] = {};
-  XPLMGetPluginInfo(XPLMGetMyID(), nullptr, binary, nullptr, nullptr);
-  return std::filesystem::path(gui::plugin_root_from_binary_path(binary)) / "fonts";
-}
-
 using Views = std::map<int, gui::ScreenRect>;
 
-void receive_monitor(int monitor, int left, int top, int right, int bottom,
-                     void *refcon) {
+void receive_monitor(int monitor, int left, int top, int right, int bottom, void *refcon) {
   if (right > left && top > bottom) {
     static_cast<Views *>(refcon)->emplace(monitor, gui::ScreenRect{left, top, right, bottom});
   }
@@ -151,10 +141,7 @@ std::unique_ptr<Overlay> create_overlay(int monitor, const gui::ScreenRect &scre
   }
   ImGuiContext *previous = ImGui::GetCurrentContext();
   ImGui::SetCurrentContext(overlay->window->context());
-  char system_path[1024] = {};
-  XPLMGetSystemPath(system_path);
-  overlay->face = ui::load_typeface(
-      plugin_fonts_dir(), std::filesystem::path(system_path) / "Resources" / "fonts", log);
+  overlay->face = load_plugin_typeface(log);
   ImGui::SetCurrentContext(previous);
   return overlay;
 }
@@ -197,8 +184,8 @@ bool sync_overlays() {
 }
 
 void apply_visibility() {
-  const bool visible = g_labels->enabled && g_labels->shown &&
-                       g_labels->mode != gui::LabelMode::off;
+  const bool visible =
+      g_labels->enabled && g_labels->shown && g_labels->mode != gui::LabelMode::off;
   if (visible) {
     sync_overlays();
   }

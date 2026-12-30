@@ -1,9 +1,9 @@
 #ifndef ZOAL_ATC_UI_PANEL_THEME_HPP
 #define ZOAL_ATC_UI_PANEL_THEME_HPP
 
+#include "imgui.h"
 #include "zoal_atc/gui/hud_model.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
-#include "imgui.h"
 
 // The panel's palette, one per theme, and the colour a HudTone wears on a
 // seat. The HUD has its own (hud_palette.hpp): it is drawn over the sky rather
@@ -26,7 +26,6 @@ struct Palette {
   // The swatch a theme card shows for itself, whatever theme is worn.
   unsigned swatch_bg, swatch_text, swatch_accent, swatch_active;
 };
-
 
 // The theme's palette. Three of them exist, so each is built once.
 const Palette &palette(gui::HudTheme theme);

@@ -49,8 +49,7 @@ public:
   };
 
   // Created hidden, at the given global boxel rectangle (y up).
-  ImguiWindow(int left, int top, int right, int bottom, BuildFn build,
-              Options options);
+  ImguiWindow(int left, int top, int right, int bottom, BuildFn build, Options options);
   ImguiWindow(int left, int top, int right, int bottom, BuildFn build)
       : ImguiWindow(left, top, right, bottom, std::move(build), Options{}) {}
   ~ImguiWindow();
@@ -81,14 +80,11 @@ public:
 
 private:
   static void draw_cb(XPLMWindowID, void *refcon);
-  static int click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status,
-                      void *refcon);
-  static int right_click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status,
-                            void *refcon);
+  static int click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status, void *refcon);
+  static int right_click_cb(XPLMWindowID, int x, int y, XPLMMouseStatus status, void *refcon);
   static void key_cb(XPLMWindowID, char, XPLMKeyFlags, char, void *, int);
   static XPLMCursorStatus cursor_cb(XPLMWindowID, int x, int y, void *refcon);
-  static int wheel_cb(XPLMWindowID, int x, int y, int wheel, int clicks,
-                      void *refcon);
+  static int wheel_cb(XPLMWindowID, int x, int y, int wheel, int clicks, void *refcon);
 
   void draw();
   int click(int x, int y, XPLMMouseStatus status, int button);

@@ -39,12 +39,18 @@ const Row kRows[] = {
      "Tieni premuto il pulsante di trasmissione o scrivi una trasmissione qui sotto."},
     {"Only me and ATC in the radio log", "Solo yo y ATC en el registro de radio",
      "Seulement moi et l'ATC dans le journal radio", "Solo io e ATC nel log radio"},
-    {"The radio log on Home shows only your conversation with the controller. Off, it also shows what other aircraft and their controllers say.",
-     "El registro de radio de Inicio muestra solo su conversación con el controlador. Desactivado, muestra también lo que dicen otras aeronaves y sus controladores.",
-     "Le journal radio de l'accueil n'affiche que votre échange avec le contrôleur. Désactivé, il affiche aussi ce que disent les autres aéronefs et leurs contrôleurs.",
-     "Il log radio della Home mostra solo la tua conversazione con il controllore. Disattivato, mostra anche ciò che dicono gli altri aerei e i loro controllori."},
-    {"1 new transmission", "1 transmisión nueva", "1 nouvelle transmission", "1 nuova trasmissione"},
-    {" new transmissions", " transmisiones nuevas", " nouvelles transmissions", " nuove trasmissioni"},
+    {"The radio log on Home shows only your conversation with the controller. Off, it also shows "
+     "what other aircraft and their controllers say.",
+     "El registro de radio de Inicio muestra solo su conversación con el controlador. Desactivado, "
+     "muestra también lo que dicen otras aeronaves y sus controladores.",
+     "Le journal radio de l'accueil n'affiche que votre échange avec le contrôleur. Désactivé, il "
+     "affiche aussi ce que disent les autres aéronefs et leurs contrôleurs.",
+     "Il log radio della Home mostra solo la tua conversazione con il controllore. Disattivato, "
+     "mostra anche ciò che dicono gli altri aerei e i loro controllori."},
+    {"1 new transmission", "1 transmisión nueva", "1 nouvelle transmission",
+     "1 nuova trasmissione"},
+    {" new transmissions", " transmisiones nuevas", " nouvelles transmissions",
+     " nuove trasmissioni"},
     {"Confirm", "Confirmar", "Confirmer", "Conferma"},
     {"New flight", "Nuevo vuelo", "Nouveau vol", "Nuovo volo"},
     {"Reload", "Recargar", "Recharger", "Ricarica"},
@@ -57,8 +63,8 @@ const Row kRows[] = {
     {"Radio", "Radio", "Radio", "Radio"},
     {"Tune", "Sintonizar", "Régler", "Sintonizza"},
     {"Send", "Enviar", "Envoyer", "Invia"},
-    {"Type a transmission\xE2\x80\xA6", "Escriba una transmisión\xE2\x80\xA6", "Tapez une transmission\xE2\x80\xA6",
-     "Scrivi una trasmissione…"},
+    {"Type a transmission\xE2\x80\xA6", "Escriba una transmisión\xE2\x80\xA6",
+     "Tapez une transmission\xE2\x80\xA6", "Scrivi una trasmissione…"},
     {"sby ", "res ", "att ", "stby "},
     {"on ground", "en tierra", "au sol", "al suolo"},
     {" contacts", " contactos", " contacts", " contatti"},
@@ -67,7 +73,8 @@ const Row kRows[] = {
     {" aircraft", " aeronaves", " appareils", " aeromobili"},
     {"filed", "presentado", "déposé", "presentato"},
     {"first ", "primero ", "premier ", "primo "},
-    {" updates dropped", " actualizaciones perdidas", " mises à jour perdues", " aggiornamenti persi"},
+    {" updates dropped", " actualizaciones perdidas", " mises à jour perdues",
+     " aggiornamenti persi"},
     {"Console unreachable \xE2\x80\x94 values are last known",
      "Consola inaccesible \xE2\x80\x94 valores de la última conexión",
      "Console injoignable \xE2\x80\x94 dernières valeurs connues",
@@ -76,18 +83,22 @@ const Row kRows[] = {
     {"No telemetry for ", "Sin telemetría desde hace ", "Pas de télémétrie depuis ",
      "Nessuna telemetria da "},
     {"the panel is not attached to the plugin", "el panel no está conectado al plugin",
-     "le panneau n'est pas relié au plugin",
-     "il pannello non è collegato al plugin"},
+     "le panneau n'est pas relié au plugin", "il pannello non è collegato al plugin"},
     {"the request was refused", "la solicitud fue rechazada", "la demande a été refusée",
      "la richiesta è stata rifiutata"},
     // Settings.
     {"Reply language", "Idioma de las respuestas", "Langue des réponses", "Lingua delle risposte"},
-    {"Controllers answer you in this language. Push-to-talk and typed calls are still English only: "
+    {"Controllers answer you in this language. Push-to-talk and typed calls are still English "
+     "only: "
      "speak and type to them in English. Changing it reconnects to the console.",
-     "Los controladores le responden en este idioma. El botón de transmisión y las llamadas escritas "
-     "siguen siendo solo en inglés: hábleles y escríbales en inglés. Cambiarlo vuelve a conectar con la consola.",
-     "Les contrôleurs vous répondent dans cette langue. L'alternat et les messages tapés restent en "
-     "anglais uniquement : parlez-leur et écrivez-leur en anglais. La changer reconnecte la console.",
+     "Los controladores le responden en este idioma. El botón de transmisión y las llamadas "
+     "escritas "
+     "siguen siendo solo en inglés: hábleles y escríbales en inglés. Cambiarlo vuelve a conectar "
+     "con la consola.",
+     "Les contrôleurs vous répondent dans cette langue. L'alternat et les messages tapés restent "
+     "en "
+     "anglais uniquement : parlez-leur et écrivez-leur en anglais. La changer reconnecte la "
+     "console.",
      "I controllori ti rispondono in questa lingua. Il pulsante di trasmissione e le chiamate "
      "scritte restano solo in inglese: parla e scrivi loro in inglese. Cambiarla riconnette "
      "alla console."},
@@ -114,7 +125,8 @@ const Row kRows[] = {
     {" female", " femenina", " féminine", " femminile"},
     {" male", " masculina", " masculine", " maschile"},
     {"default", "predeterminada", "par défaut", "predefinita"},
-    {"Speech recognition", "Reconocimiento de voz", "Reconnaissance vocale", "Riconoscimento vocale"},
+    {"Speech recognition", "Reconocimiento de voz", "Reconnaissance vocale",
+     "Riconoscimento vocale"},
     {"Model", "Modelo", "Modèle", "Modello"},
     {"Small", "Pequeño", "Petit", "Piccolo"},
     {"Medium", "Mediano", "Moyen", "Medio"},
@@ -147,7 +159,8 @@ const Row kRows[] = {
     {"Size", "Tamaño", "Taille", "Dimensione"},
     {"How big the HUD is drawn, text and all. 1 is the size it is designed at. Read when "
      "X-Plane starts, so a change shows from your next flight.",
-     "El tamaño en que se dibuja el HUD, texto incluido. 1 es el tamaño para el que está pensado. Se "
+     "El tamaño en que se dibuja el HUD, texto incluido. 1 es el tamaño para el que está pensado. "
+     "Se "
      "lee al arrancar X-Plane, así que un cambio se nota en el próximo vuelo.",
      "La taille à laquelle le HUD est dessiné, texte compris. 1 est celle pour laquelle il est "
      "conçu. Lu au démarrage de X-Plane, un changement se voit donc dès le prochain vol.",
@@ -171,15 +184,20 @@ const Row kRows[] = {
     {"Cockpit", "Cabina", "Poste de pilotage", "Cockpit"},
     {"Taxi lights", "Luces de rodaje", "Feux de roulage", "Luci di rullaggio"},
     {"The taxi route Ground cleared, once read back, lit as green lead-on lights on the stretch "
-     "ahead and a red stop bar at the hold short. Always lights it whether or not the route matches "
+     "ahead and a red stop bar at the hold short. Always lights it whether or not the route "
+     "matches "
      "the runway ahead; Matching only when it does. Read when X-Plane starts.",
      "La ruta de rodaje autorizada por Tierra, una vez leída, encendida como luces verdes de "
-     "seguimiento en el tramo por delante y una barra roja de alto en la espera. Siempre la enciende "
+     "seguimiento en el tramo por delante y una barra roja de alto en la espera. Siempre la "
+     "enciende "
      "aunque la ruta no coincida con la pista por delante; Solo si coincide cuando lo hace. Se lee "
      "al arrancar X-Plane.",
-     "La route de roulage autorisée par le sol, une fois lue, allumée en feux verts de suivi sur la "
-     "portion devant et une barre rouge d'arrêt à la position d'attente. Toujours les allume, que la "
-     "route corresponde ou non à la piste devant ; Correspondant seulement quand elle le fait. Lu au "
+     "La route de roulage autorisée par le sol, une fois lue, allumée en feux verts de suivi sur "
+     "la "
+     "portion devant et une barre rouge d'arrêt à la position d'attente. Toujours les allume, que "
+     "la "
+     "route corresponde ou non à la piste devant ; Correspondant seulement quand elle le fait. Lu "
+     "au "
      "démarrage de X-Plane.",
      "La rotta di rullaggio autorizzata dal Ground, una volta letta, accesa come luci verdi di "
      "seguimento sul tratto davanti e una barra rossa di stop alla posizione di attesa. Sempre le "
@@ -188,7 +206,8 @@ const Row kRows[] = {
     {"Always", "Siempre", "Toujours", "Sempre"},
     {"Matching", "Coincidiendo", "Correspondant", "Corrispondente"},
     {"Pulse rate", "Velocidad del pulso", "Vitesse du pulse", "Velocità del pulsante"},
-    {"How fast the light runs along the greens toward the aircraft. 0 leaves them steady. Read when "
+    {"How fast the light runs along the greens toward the aircraft. 0 leaves them steady. Read "
+     "when "
      "X-Plane starts.",
      "Lo rápido que corre la luz por los verdes hacia la aeronave. 0 las deja fijas. Se lee al "
      "arrancar X-Plane.",
@@ -241,18 +260,21 @@ const Row kRows[] = {
     {"Auto readback", "Colación automática", "Collationnement automatique", "Rilettura automatica"},
     {"On", "Sí", "Oui", "Sì"},
     {"Off", "No", "Non", "No"},
-    {"Reads back a clearance or instruction for you, with the readback button, once the transmission "
+    {"Reads back a clearance or instruction for you, with the readback button, once the "
+     "transmission "
      "has finished playing on your radio. Off, you press the readback yourself.",
      "Colaciona por usted una autorización o instrucción, con el botón de colación, cuando la "
      "transmisión ha terminado de oírse en su radio. Desactivado, pulsa usted la colación.",
-     "Collationne pour vous une clairance ou une instruction, avec le bouton de collationnement, une "
+     "Collationne pour vous une clairance ou une instruction, avec le bouton de collationnement, "
+     "une "
      "fois la transmission terminée sur votre radio. Désactivé, vous appuyez vous-même.",
      "Rilegge per te un'autorizzazione o un'istruzione, con il pulsante di rilettura, quando "
      "la trasmissione è finita sulla tua radio. Se disattivata, premi tu la rilettura."},
     {"HUD", "HUD", "HUD", "HUD"},
     {"Fixed", "Fijo", "Fixe", "Fisso"},
     {"Minimized", "Minimizado", "Réduit", "Ridotto"},
-    {"Move back to the corner", "Volver a la esquina", "Remettre dans le coin", "Riporta nell'angolo"},
+    {"Move back to the corner", "Volver a la esquina", "Remettre dans le coin",
+     "Riporta nell'angolo"},
     {"Layout", "Disposición", "Disposition", "Layout"},
     {"Vertical", "Vertical", "Vertical", "Verticale"},
     {"Horizontal", "Horizontal", "Horizontal", "Orizzontale"},
@@ -271,16 +293,19 @@ const Row kRows[] = {
      "mientras lo señala y durante un rato después de que un controlador le llame. En ambos casos, "
      "arrastre la barra para colocar el HUD en cualquier lugar de la pantalla.",
      "Fixe affiche tout le HUD en permanence. Réduit n'affiche que sa barre, et s'ouvre quand vous "
-     "le pointez et un moment après qu'un contrôleur vous appelle. Dans les deux cas, faites glisser "
+     "le pointez et un moment après qu'un contrôleur vous appelle. Dans les deux cas, faites "
+     "glisser "
      "la barre pour placer le HUD n'importe où sur l'écran.",
      "Fisso mostra sempre tutto l'HUD. Ridotto mostra solo la sua barra, e si apre quando lo "
      "punti e per un po' dopo che un controllore ti chiama. In entrambi i casi, trascina la "
      "barra per mettere l'HUD in qualsiasi punto dello schermo."},
     {"Typing line on the HUD", "Línea de escritura en el HUD", "Ligne de saisie sur le HUD",
      "Riga di scrittura sull'HUD"},
-    {"A line under the HUD's bar to type a call in and send with Enter, without opening this panel. "
+    {"A line under the HUD's bar to type a call in and send with Enter, without opening this "
+     "panel. "
      "Off, the HUD shows only its buttons.",
-     "Una línea bajo la barra del HUD para escribir una llamada y enviarla con Intro, sin abrir este "
+     "Una línea bajo la barra del HUD para escribir una llamada y enviarla con Intro, sin abrir "
+     "este "
      "panel. Desactivado, el HUD muestra solo sus botones.",
      "Une ligne sous la barre du HUD pour taper un appel et l'envoyer avec Entrée, sans ouvrir ce "
      "panneau. Désactivé, le HUD n'affiche que ses boutons.",
@@ -290,9 +315,11 @@ const Row kRows[] = {
      "Trascrizione sull'HUD"},
     {"The last few transmissions under the HUD's buttons. Off, you hear them on the radio and read "
      "them in this panel's radio log.",
-     "Las últimas transmisiones bajo los botones del HUD. Desactivado, las oye en la radio y las lee "
+     "Las últimas transmisiones bajo los botones del HUD. Desactivado, las oye en la radio y las "
+     "lee "
      "en el registro de radio de este panel.",
-     "Les dernières transmissions sous les boutons du HUD. Désactivé, vous les entendez à la radio et "
+     "Les dernières transmissions sous les boutons du HUD. Désactivé, vous les entendez à la radio "
+     "et "
      "les lisez dans le journal radio de ce panneau.",
      "Le ultime trasmissioni sotto i pulsanti dell'HUD. Se disattivata, le senti alla radio e "
      "le leggi nel registro radio di questo pannello."},
@@ -301,11 +328,14 @@ const Row kRows[] = {
     {"What other aircraft and their controllers say, in the HUD's transcript. Off, the HUD shows "
      "only your own exchanges; you still hear everyone on the radio and read them in this panel's "
      "radio log.",
-     "Lo que dicen otras aeronaves y sus controladores, en la transcripción del HUD. Desactivado, el "
-     "HUD muestra solo sus propios intercambios; sigue oyendo a todos en la radio y leyéndolos en el "
+     "Lo que dicen otras aeronaves y sus controladores, en la transcripción del HUD. Desactivado, "
+     "el "
+     "HUD muestra solo sus propios intercambios; sigue oyendo a todos en la radio y leyéndolos en "
+     "el "
      "registro de radio de este panel.",
      "Ce que disent les autres aéronefs et leurs contrôleurs, dans la transcription du HUD. "
-     "Désactivé, le HUD n'affiche que vos propres échanges ; vous entendez toujours tout le monde à "
+     "Désactivé, le HUD n'affiche que vos propres échanges ; vous entendez toujours tout le monde "
+     "à "
      "la radio et les lisez dans le journal radio de ce panneau.",
      "Ciò che dicono gli altri aeromobili e i loro controllori, nella trascrizione dell'HUD. "
      "Se disattivato, l'HUD mostra solo i tuoi scambi; continui a sentire tutti alla radio e "
@@ -314,12 +344,10 @@ const Row kRows[] = {
     {"Theme", "Tema", "Thème", "Tema"},
     {"Graphite", "Grafito", "Graphite", "Grafite"},
     {"Warm dark glass. The default.", "Cristal oscuro cálido. El predeterminado.",
-     "Verre sombre et chaud. Par défaut.",
-     "Vetro scuro e caldo. Il predefinito."},
+     "Verre sombre et chaud. Par défaut.", "Vetro scuro e caldo. Il predefinito."},
     {"Daylight", "Luz de día", "Jour", "Giorno"},
     {"Light glass for a bright cockpit.", "Cristal claro para una cabina luminosa.",
-     "Verre clair pour un cockpit lumineux.",
-     "Vetro chiaro per una cabina luminosa."},
+     "Verre clair pour un cockpit lumineux.", "Vetro chiaro per una cabina luminosa."},
     {"Night", "Noche", "Nuit", "Notte"},
     {"Dim and low-glare, for flying in the dark.", "Tenue y sin reflejos, para volar de noche.",
      "Atténué et sans éblouissement, pour voler de nuit.",
@@ -331,18 +359,20 @@ const Row kRows[] = {
     {"Calls by button", "Llamadas con botones", "Appels par bouton", "Chiamate con pulsante"},
     {"Connection", "Conexión", "Connexion", "Connessione"},
     {"Console", "Consola", "Console", "Console"},
-    {"Where this plugin connects. Fixed here \xE2\x80\x94 change it in Output/preferences/zoal_atc.cfg "
+    {"Where this plugin connects. Fixed here \xE2\x80\x94 change it in "
+     "Output/preferences/zoal_atc.cfg "
      "if you run your own console.",
-     "Adónde se conecta este plugin. Fijo aquí \xE2\x80\x94 cámbielo en Output/preferences/zoal_atc.cfg "
+     "Adónde se conecta este plugin. Fijo aquí \xE2\x80\x94 cámbielo en "
+     "Output/preferences/zoal_atc.cfg "
      "si usa su propia consola.",
-     "Où ce plugin se connecte. Fixé ici \xE2\x80\x94 modifiez-le dans Output/preferences/zoal_atc.cfg "
+     "Où ce plugin se connecte. Fixé ici \xE2\x80\x94 modifiez-le dans "
+     "Output/preferences/zoal_atc.cfg "
      "si vous utilisez votre propre console.",
      "Dove si connette questo plugin. Fisso qui — cambialo in Output/preferences/zoal_atc.cfg "
      "se usi una tua console."},
     {"Access token", "Token de acceso", "Jeton d'accès", "Token di accesso"},
     {"Leave empty if the console is open", "Déjelo vacío si la consola es abierta",
-     "Laissez vide si la console est ouverte",
-     "Lascia vuoto se la console è aperta"},
+     "Laissez vide si la console est ouverte", "Lascia vuoto se la console è aperta"},
     {"Hide", "Ocultar", "Masquer", "Nascondi"},
     {"Show", "Mostrar", "Afficher", "Mostra"},
     {"Save token", "Guardar token", "Enregistrer le jeton", "Salva token"},
@@ -352,10 +382,13 @@ const Row kRows[] = {
      "because it is how it becomes reachable. Save it empty to clear it.",
      "Autoriza esta aeronave ante la consola. Guardarlo vuelve a conectar, así que el estado de la "
      "barra superior le dice enseguida si se aceptó. A diferencia de todo lo demás, lo guarda el "
-     "plugin y no la consola \xE2\x80\x94 debe funcionar cuando la consola es inaccesible, porque es "
+     "plugin y no la consola \xE2\x80\x94 debe funcionar cuando la consola es inaccesible, porque "
+     "es "
      "lo que la hace accesible. Guárdelo vacío para borrarlo.",
-     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état de la barre "
-     "du haut vous dit tout de suite s'il a été accepté. Contrairement au reste, il est conservé par "
+     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état de la "
+     "barre "
+     "du haut vous dit tout de suite s'il a été accepté. Contrairement au reste, il est conservé "
+     "par "
      "le plugin et non par la console \xE2\x80\x94 il doit fonctionner quand la console est "
      "injoignable, car c'est ce qui la rend joignable. Enregistrez-le vide pour l'effacer.",
      "Autorizza questo aeromobile presso la console. Salvarlo riconnette, quindi lo stato nella "
@@ -387,20 +420,23 @@ const Row kRows[] = {
      "modalità volo di gruppo è attiva. Salvatelo vuoto per tornare a quello che riporta il "
      "simulatore."},
     {"Flight plan", "Plan de vuelo", "Plan de vol", "Piano di volo"},
-    {"SimBrief pilot ID", "ID de piloto de SimBrief", "Identifiant pilote SimBrief", "ID pilota SimBrief"},
+    {"SimBrief pilot ID", "ID de piloto de SimBrief", "Identifiant pilote SimBrief",
+     "ID pilota SimBrief"},
     {"Pilot ID", "ID de piloto", "Identifiant pilote", "ID pilota"},
     {"Save", "Guardar", "Enregistrer", "Salva"},
     {"Remembered for this aircraft, so an import needs no ID. Two pilots connected to one console "
      "each keep their own.",
-     "Se recuerda para esta aeronave, así que importar no necesita ID. Dos pilotos conectados a una "
+     "Se recuerda para esta aeronave, así que importar no necesita ID. Dos pilotos conectados a "
+     "una "
      "consola guardan cada uno el suyo.",
-     "Mémorisé pour cet appareil, donc l'import n'a pas besoin d'identifiant. Deux pilotes connectés à "
+     "Mémorisé pour cet appareil, donc l'import n'a pas besoin d'identifiant. Deux pilotes "
+     "connectés à "
      "une console gardent chacun le leur.",
      "Ricordato per questo aeromobile, quindi un'importazione non richiede l'ID. Due piloti "
      "connessi a una console conservano ciascuno il proprio."},
     {"Imported plan", "Plan importado", "Plan importé", "Piano importato"},
-    {"No plan imported yet.", "Aún no se ha importado ningún plan.", "Aucun plan importé pour l'instant.",
-     "Nessun piano ancora importato."},
+    {"No plan imported yet.", "Aún no se ha importado ningún plan.",
+     "Aucun plan importé pour l'instant.", "Nessun piano ancora importato."},
     {"Import now", "Importar ahora", "Importer maintenant", "Importa ora"},
     {"Logbook", "Registro de vuelo", "Carnet de vol", "Registro di volo"},
     {"Logs kept", "Registros guardados", "Journaux conservés", "Registri conservati"},
@@ -412,8 +448,10 @@ const Row kRows[] = {
      "Su conversación con el ATC se escribe en la carpeta logbook dentro de la carpeta del plugin "
      "zoal-atc, un archivo por vuelo, en inglés y en el idioma de las respuestas, con el "
      "plan presentado y los tiempos del vuelo. Allí, flights.csv lista todos los vuelos y se "
-     "conserva siempre. Solo se guardan los archivos más recientes; por encima de 100 se guardan todos.",
-     "Votre conversation avec l'ATC est écrite dans le dossier logbook du dossier du plugin zoal-atc, "
+     "conserva siempre. Solo se guardan los archivos más recientes; por encima de 100 se guardan "
+     "todos.",
+     "Votre conversation avec l'ATC est écrite dans le dossier logbook du dossier du plugin "
+     "zoal-atc, "
      "un fichier par vol, en anglais et dans la langue des réponses, avec le "
      "plan déposé et les temps de vol. flights.csv y liste tous les vols et est toujours "
      "conservé. Seuls les "
@@ -421,7 +459,8 @@ const Row kRows[] = {
      "La conversazione con l'ATC viene scritta nella cartella logbook dentro la cartella "
      "del plugin zoal-atc, un file per volo, in inglese e nella lingua delle "
      "risposte, con il piano presentato e i tempi del volo. Lì flights.csv elenca tutti i voli "
-     "ed è sempre conservato. Si conservano solo i file più recenti; oltre 100 si conservano tutti."},
+     "ed è sempre conservato. Si conservano solo i file più recenti; oltre 100 si conservano "
+     "tutti."},
     // Home's figures and the Logbook tab.
     {"Last 30 days", "Últimos 30 días", "30 derniers jours", "Ultimi 30 giorni"},
     {"Total time", "Tiempo total", "Temps total", "Tempo totale"},
@@ -431,7 +470,10 @@ const Row kRows[] = {
     {"1 flight", "1 vuelo", "1 vol", "1 volo"},
     {" flights", " vuelos", " vols", " voli"},
     {" landings", " aterrizajes", " atterrissages", " atterraggi"},
-    {"A flight is added when you have landed, stopped and shut down the engines.", "Un vuelo se añade cuando ha aterrizado, se ha detenido y ha apagado los motores.", "Un vol est ajouté une fois l'avion posé, arrêté et moteurs coupés.", "Un volo viene aggiunto dopo l'atterraggio, a velivolo fermo e motori spenti."},
+    {"A flight is added when you have landed, stopped and shut down the engines.",
+     "Un vuelo se añade cuando ha aterrizado, se ha detenido y ha apagado los motores.",
+     "Un vol est ajouté une fois l'avion posé, arrêté et moteurs coupés.",
+     "Un volo viene aggiunto dopo l'atterraggio, a velivolo fermo e motori spenti."},
     {"30 days", "30 días", "30 jours", "30 giorni"},
     {"12 months", "12 meses", "12 mois", "12 mesi"},
     {"Hours by day", "Horas por día", "Heures par jour", "Ore per giorno"},
@@ -453,14 +495,16 @@ const Row kRows[] = {
     {" per hour", " por hora", " par heure", " all'ora"},
     {"up to ", "hasta ", "jusqu'à ", "fino a "},
     {"All flights", "Todos los vuelos", "Tous les vols", "Tutti i voli"},
-    {"This flight's radio log is no longer kept", "El registro de radio de este vuelo ya no se conserva",
-     "Le journal radio de ce vol n'est plus conservé", "Il registro radio di questo volo non è più conservato"},
+    {"This flight's radio log is no longer kept",
+     "El registro de radio de este vuelo ya no se conserva",
+     "Le journal radio de ce vol n'est plus conservé",
+     "Il registro radio di questo volo non è più conservato"},
     {"Settings has how many logs are kept.", "En Ajustes se elige cuántos registros se guardan.",
      "Le nombre de journaux conservés se choisit dans Réglages.",
      "Il numero di registri conservati si sceglie in Impostazioni."},
     {"No radio calls", "Sin llamadas de radio", "Aucun appel radio", "Nessuna chiamata radio"},
-    {"Nothing was said on this flight.", "No se dijo nada en este vuelo.", "Rien n'a été dit sur ce vol.",
-     "Non è stato detto nulla in questo volo."},
+    {"Nothing was said on this flight.", "No se dijo nada en este vuelo.",
+     "Rien n'a été dit sur ce vol.", "Non è stato detto nulla in questo volo."},
     {"Fuel in", "Combustible en", "Carburant en", "Carburante in"},
     {"For the Logbook tab and the flight logs. flights.csv is always in kg.",
      "Para la pestaña del registro y los registros de vuelo. flights.csv está siempre en kg.",
@@ -485,7 +529,8 @@ const Row kRows[] = {
     {"Dec", "dic", "déc.", "dic"},
     // The HUD.
     {"Plan loaded", "Plan cargado", "Plan chargé", "Piano caricato"},
-    {"Flight plan received", "Plan de vuelo recibido", "Plan de vol reçu", "Piano di volo ricevuto"},
+    {"Flight plan received", "Plan de vuelo recibido", "Plan de vol reçu",
+     "Piano di volo ricevuto"},
     {"New flight: plan received", "Nuevo vuelo: plan recibido", "Nouveau vol : plan reçu",
      "Nuovo volo: piano ricevuto"},
     {"No flight plan loaded", "No se cargó ningún plan de vuelo", "Aucun plan de vol chargé",
@@ -495,22 +540,22 @@ const Row kRows[] = {
     {"Started", "Iniciado", "Commencé", "Iniziato"},
     {"Open panel", "Abrir panel", "Ouvrir le panneau", "Apri pannello"},
     {"No action", "Ninguna acción", "Aucune action", "Nessuna azione"},
-    {"Type a call, Enter to send", "Escriba una llamada, Intro para enviar", "Tapez un appel, Entrée pour envoyer",
-     "Scrivi una chiamata, Invio per inviare"},
-    {"CONSOLE UNREACHABLE", "CONSOLA INACCESIBLE", "CONSOLE INJOIGNABLE", "CONSOLE IRRAGGIUNGIBILE"},
+    {"Type a call, Enter to send", "Escriba una llamada, Intro para enviar",
+     "Tapez un appel, Entrée pour envoyer", "Scrivi una chiamata, Invio per inviare"},
+    {"CONSOLE UNREACHABLE", "CONSOLA INACCESIBLE", "CONSOLE INJOIGNABLE",
+     "CONSOLE IRRAGGIUNGIBILE"},
     {"overheard", "escuchado", "entendu", "ascoltato"},
     {"Aircraft", "Aeronave", "Appareil", "Aeromobile"},
     {"You", "Usted", "Vous", "Tu"},
     {"the console refused", "la consola rechazó", "la console a refusé", "la console ha rifiutato"},
     {"the call could not be sent", "no se pudo enviar la llamada", "l'appel n'a pas pu être envoyé",
      "impossibile inviare la chiamata"},
-    {"the message could not be sent", "no se pudo enviar el mensaje", "le message n'a pas pu être envoyé",
-     "impossibile inviare il messaggio"},
-    {"the radio could not be tuned", "no se pudo sintonizar la radio", "la radio n'a pas pu être réglée",
-     "impossibile sintonizzare la radio"},
+    {"the message could not be sent", "no se pudo enviar el mensaje",
+     "le message n'a pas pu être envoyé", "impossibile inviare il messaggio"},
+    {"the radio could not be tuned", "no se pudo sintonizar la radio",
+     "la radio n'a pas pu être réglée", "impossibile sintonizzare la radio"},
     {"the HUD is not attached to the console", "el HUD no está conectado a la consola",
-     "le HUD n'est pas relié à la console",
-     "l'HUD non è collegato alla console"},
+     "le HUD n'est pas relié à la console", "l'HUD non è collegato alla console"},
     {"the console refused the call", "la consola rechazó la llamada", "la console a refusé l'appel",
      "la console ha rifiutato la chiamata"},
     // The positions, as the HUD names who said a line.
@@ -539,7 +584,8 @@ const Row kRows[] = {
      "In avvicinamento per atterraggio"},
     {"Going around", "Motor y al aire", "Remise des gaz", "Riattaccata"},
     {"Missed approach", "Aproximación frustrada", "Approche interrompue", "Mancato avvicinamento"},
-    {"Position report", "Notificación de posición", "Compte rendu de position", "Riporto di posizione"},
+    {"Position report", "Notificación de posición", "Compte rendu de position",
+     "Riporto di posizione"},
     {"Altimeter?", "¿Altímetro?", "Calage ?", "Altimetro?"},
     {"Altitude?", "¿Altitud?", "Altitude ?", "Altitudine?"},
     {"Arrival?", "¿Llegada?", "Arrivée ?", "Arrivo?"},
@@ -589,17 +635,14 @@ const Row kRows[] = {
     {"No traffic nearby", "No hay tráfico cerca", "Aucun trafic à proximité",
      "Nessun traffico nelle vicinanze"},
     {"Nothing matches this filter", "Nada coincide con este filtro",
-     "Rien ne correspond à ce filtre",
-     "Nessun risultato per questo filtro"},
+     "Rien ne correspond à ce filtre", "Nessun risultato per questo filtro"},
     {"Aircraft the console sends appear here, nearest first.",
      "Las aeronaves que envía la consola aparecen aquí, la más cercana primero.",
      "Les aéronefs envoyés par la console apparaissent ici, le plus proche en premier.",
      "Gli aeromobili inviati dalla console appaiono qui, dal più vicino."},
     {"All views", "Todas las vistas", "Toutes les vues", "Tutte le viste"},
-    {"Hide in cockpit", "Ocultar en la cabina", "Masquer en cockpit",
-     "Nascondi in cockpit"},
-    {"Traffic labels", "Etiquetas de tráfico", "Étiquettes de trafic",
-     "Etichette del traffico"},
+    {"Hide in cockpit", "Ocultar en la cabina", "Masquer en cockpit", "Nascondi in cockpit"},
+    {"Traffic labels", "Etiquetas de tráfico", "Étiquettes de trafic", "Etichette del traffico"},
     {"The callsign tags over other aircraft. Hide in cockpit leaves them for the "
      "views from outside, where they are read best, and off draws none.",
      "Las etiquetas con la matrícula sobre otras aeronaves. Ocultar en la cabina las "
@@ -627,8 +670,7 @@ const Row kRows[] = {
      "Nessun modello CSL trovato, quindi il traffico è disattivato. Scegli qui sotto la "
      "cartella che contiene i tuoi modelli CSL."},
     {"Not on TCAS. It is held by ", "No aparece en el TCAS. Lo controla ",
-     "Absent du TCAS. Il est contrôlé par ",
-     "Non sul TCAS. È controllato da "},
+     "Absent du TCAS. Il est contrôlé par ", "Non sul TCAS. È controllato da "},
     {". Disable that plugin to see this traffic there.",
      ". Desactive ese plugin para ver este tráfico en él.",
      ". Désactivez ce plugin pour y voir ce trafic.",
@@ -648,7 +690,8 @@ const Row kRows[] = {
     {"Use", "Usar", "Utiliser", "Usa"},
     {"Another folder", "Otra carpeta", "Un autre dossier", "Un'altra cartella"},
     {"Browse\xE2\x80\xA6", "Examinar\xE2\x80\xA6", "Parcourir\xE2\x80\xA6", "Sfoglia…"},
-    {"Choosing\xE2\x80\xA6", "Eligiendo\xE2\x80\xA6", "Choix en cours\xE2\x80\xA6", "Scelta in corso…"},
+    {"Choosing\xE2\x80\xA6", "Eligiendo\xE2\x80\xA6", "Choix en cours\xE2\x80\xA6",
+     "Scelta in corso…"},
     {"Path to a CSL folder", "Ruta a una carpeta CSL", "Chemin d'un dossier CSL",
      "Percorso di una cartella CSL"},
     {"Other pilots and the console's traffic are drawn with CSL aircraft models, and none were "
@@ -673,8 +716,7 @@ const Row kRows[] = {
      "Gli altri piloti e il traffico della console sono disegnati con questi modelli. Una "
      "nuova cartella viene usata subito e ricordata per il prossimo volo."},
     {"Type or choose a folder first.", "Escriba o elija una carpeta primero.",
-     "Saisissez ou choisissez d'abord un dossier.",
-     "Scrivi o scegli prima una cartella."},
+     "Saisissez ou choisissez d'abord un dossier.", "Scrivi o scegli prima una cartella."},
     {"That folder has no CSL models: there is no xsb_aircraft.txt in it or below it.",
      "Esa carpeta no tiene modelos CSL: no hay ningún xsb_aircraft.txt en ella ni debajo.",
      "Ce dossier ne contient aucun modèle CSL : aucun xsb_aircraft.txt dedans ni en dessous.",
@@ -684,8 +726,7 @@ const Row kRows[] = {
      "Impossible de l'enregistrer pour la prochaine fois : ",
      "Impossibile salvarla per la prossima volta: "},
     {"These models are already in use.", "Estos modelos ya están en uso.",
-     "Ces modèles sont déjà utilisés.",
-     "Questi modelli sono già in uso."},
+     "Ces modèles sont déjà utilisés.", "Questi modelli sono già in uso."},
     {"Loaded. The previous folder's models stay until X-Plane restarts.",
      "Cargado. Los modelos de la carpeta anterior se mantienen hasta reiniciar X-Plane.",
      "Chargé. Les modèles du dossier précédent restent jusqu'au redémarrage de X-Plane.",
@@ -703,8 +744,7 @@ const Row kRows[] = {
      "nessuna finestra di scelta della cartella è installata (zenity o kdialog); scrivi "
      "invece il percorso"},
     {"Traffic could not start: ", "El tráfico no pudo iniciarse: ",
-     "Le trafic n'a pas pu démarrer : ",
-     "Impossibile avviare il traffico: "},
+     "Le trafic n'a pas pu démarrer : ", "Impossibile avviare il traffico: "},
 };
 
 int language_column = 0; // 0 English, 1 Spanish, 2 French, 3 Italian

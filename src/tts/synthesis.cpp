@@ -76,7 +76,7 @@ struct Biquad {
   }
 };
 
-}  // namespace
+} // namespace
 
 int speaker_for(std::uint64_t voice, int speakers, int default_speaker) {
   if (speakers <= 0) {
@@ -88,8 +88,8 @@ int speaker_for(std::uint64_t voice, int speakers, int default_speaker) {
   return static_cast<int>((voice - 1) % static_cast<std::uint64_t>(speakers));
 }
 
-int receiving_com(std::uint64_t channel_hz, std::uint64_t com1_hz,
-                  std::uint64_t com2_hz, int selected_com) {
+int receiving_com(std::uint64_t channel_hz, std::uint64_t com1_hz, std::uint64_t com2_hz,
+                  int selected_com) {
   const int selected = selected_com == 2 ? 2 : 1;
   if (channel_hz == 0) {
     return selected;
@@ -105,8 +105,7 @@ int receiving_com(std::uint64_t channel_hz, std::uint64_t com1_hz,
   return selected;
 }
 
-bool still_receiving(std::uint64_t channel_hz, std::uint64_t com1_hz,
-                     std::uint64_t com2_hz) {
+bool still_receiving(std::uint64_t channel_hz, std::uint64_t com1_hz, std::uint64_t com2_hz) {
   return channel_hz == 0 || com1_hz == channel_hz || com2_hz == channel_hz;
 }
 
@@ -165,11 +164,10 @@ namespace {
 // kLetterNames is the ICAO spelling alphabet as the console writes it, with
 // the spellings it has used for three of them.
 constexpr const char *kLetterNames[] = {
-    "Alfa",    "Alpha",  "Bravo",   "Charlie", "Delta",  "Echo",    "Foxtrot",
-    "Golf",    "Hotel",  "India",   "Juliett", "Juliet", "Kilo",    "Lima",
-    "Mike",    "November", "Oscar", "Papa",    "Quebec", "Romeo",   "Sierra",
-    "Tango",   "Uniform", "Victor", "Whiskey", "X-ray",  "Xray",    "Yankee",
-    "Zulu",
+    "Alfa",    "Alpha", "Bravo",   "Charlie", "Delta",  "Echo",  "Foxtrot", "Golf",
+    "Hotel",   "India", "Juliett", "Juliet",  "Kilo",   "Lima",  "Mike",    "November",
+    "Oscar",   "Papa",  "Quebec",  "Romeo",   "Sierra", "Tango", "Uniform", "Victor",
+    "Whiskey", "X-ray", "Xray",    "Yankee",  "Zulu",
 };
 
 bool letter_name(const std::string &word) {
@@ -196,7 +194,7 @@ bool word_char(unsigned char c) {
   return std::isalnum(c) || c == '-' || c >= 0x80;
 }
 
-}  // namespace
+} // namespace
 
 std::vector<Reading> readings(const std::string &sentence, const std::string &language) {
   if (language.empty() || language == "en") {
@@ -321,8 +319,7 @@ void Speech::finish(bool failed) {
   failed_ = failed_ || failed;
 }
 
-std::shared_ptr<const Audio> SynthesisQueue::shared(const Speech &speech,
-                                                    std::size_t i) {
+std::shared_ptr<const Audio> SynthesisQueue::shared(const Speech &speech, std::size_t i) {
   std::lock_guard<std::mutex> lock(speech.mutex_);
   if (i >= speech.audio_.size()) {
     return nullptr;
@@ -330,8 +327,7 @@ std::shared_ptr<const Audio> SynthesisQueue::shared(const Speech &speech,
   return speech.audio_[i];
 }
 
-SynthesisQueue::SynthesisQueue(std::unique_ptr<Synthesizer> synthesizer,
-                               int default_speaker)
+SynthesisQueue::SynthesisQueue(std::unique_ptr<Synthesizer> synthesizer, int default_speaker)
     : synthesizer_(std::move(synthesizer)), default_speaker_(default_speaker) {
   thread_ = std::thread([this] { run(); });
 }
@@ -350,15 +346,13 @@ SynthesisQueue::~SynthesisQueue() {
   }
 }
 
-std::shared_ptr<Speech> SynthesisQueue::submit(const std::string &text,
-                                               std::uint64_t voice, bool urgent,
-                                               const std::string &language,
+std::shared_ptr<Speech> SynthesisQueue::submit(const std::string &text, std::uint64_t voice,
+                                               bool urgent, const std::string &language,
                                                const RadioShape &shape) {
   auto speech = std::make_shared<Speech>();
   Job job;
   job.text = text;
-  job.speaker = speaker_for(voice, synthesizer_ ? synthesizer_->speakers() : 0,
-                            default_speaker_);
+  job.speaker = speaker_for(voice, synthesizer_ ? synthesizer_->speakers() : 0, default_speaker_);
   job.urgent = urgent;
   job.language = language;
   job.shape = shape;
@@ -416,4 +410,4 @@ void SynthesisQueue::run() {
   }
 }
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts

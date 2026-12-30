@@ -2,20 +2,21 @@
 #include "zoal_atc/traffic/ground_fit.hpp"
 #include <iostream>
 
-using zoal_atc::traffic::GroundFit;
 using test::near;
-using test::require;
+using zoal_atc::traffic::GroundFit;
 
 namespace {
 void first_ground_call_lands_on_terrain() {
   GroundFit g;
-  near(g.update(105.0, 100.0, true, 0.0), 100.0, 1e-9, "first_ground_call_lands_on_terrain line 12");
+  near(g.update(105.0, 100.0, true, 0.0), 100.0, 1e-9,
+       "first_ground_call_lands_on_terrain line 12");
   near(g.offset(), -5.0, 1e-9, "first_ground_call_lands_on_terrain line 13");
 }
 
 void console_ground_below_mesh_is_lifted() {
   GroundFit g;
-  near(g.update(96.0, 100.0, true, 0.0), 100.0, 1e-9, "console_ground_below_mesh_is_lifted line 18");
+  near(g.update(96.0, 100.0, true, 0.0), 100.0, 1e-9,
+       "console_ground_below_mesh_is_lifted line 18");
 }
 
 void touchdown_settles_at_the_rate() {
@@ -40,7 +41,8 @@ void liftoff_fades_the_correction() {
   GroundFit g;
   g.update(105.0, 100.0, true, 0.0);
   near(g.update(105.0, 100.0, false, 0.02), 100.0, 1e-9, "liftoff_fades_the_correction line 42");
-  near(g.update(135.0, 100.0, false, 0.02), 135.0 - 4.94, 1e-9, "liftoff_fades_the_correction line 43");
+  near(g.update(135.0, 100.0, false, 0.02), 135.0 - 4.94, 1e-9,
+       "liftoff_fades_the_correction line 43");
   double last = 0.0;
   for (int i = 0; i < 200; ++i) {
     last = g.update(200.0, 100.0, false, 0.1);
@@ -51,7 +53,8 @@ void liftoff_fades_the_correction() {
 
 void airborne_far_above_is_untouched() {
   GroundFit g;
-  near(g.update(3000.0, 100.0, false, 0.02), 3000.0, 1e-9, "airborne_far_above_is_untouched line 54");
+  near(g.update(3000.0, 100.0, false, 0.02), 3000.0, 1e-9,
+       "airborne_far_above_is_untouched line 54");
   near(g.offset(), 0.0, 1e-9, "airborne_far_above_is_untouched line 55");
 }
 

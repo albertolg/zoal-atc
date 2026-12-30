@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/flight_stats.hpp"
 
 #include <cstdlib>
@@ -5,26 +6,25 @@
 #include <numeric>
 #include <string>
 
+using test::require;
+
 namespace {
 
 using namespace zoal_atc::gui;
 
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
-    std::exit(1);
-  }
-}
-
-constexpr std::int64_t kToday = 20779;  // 2026-11-22
+constexpr std::int64_t kToday = 20779; // 2026-11-22
 
 std::string flights() {
   return std::string(kFlightsColumns) +
-         "2025-11-30,ACA1,A320,C-FDSN,CYUL,CYYZ,22:05Z,22:15Z,23:15Z,23:20Z,1:15,1:00,0:05,1,0,273,2901,34010,ACA1.log\n"
-         "2025-12-01,ACA2,A320,C-FDSN,CYYZ,CYUL,22:05Z,22:15Z,23:15Z,23:20Z,1:10,1:00,1:10,0,1,280,2800,35000\r\n"
-         "2026-10-23,ACA3,A320,C-FDSN,CYUL,CYOW,22:05Z,22:15Z,23:15Z,23:20Z,0:50,0:30,0:00,1,0,80,1000,12000\n"
+         "2025-11-30,ACA1,A320,C-FDSN,CYUL,CYYZ,22:05Z,22:15Z,23:15Z,23:20Z,1:15,1:00,0:05,1,0,273,"
+         "2901,34010,ACA1.log\n"
+         "2025-12-01,ACA2,A320,C-FDSN,CYYZ,CYUL,22:05Z,22:15Z,23:15Z,23:20Z,1:10,1:00,1:10,0,1,280,"
+         "2800,35000\r\n"
+         "2026-10-23,ACA3,A320,C-FDSN,CYUL,CYOW,22:05Z,22:15Z,23:15Z,23:20Z,0:50,0:30,0:00,1,0,80,"
+         "1000,12000\n"
          "not a flight\n"
-         "2026-10-24,CGABC,C172,C-GABC,CYOW,CYOW,14:00Z,14:10Z,15:00Z,15:05Z,1:05,0:50,0:00,6,0,40,30,2000\n"
+         "2026-10-24,CGABC,C172,C-GABC,CYOW,CYOW,14:00Z,14:10Z,15:00Z,15:05Z,1:05,0:50,0:00,6,0,40,"
+         "30,2000\n"
          "2026-11-22,CGABC,C172,C-GABC,CYOW,,14:00Z,14:10Z,,,2:00,1:50,0:00,0,0,160,60,4500\n"
          "sometime,CGABC,C172,C-GABC,CYOW,CYOW,,,,,1:00,1:00,0:00,1,0,10,10,900\n";
 }
@@ -63,14 +63,16 @@ int main() {
           "a bar each month, adding up to the total");
 
   const LogbookStats all = logbook_stats(rows, LogbookRange::all, kToday);
-  require(all.totals.flights == 6 && all.career.block_minutes == 440, "a flight with no date counts");
+  require(all.totals.flights == 6 && all.career.block_minutes == 440,
+          "a flight with no date counts");
   require(all.totals.landings == 10 && all.totals.night_landings == 1, "landings");
   require(all.totals.longest_nm == 280, "the longest");
   require(all.bars.size() == 13, "thirteen months");
   require(all.aircraft.size() == 2 && all.aircraft[0].name == "C172" &&
               all.aircraft[0].minutes == 245,
           "aircraft by time");
-  require(all.airports.size() == 3 && all.airports[0].name == "CYOW" && all.airports[0].flights == 4,
+  require(all.airports.size() == 3 && all.airports[0].name == "CYOW" &&
+              all.airports[0].flights == 4,
           "a circuit is one flight at its airport");
   require(all.last && all.last->date == "sometime" && all.flights.front().date == "sometime",
           "newest first");

@@ -40,10 +40,8 @@ public:
       // Read here, on the main thread, the instant the button went down: the
       // channel the pilot is talking to is this one, whatever they retune to
       // before the console has heard them.
-      const int com =
-          active_com_from_selection(read_i(g_datarefs.audio_com_selection));
-      const int khz =
-          read_i(com == 2 ? g_datarefs.com2_khz : g_datarefs.com1_khz);
+      const int com = active_com_from_selection(read_i(g_datarefs.audio_com_selection));
+      const int khz = read_i(com == 2 ? g_datarefs.com2_khz : g_datarefs.com1_khz);
       if (com != 0 && khz > 0) {
         event.transmit_com = com;
         event.frequency_hz = static_cast<std::uint64_t>(khz) * 1000U;
@@ -60,12 +58,11 @@ public:
                     "PTT transmission ready seq=%llu duration_ms=%llu "
                     "reason=%s samples=%zu",
                     static_cast<unsigned long long>(event.sequence),
-                    static_cast<unsigned long long>(event.duration_ms),
-                    to_string(event.end_reason), event.audio.pcm16.size());
+                    static_cast<unsigned long long>(event.duration_ms), to_string(event.end_reason),
+                    event.audio.pcm16.size());
       break;
     case PttEventType::Cancelled:
-      std::snprintf(buffer, sizeof(buffer),
-                    "PTT cancelled seq=%llu duration_ms=%llu reason=%s",
+      std::snprintf(buffer, sizeof(buffer), "PTT cancelled seq=%llu duration_ms=%llu reason=%s",
                     static_cast<unsigned long long>(event.sequence),
                     static_cast<unsigned long long>(event.duration_ms),
                     to_string(event.cancel_reason));
@@ -76,8 +73,7 @@ public:
       break;
     case PttEventType::Error:
       std::snprintf(buffer, sizeof(buffer), "PTT error seq=%llu message=%s",
-                    static_cast<unsigned long long>(event.sequence),
-                    event.message.c_str());
+                    static_cast<unsigned long long>(event.sequence), event.message.c_str());
       break;
     }
     log_line(buffer);
@@ -164,8 +160,7 @@ void start_ptt(PttEventSink &transport) {
 
 void stop_ptt() {
   if (g_ptt_command) {
-    XPLMUnregisterCommandHandler(g_ptt_command, ptt_command_handler, 1,
-                                 nullptr);
+    XPLMUnregisterCommandHandler(g_ptt_command, ptt_command_handler, 1, nullptr);
     g_ptt_command = nullptr;
   }
   g_ptt.reset();

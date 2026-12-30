@@ -3,13 +3,13 @@
 #include "plugin_runtime.hpp"
 #include "sim_datarefs.hpp"
 #include "sim_weather.hpp"
+#include "wall_clock.hpp"
 #include "zoal_atc/telemetry/flight_timer.hpp"
 #include "zoal_atc/telemetry/ownship_identity.hpp"
 #include "zoal_atc/telemetry/telemetry_frame.hpp"
 #include "zoal_atc/transport/json_util.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -32,12 +32,6 @@ std::uint64_t g_last_sample_ms = 0;
 std::mutex g_plan_mutex;
 std::optional<std::string> g_pending_plan;
 
-std::int64_t wall_ms() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(
-             std::chrono::system_clock::now().time_since_epoch())
-      .count();
-}
-
 void log_flight(const std::optional<telemetry::FlightRecord> &flight) {
   if (!flight || !g_logbook) {
     return;
@@ -47,8 +41,7 @@ void log_flight(const std::optional<telemetry::FlightRecord> &flight) {
 }
 
 std::string aircraft_name(XPLMDataRef ref) {
-  return telemetry::tcas_string_at(read_array_b(ref, kAircraftNameWidth), 0,
-                                   kAircraftNameWidth);
+  return telemetry::tcas_string_at(read_array_b(ref, kAircraftNameWidth), 0, kAircraftNameWidth);
 }
 
 void take_pending_plan() {
@@ -83,7 +76,7 @@ void tick_flight_log() {
 
   telemetry::FlightSample s;
   s.steady_ms = now;
-  s.wall_ms = wall_ms();
+  s.wall_ms = wall_clock_ms();
   s.held = read_i(g_datarefs.paused) != 0 || read_i(g_datarefs.in_replay) != 0;
   s.on_ground = read_i(g_datarefs.onground_any) != 0;
   const auto engines = read_array_i(g_datarefs.engine_burning, kMaxEngines);
@@ -109,7 +102,7 @@ const gui::LogbookStats *logbook_figures(gui::LogbookRange range) {
     return nullptr;
   }
   const std::uint64_t revision = g_logbook->flights_revision();
-  const std::int64_t today = gui::day_of(wall_ms());
+  const std::int64_t today = gui::day_of(wall_clock_ms());
   if (revision == 0 || revision != seen_revision || range != stats.range || today != seen_day) {
     stats = gui::logbook_stats(g_logbook->flights(), range, today);
     seen_revision = g_logbook->flights_revision();

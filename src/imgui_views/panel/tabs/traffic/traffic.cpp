@@ -11,9 +11,6 @@
 // The Traffic tab: what the console's aircraft add up to, the one being
 // tracked, and every other, nearest first.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
@@ -35,9 +32,9 @@ void run_follow(const Canvas &canvas, const std::string &id) {
 float traffic_filters(const Canvas &canvas, PanelViewState &state, float right, float y) {
   const gui::TrafficFilter filters[] = {gui::TrafficFilter::all, gui::TrafficFilter::pilots,
                                         gui::TrafficFilter::ai};
-  const int selected = static_cast<int>(
-      std::find(std::begin(filters), std::end(filters), state.traffic_filter) -
-      std::begin(filters));
+  const int selected =
+      static_cast<int>(std::find(std::begin(filters), std::end(filters), state.traffic_filter) -
+                       std::begin(filters));
   float width = 0.0f;
   state.traffic_filter = filters[segmented(canvas, "traffic_filter", right, y,
                                            {tr("All"), tr("Pilots"), tr("AI")}, selected, &width)];
@@ -70,11 +67,11 @@ void traffic_tab(const Canvas &canvas, PanelSession &session, PanelViewState &st
 
   // ---- the summary and the filter ----
   float y = min.y;
-  const std::string summary =
-      std::to_string(traffic->total) + tr(" aircraft") + "  \xC2\xB7  " +
-      std::to_string(traffic->pilots) + tr(" pilots") + "  \xC2\xB7  " +
-      std::to_string(traffic->ai) + " AI";
-  label_text(canvas, ImVec2(min.x + 4.0f, centred(y, 28.0f, canvas.css(11.0f))), summary, p.text_dim);
+  const std::string summary = std::to_string(traffic->total) + tr(" aircraft") + "  \xC2\xB7  " +
+                              std::to_string(traffic->pilots) + tr(" pilots") + "  \xC2\xB7  " +
+                              std::to_string(traffic->ai) + " AI";
+  label_text(canvas, ImVec2(min.x + 4.0f, centred(y, 28.0f, canvas.css(11.0f))), summary,
+             p.text_dim);
   const float filters_w = traffic_filters(canvas, state, max.x, y);
   // Where the models come from, and the way to change it.
   const std::string models = tr("CSL models");

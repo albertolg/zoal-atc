@@ -11,9 +11,7 @@
 // so laid out on its own: the label above, the cards across the pane, the help
 // under them.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
 using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
@@ -27,12 +25,12 @@ struct ThemeOption {
 };
 
 constexpr ThemeOption kThemes[] = {
-    {HudTheme::graphite, "Graphite", "Warm dark glass. The default.", 0x19191b,
-     0xefebe5, 0xefb45c, 0xa9d39f},
-    {HudTheme::daylight, "Daylight", "Light glass for a bright cockpit.",
-     0xf2eee7, 0x27231e, 0xa35d08, 0x3b7738},
-    {HudTheme::night, "Night", "Dim and low-glare, for flying in the dark.",
-     0x0e0c0b, 0xc8b8a7, 0xcc8748, 0x8cab81},
+    {HudTheme::graphite, "Graphite", "Warm dark glass. The default.", 0x19191b, 0xefebe5, 0xefb45c,
+     0xa9d39f},
+    {HudTheme::daylight, "Daylight", "Light glass for a bright cockpit.", 0xf2eee7, 0x27231e,
+     0xa35d08, 0x3b7738},
+    {HudTheme::night, "Night", "Dim and low-glare, for flying in the dark.", 0x0e0c0b, 0xc8b8a7,
+     0xcc8748, 0x8cab81},
 };
 
 } // namespace
@@ -44,8 +42,8 @@ void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
   // The label, where a row's would be.
   flow.y += 10.0f;
   const float label_px = canvas.css(11.0f);
-  label_text(canvas, ImVec2(flow.x + 2.0f, centred(flow.y, kButtonHeight, label_px)),
-             tr("Theme"), p.text_dim);
+  label_text(canvas, ImVec2(flow.x + 2.0f, centred(flow.y, kButtonHeight, label_px)), tr("Theme"),
+             p.text_dim);
   flow.y += kButtonHeight + 6.0f;
 
   const float gap = 8.0f;
@@ -61,12 +59,11 @@ void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
   const float desc_line = 12.0f * 1.35f;
   std::size_t most_lines = 1;
   for (const ThemeOption &option : kThemes) {
-    most_lines = std::max(
-        most_lines,
-        wrap_lines(canvas.face.regular, desc_px, tr(option.description), text_w).size());
+    most_lines =
+        std::max(most_lines,
+                 wrap_lines(canvas.face.regular, desc_px, tr(option.description), text_w).size());
   }
-  const float block =
-      14.0f * 1.4f + 2.0f + desc_line * static_cast<float>(most_lines);
+  const float block = 14.0f * 1.4f + 2.0f + desc_line * static_cast<float>(most_lines);
   const float card_h = std::max(58.0f, block + 20.0f);
   const std::uint64_t steady = canvas.frame.steady_ms;
 
@@ -94,8 +91,7 @@ void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
     if (selected) {
       canvas.draw->AddRect(min, max, p.accent, kRadiusLg, 2.0f);
     } else {
-      canvas.draw->AddRect(min, max, hovered ? p.border_strong : p.border, kRadiusLg,
-                           1.0f);
+      canvas.draw->AddRect(min, max, hovered ? p.border_strong : p.border, kRadiusLg, 1.0f);
     }
 
     // The swatch shows the theme's own colours, whatever is being worn.
@@ -106,23 +102,20 @@ void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
     const unsigned dots[] = {option.text, option.accent, option.active};
     for (int d = 0; d < 3; ++d) {
       canvas.draw->AddCircleFilled(
-          ImVec2(smin.x + 7.0f + 4.5f + static_cast<float>(d) * 12.0f,
-                 smin.y + 10.5f),
-          4.5f, rgba(dots[d]));
+          ImVec2(smin.x + 7.0f + 4.5f + static_cast<float>(d) * 12.0f, smin.y + 10.5f), 4.5f,
+          rgba(dots[d]));
     }
 
     const float tx = min.x + text_x;
     const float name_px = canvas.css(14.0f);
     const float top = centred(min.y, card_h, block);
     canvas.draw->AddText(canvas.face.semibold, name_px,
-                         ImVec2(tx, centred(top, 14.0f * 1.4f, name_px)), p.text,
-                         tr(option.name));
+                         ImVec2(tx, centred(top, 14.0f * 1.4f, name_px)), p.text, tr(option.name));
     float dy = top + 14.0f * 1.4f + 2.0f;
     for (const std::string &line :
          wrap_lines(canvas.face.regular, desc_px, tr(option.description), text_w)) {
       canvas.draw->AddText(canvas.face.regular, desc_px,
-                           ImVec2(tx, centred(dy, desc_line, desc_px)), p.text_dim,
-                           line.c_str());
+                           ImVec2(tx, centred(dy, desc_line, desc_px)), p.text_dim, line.c_str());
       dy += desc_line;
     }
     ++index;
@@ -132,15 +125,14 @@ void draw_theme(Flow &flow, PanelSession &session, PanelViewState &) {
 
   // The help, and the rule that closes the section's row.
   flow.y += 6.0f;
-  flow.y += paragraph(canvas, ImVec2(flow.x + 2.0f, flow.y),
-                      std::min(flow.width - 4.0f, 680.0f),
+  flow.y += paragraph(canvas, ImVec2(flow.x + 2.0f, flow.y), std::min(flow.width - 4.0f, 680.0f),
                       tr("Applies to this panel and the HUD, and is remembered "
                          "for this aircraft."),
                       p.text_dim);
   flow.y += 10.0f;
   if (!flow.last) {
-    canvas.draw->AddLine(ImVec2(flow.x + 2.0f, flow.y),
-                         ImVec2(flow.x + flow.width - 2.0f, flow.y), p.border, 1.0f);
+    canvas.draw->AddLine(ImVec2(flow.x + 2.0f, flow.y), ImVec2(flow.x + flow.width - 2.0f, flow.y),
+                         p.border, 1.0f);
     flow.y += 1.0f;
   }
 }

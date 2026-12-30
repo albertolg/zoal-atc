@@ -1,28 +1,21 @@
-#include "panel/canvas.hpp"
 #include "panel/widgets.hpp"
 #include "imgui_internal.h"
+#include "panel/canvas.hpp"
 
 #include <cstdio>
 
 // The panel's controls: a button, a field, wrapped prose and a
 // segmented chooser, plus the card every tab stands its figures on.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
-using zoal_atc::gui::tr;
 
-float button_width(const Canvas &canvas, const std::string &label, float px,
-                   float pad) {
+float button_width(const Canvas &canvas, const std::string &label, float px, float pad) {
   return measure(canvas.face.semibold, canvas.css(px), label).x + pad * 2.0f;
 }
 
 // A Materialize button: a pill, a state layer when hovered, the M3 disabled
 // treatment when it cannot be pressed.
-bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
-            const std::string &label, Variant variant, bool enabled,
-            float px) {
+bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size, const std::string &label,
+            Variant variant, bool enabled, float px) {
   ImGui::SetCursorScreenPos(min);
   ImGui::PushID(id);
   const bool pressed = ImGui::InvisibleButton("##b", size) && enabled;
@@ -50,10 +43,8 @@ bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
     break;
   case Variant::outlined:
     edge = p.outline;
-    fg = p.accent;
     break;
   case Variant::text:
-    fg = p.accent;
     break;
   case Variant::warn:
     bg = p.warn;
@@ -62,9 +53,7 @@ bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
   }
   if (!enabled) {
     // Material's disabled roles: 12% of the text colour behind 38% of it.
-    bg = (variant == Variant::text || variant == Variant::outlined)
-             ? 0
-             : faded(p.text, 0.12f);
+    bg = (variant == Variant::text || variant == Variant::outlined) ? 0 : faded(p.text, 0.12f);
     edge = variant == Variant::outlined ? faded(p.text, 0.12f) : 0;
     fg = faded(p.text, 0.38f);
   }
@@ -79,10 +68,10 @@ bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
   }
   const float size_px = canvas.css(px);
   const ImVec2 text_size = measure(canvas.face.semibold, size_px, label);
-  canvas.draw->AddText(canvas.face.semibold, size_px,
-                       ImVec2(min.x + (size.x - text_size.x) * 0.5f,
-                          centred(min.y, size.y, size_px)),
-                   fg, label.c_str());
+  canvas.draw->AddText(
+      canvas.face.semibold, size_px,
+      ImVec2(min.x + (size.x - text_size.x) * 0.5f, centred(min.y, size.y, size_px)), fg,
+      label.c_str());
   return pressed;
 }
 // A sunken pill entry field, the FMS scratchpad look. Returns true when Enter
@@ -102,23 +91,20 @@ bool field(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size, char *
   canvas.draw->AddRectFilled(min, max, faded(p.glass_well, alpha), r);
   if (focused) {
     // The focus ring: the accent edge with a soft halo, as the CSS had it.
-    canvas.draw->AddRect(ImVec2(min.x - 3.0f, min.y - 3.0f),
-                         ImVec2(max.x + 3.0f, max.y + 3.0f),
-                     faded(p.accent, 0.22f), r + 3.0f, 3.0f);
+    canvas.draw->AddRect(ImVec2(min.x - 3.0f, min.y - 3.0f), ImVec2(max.x + 3.0f, max.y + 3.0f),
+                         faded(p.accent, 0.22f), r + 3.0f, 3.0f);
     canvas.draw->AddRect(min, max, p.accent, r, 1.0f);
   } else {
     canvas.draw->AddRect(min, max, faded(p.border_strong, alpha), r, 1.0f);
   }
 
   ImGui::PushFont(canvas.face.regular, px);
-  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                      ImVec2(0.0f, (size.y - px) * 0.5f));
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, (size.y - px) * 0.5f));
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(0, 0, 0, 0));
-  ImGui::PushStyleColor(ImGuiCol_Text,
-                        faded(options.readout ? p.accent : p.text, alpha));
+  ImGui::PushStyleColor(ImGuiCol_Text, faded(options.readout ? p.accent : p.text, alpha));
   ImGui::PushStyleColor(ImGuiCol_TextDisabled, faded(p.text_dim, 0.7f * alpha));
   ImGui::PushStyleColor(ImGuiCol_TextSelectedBg, faded(p.accent, 0.30f));
   ImGui::PushStyleColor(ImGuiCol_InputTextCursor, p.accent);
@@ -131,8 +117,7 @@ bool field(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size, char *
   if (!options.enabled) {
     ImGui::BeginDisabled();
   }
-  const bool entered =
-      ImGui::InputTextWithHint("##f", options.hint, buffer, capacity, flags);
+  const bool entered = ImGui::InputTextWithHint("##f", options.hint, buffer, capacity, flags);
   if (!options.enabled) {
     ImGui::EndDisabled();
   }
@@ -168,20 +153,17 @@ float paragraph(const Canvas &canvas, ImVec2 pos, float width, const std::string
   const float size = canvas.css(px);
   const float line = px * line_height;
   float y = pos.y;
-  for (const std::string &part :
-       wrap_lines(canvas.face.regular, size, value, width)) {
-    canvas.draw->AddText(canvas.face.regular, size,
-                         ImVec2(pos.x, centred(y, line, size)), colour,
-                     part.c_str());
+  for (const std::string &part : wrap_lines(canvas.face.regular, size, value, width)) {
+    canvas.draw->AddText(canvas.face.regular, size, ImVec2(pos.x, centred(y, line, size)), colour,
+                         part.c_str());
     y += line;
   }
   return y - pos.y;
 }
 
-float paragraph_height(const Canvas &canvas, float width, const std::string &value,
-                       float px, float line_height) {
-  return static_cast<float>(
-             wrap_lines(canvas.face.regular, canvas.css(px), value, width).size()) *
+float paragraph_height(const Canvas &canvas, float width, const std::string &value, float px,
+                       float line_height) {
+  return static_cast<float>(wrap_lines(canvas.face.regular, canvas.css(px), value, width).size()) *
          px * line_height;
 }
 // How wide a segmented chooser of these labels is, which is what the row above
@@ -231,8 +213,8 @@ int segmented_at(const Canvas &canvas, const char *id, float left, float y,
       canvas.draw->AddRectFilled(bmin, bmax, faded(p.accent, 0.08f), bsize.y * 0.5f);
       fg = p.text;
     }
-    canvas.draw->AddText(canvas.face.semibold, px, ImVec2(bmin.x + 12.0f, centred(bmin.y, bsize.y, px)),
-                         fg, label.c_str());
+    canvas.draw->AddText(canvas.face.semibold, px,
+                         ImVec2(bmin.x + 12.0f, centred(bmin.y, bsize.y, px)), fg, label.c_str());
     x += bsize.x + 2.0f;
   }
   if (out_width != nullptr) {

@@ -9,6 +9,8 @@ project(zoal_atc
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# compile_commands.json, which clang-tidy (make tidy) and editors read.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ZOAL_ATC_BUILD_TESTS "Build SDK-free unit tests" ON)
 option(ZOAL_ATC_BUILD_PLUGIN "Build the X-Plane plugin module" OFF)
@@ -27,7 +29,36 @@ set(ATC_XPLANE_SDK "${CMAKE_CURRENT_SOURCE_DIR}/sdk" CACHE PATH "Path to the X-P
 set(ZOAL_ATC_IMGUI_SOURCE "" CACHE PATH "Dear ImGui source tree (see scripts/ensure-imgui.sh)")
 set(ZOAL_ATC_FREETYPE_SOURCE "" CACHE PATH "FreeType source tree (see scripts/ensure-freetype.sh)")
 
+# AddressSanitizer and UndefinedBehaviorSanitizer over the core and its tests
+# (make test-sanitize). A finding aborts the test rather than printing and
+# passing.
+option(ZOAL_ATC_SANITIZE "Build the core and its tests with ASan and UBSan" OFF)
+if(ZOAL_ATC_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+# Warnings in our own code as errors. On in CI, off by default so a newer
+# compiler's new warning does not stop someone building a release from source.
+option(ZOAL_ATC_WERROR "Treat warnings in zoal-atc's own code as errors" OFF)
+
 find_package(Threads REQUIRED)
+
+# The warnings our own code is held to. Fetched code (ImGui, FreeType, whisper,
+# XPMP2) is not given them.
+function(zoal_atc_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        # A struct whose members all have defaults is meant to be initialised
+        # from its first few, so -Wextra's missing-field warning is not wanted.
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic -Wno-missing-field-initializers ${ARGN})
+        if(ZOAL_ATC_WERROR)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
+    endif()
+endfunction()
 
 add_library(zoal_atc_core STATIC
     src/gui/gui_bridge.cpp
@@ -92,17 +123,7 @@ if(WIN32)
     target_link_libraries(zoal_atc_core PUBLIC ws2_32)
 endif()
 
-if(MSVC)
-    target_compile_options(zoal_atc_core PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(zoal_atc_core PRIVATE
-        -Wall
-        -Wextra
-        -Wpedantic
-        -Wconversion
-        -Wsign-conversion
-    )
-endif()
+zoal_atc_warnings(zoal_atc_core -Wconversion -Wsign-conversion)
 
 if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
     # Dear ImGui, for the HUD and the panel. Only the core: X-Plane renders its
@@ -139,8 +160,11 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
         "${ZOAL_ATC_IMGUI_SOURCE}/misc/freetype")
     # The demo window and the debug tools are not shipped. FreeType is the font
     # loader for every atlas, so no stb_truetype is compiled in.
+    # No obsolete API either: a call ImGui has renamed or reordered fails to
+    # compile here rather than when the pin next moves past its removal.
     target_compile_definitions(zoal_atc_imgui PUBLIC
-        IMGUI_DISABLE_DEMO_WINDOWS IMGUI_DISABLE_DEBUG_TOOLS IMGUI_ENABLE_FREETYPE)
+        IMGUI_DISABLE_DEMO_WINDOWS IMGUI_DISABLE_DEBUG_TOOLS IMGUI_ENABLE_FREETYPE
+        IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
     target_link_libraries(zoal_atc_imgui PUBLIC freetype)
     # The panel's fields paste: a token is pasted far more often than typed.
     # Windows has ImGui's own clipboard; on a Mac it is the system pasteboard.
@@ -161,7 +185,14 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
     # two or more tabs share, and a folder per tab.
     add_library(zoal_atc_imgui_views STATIC
         src/imgui_views/kit.cpp
-        src/imgui_views/hud_view.cpp
+        src/imgui_views/hud/view.cpp
+        src/imgui_views/hud/canvas.cpp
+        src/imgui_views/hud/bar.cpp
+        src/imgui_views/hud/menu_panel.cpp
+        src/imgui_views/hud/plan_notice.cpp
+        src/imgui_views/hud/typing_line.cpp
+        src/imgui_views/hud/call_strip.cpp
+        src/imgui_views/hud/transcript.cpp
         src/imgui_views/traffic_labels_view.cpp
         src/imgui_views/panel/view.cpp
         src/imgui_views/panel/theme.cpp
@@ -192,8 +223,9 @@ if(ZOAL_ATC_BUILD_PLUGIN OR ZOAL_ATC_BUILD_PREVIEW)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/imgui_views)
     target_link_libraries(zoal_atc_imgui_views PUBLIC zoal_atc_imgui zoal_atc_core)
     set_target_properties(zoal_atc_imgui_views PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    zoal_atc_warnings(zoal_atc_imgui_views)
     if(NOT MSVC)
-        target_compile_options(zoal_atc_imgui_views PRIVATE -Wall -Wextra -Wpedantic -fvisibility=hidden)
+        target_compile_options(zoal_atc_imgui_views PRIVATE -fvisibility=hidden)
     endif()
 endif()
 
@@ -211,7 +243,7 @@ if(ZOAL_ATC_BUILD_PLUGIN)
 
     set(ATC_MINIAUDIO_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendor/miniaudio" CACHE PATH "Path containing miniaudio.h")
     if(NOT EXISTS "${ATC_MINIAUDIO_INCLUDE_DIR}/miniaudio.h")
-        message(FATAL_ERROR "miniaudio.h not found. Run `make -C atc setup` first.")
+        message(FATAL_ERROR "miniaudio.h not found. `make plugin` fetches it (cmake/SetupMiniaudio.cmake).")
     endif()
 
     add_library(zoal_atc MODULE
@@ -229,6 +261,7 @@ if(ZOAL_ATC_BUILD_PLUGIN)
         src/xplane/plugin_receiver.cpp
         src/xplane/plugin_runtime.cpp
         src/xplane/plugin_settings.cpp
+        src/xplane/plugin_typeface.cpp
         src/xplane/sim_datarefs.cpp
         src/xplane/sim_telemetry.cpp
         src/xplane/sim_weather.cpp
@@ -271,16 +304,9 @@ if(ZOAL_ATC_BUILD_PLUGIN)
         target_compile_definitions(zoal_atc PRIVATE APL=0 IBM=0 LIN=1)
     endif()
 
-    if(MSVC)
-        target_compile_options(zoal_atc PRIVATE /W4 /permissive-)
-    else()
-        target_compile_options(zoal_atc PRIVATE
-            -Wall
-            -Wextra
-            -Wpedantic
-            -Wno-unused-parameter
-            -fvisibility=hidden
-        )
+    zoal_atc_warnings(zoal_atc -Wno-unused-parameter)
+    if(NOT MSVC)
+        target_compile_options(zoal_atc PRIVATE -fvisibility=hidden)
     endif()
 
     target_link_libraries(zoal_atc PRIVATE ${ATC_XPLANE_LIBRARIES})
@@ -420,17 +446,7 @@ if(ZOAL_ATC_BUILD_TESTS)
     function(zoal_atc_add_test name source)
         add_executable(${name} ${source})
         target_link_libraries(${name} PRIVATE zoal_atc_core)
-        if(MSVC)
-            target_compile_options(${name} PRIVATE /W4 /permissive-)
-        else()
-            target_compile_options(${name} PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wsign-conversion
-            )
-        endif()
+        zoal_atc_warnings(${name} -Wconversion -Wsign-conversion)
         add_test(NAME ${name} COMMAND ${name})
     endfunction()
 
@@ -487,4 +503,9 @@ if(ZOAL_ATC_BUILD_TESTS)
     # Headless traffic client: runs the traffic core against a console.
     add_executable(traffic_probe tools/traffic_probe.cpp)
     target_link_libraries(traffic_probe PRIVATE zoal_atc_core)
+
+    # Not a test either: it needs a running console. Built here so it cannot
+    # stop compiling unnoticed.
+    add_executable(live_console_probe tests/live_console_probe.cpp)
+    target_link_libraries(live_console_probe PRIVATE zoal_atc_core)
 endif()

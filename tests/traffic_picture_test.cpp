@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace zoal_atc::traffic;
@@ -26,14 +27,15 @@ TrafficRegistry registry_with(std::vector<Target> targets) {
   TrafficRegistry r;
   TrafficFrame f;
   f.server_time_s = 100;
-  f.targets = targets;
+  f.targets = std::move(targets);
   r.apply(f, 1000.0);
   return r;
 }
 } // anonymous namespace
 
 void distance_one_degree_of_longitude_at_the_equator() {
-  test::near(distance_nm(0, 0, 0, 1), 60.04, 0.05, "distance_one_degree_of_longitude_at_the_equator");
+  test::near(distance_nm(0, 0, 0, 1), 60.04, 0.05,
+             "distance_one_degree_of_longitude_at_the_equator");
 }
 
 void distance_same_point_is_zero() {
@@ -41,7 +43,8 @@ void distance_same_point_is_zero() {
 }
 
 void distance_cyow_to_cyyz() {
-  test::near(distance_nm(45.3225, -75.6692, 43.6772, -79.6306), 196.0, 2.0, "distance_cyow_to_cyyz");
+  test::near(distance_nm(45.3225, -75.6692, 43.6772, -79.6306), 196.0, 2.0,
+             "distance_cyow_to_cyyz");
 }
 
 void bearing_cardinal_points() {
@@ -49,7 +52,8 @@ void bearing_cardinal_points() {
   test::near(bearing_deg(0, 0, 0, 1), 90, 1e-6, "bearing_deg(0,0,0,1)");
   test::near(bearing_deg(0, 0, -1, 0), 180, 1e-6, "bearing_deg(0,0,-1,0)");
   test::near(bearing_deg(0, 0, 0, -1), 270, 1e-6, "bearing_deg(0,0,0,-1)");
-  test::require(bearing_deg(10, 10, 9, 9) >= 0 && bearing_deg(10, 10, 9, 9) < 360, "bearing never negative");
+  test::require(bearing_deg(10, 10, 9, 9) >= 0 && bearing_deg(10, 10, 9, 9) < 360,
+                "bearing never negative");
 }
 
 void nearby_sorts_nearest_first() {
@@ -95,7 +99,8 @@ void nearby_without_own_sorts_by_id() {
   test::require(result.size() == 3, "nearby_without_own_sorts_by_id size");
   test::require(result[0].identity.id == "ai:FAR", "nearby_without_own_sorts_by_id order FAR");
   test::require(result[1].identity.id == "ai:NEAR", "nearby_without_own_sorts_by_id order NEAR");
-  test::require(result[2].identity.id == "participant:mid", "nearby_without_own_sorts_by_id order mid");
+  test::require(result[2].identity.id == "participant:mid",
+                "nearby_without_own_sorts_by_id order mid");
 
   for (const auto &n : result) {
     test::require(n.has_own == false, "nearby_without_own_sorts_by_id has_own false");
@@ -169,7 +174,7 @@ void chase_distance_is_clamped() {
 
   CameraPose p = chase_pose(0, 0, 0, 0, offset);
   test::near(p.z, kChaseMinDistanceM, 1e-9, "chase_distance_is_clamped min distance");
-  
+
   offset.distance_m = 1e6;
   p = chase_pose(0, 0, 0, 0, offset);
   test::near(p.z, kChaseMaxDistanceM, 1e-9, "chase_distance_is_clamped max distance");

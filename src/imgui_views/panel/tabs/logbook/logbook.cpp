@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/tabs/logbook/logbook.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/charts.hpp"
 #include "panel/tabs/logbook/figures.hpp"
 #include "panel/tabs/logbook/flight_table.hpp"
@@ -10,9 +10,6 @@
 // The Logbook tab: what flights.csv adds up to over a range, and one
 // flight's own figures and radio log when one is open.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
@@ -27,10 +24,10 @@ void nothing_here(const Canvas &canvas, ImVec2 min, ImVec2 max, const std::strin
   const float hp = canvas.css(13.0f);
   canvas.draw->AddText(canvas.face.semibold, tp,
                        ImVec2(middle - measure(canvas.face.semibold, tp, title).x * 0.5f, y),
-                   canvas.p.text_feed, title.c_str());
+                       canvas.p.text_feed, title.c_str());
   canvas.draw->AddText(canvas.face.regular, hp,
                        ImVec2(middle - measure(canvas.face.regular, hp, hint).x * 0.5f, y + 24.0f),
-                   canvas.p.text_dim, hint.c_str());
+                       canvas.p.text_dim, hint.c_str());
 }
 void logbook_tab(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
                  ImVec2 max) {
@@ -49,9 +46,9 @@ void logbook_tab(const Canvas &canvas, PanelSession &session, PanelViewState &st
 
   // ---- the range, which everything under it follows ----
   label_text(canvas, ImVec2(min.x + 4.0f, centred(min.y, 28.0f, canvas.css(11.0f))),
-             stats.bars.empty() ? ""
-                                : bar_name(stats.bars.front()) + " \xE2\x80\x93 " +
-                                      bar_name(stats.bars.back()),
+             stats.bars.empty()
+                 ? ""
+                 : bar_name(stats.bars.front()) + " \xE2\x80\x93 " + bar_name(stats.bars.back()),
              p.text_dim);
   state.logbook_range = static_cast<gui::LogbookRange>(
       segmented(canvas, "logbook_range", max.x, min.y, {tr("30 days"), tr("12 months"), tr("All")},
@@ -62,7 +59,8 @@ void logbook_tab(const Canvas &canvas, PanelSession &session, PanelViewState &st
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
   const Canvas inner{canvas.face, canvas.p, ImGui::GetWindowDrawList(), canvas.frame};
   const ImVec2 origin = ImGui::GetCursorScreenPos();
-  const float width = ImGui::GetContentRegionAvail().x - (ImGui::GetScrollMaxY() > 0.0f ? 6.0f : 0.0f);
+  const float width =
+      ImGui::GetContentRegionAvail().x - (ImGui::GetScrollMaxY() > 0.0f ? 6.0f : 0.0f);
   float y = origin.y;
 
   y += figure_card(inner, range_figures(stats, session.fuel_in_lb()), ImVec2(origin.x, y), width) +
@@ -82,8 +80,8 @@ void logbook_tab(const Canvas &canvas, PanelSession &session, PanelViewState &st
   share_chart(inner, ImVec2(x, y), ImVec2(x + share_w, y + kChartHeight), tr("Aircraft by hours"),
               stats.aircraft, true);
   x += share_w + kTileGap;
-  share_chart(inner, ImVec2(x, y), ImVec2(x + share_w, y + kChartHeight),
-              tr("Airports by flights"), stats.airports, false);
+  share_chart(inner, ImVec2(x, y), ImVec2(x + share_w, y + kChartHeight), tr("Airports by flights"),
+              stats.airports, false);
   y += kChartHeight + kTileGap;
 
   y += flight_table(inner, state, stats, ImVec2(origin.x, y), width,

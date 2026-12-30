@@ -37,8 +37,8 @@ double heading_gap(double a, double b) {
 void a_straight_route_is_lit_every_fifteen_metres() {
   auto plan = plan_lights({at(0, 0), at(0, 150)});
   near(plan.length_m, 150.0, 0.5, "straight length");
-  require(plan.lights.size() == 11, "straight: a light every 15 m from 0 to 150, got " +
-                                        std::to_string(plan.lights.size()));
+  require(plan.lights.size() == 11,
+          "straight: a light every 15 m from 0 to 150, got " + std::to_string(plan.lights.size()));
   for (std::size_t i = 0; i < plan.lights.size(); ++i) {
     near(plan.lights[i].along_m, 15.0 * static_cast<double>(i), 0.5, "straight spacing");
     require(heading_gap(plan.lights[i].heading_deg, 0.0) < 1.0, "straight: heading north");

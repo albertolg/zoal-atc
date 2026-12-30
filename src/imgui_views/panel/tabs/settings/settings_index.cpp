@@ -14,9 +14,6 @@
 // Every setting the tab offers, in the order the sidebar lists them, and the
 // search over them.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
@@ -86,16 +83,35 @@ std::string voice_label(const std::string &name) {
   }
   const char *accent = nullptr;
   switch (name[0]) {
-  case 'a': accent = tr("American"); break;
-  case 'b': accent = tr("British"); break;
-  case 'e': accent = tr("Spanish"); break;
-  case 'f': accent = tr("French"); break;
-  case 'h': accent = tr("Hindi"); break;
-  case 'i': accent = tr("Italian"); break;
-  case 'j': accent = tr("Japanese"); break;
-  case 'p': accent = tr("Portuguese"); break;
-  case 'z': accent = tr("Mandarin"); break;
-  default: return name;
+  case 'a':
+    accent = tr("American");
+    break;
+  case 'b':
+    accent = tr("British");
+    break;
+  case 'e':
+    accent = tr("Spanish");
+    break;
+  case 'f':
+    accent = tr("French");
+    break;
+  case 'h':
+    accent = tr("Hindi");
+    break;
+  case 'i':
+    accent = tr("Italian");
+    break;
+  case 'j':
+    accent = tr("Japanese");
+    break;
+  case 'p':
+    accent = tr("Portuguese");
+    break;
+  case 'z':
+    accent = tr("Mandarin");
+    break;
+  default:
+    return name;
   }
   const char *voice = name[1] == 'f' ? tr(" female") : (name[1] == 'm' ? tr(" male") : "");
   std::string given = name.substr(3);
@@ -137,9 +153,11 @@ struct ReplyLanguage {
   const char *code;
   const char *name;
 };
-constexpr ReplyLanguage kReplyLanguages[] = {
-    {"en", "English"}, {"es", "Espa\xC3\xB1ol"}, {"fr", "Fran\xC3\xA7" "ais"},
-    {"it", "Italiano"}};
+constexpr ReplyLanguage kReplyLanguages[] = {{"en", "English"},
+                                             {"es", "Espa\xC3\xB1ol"},
+                                             {"fr", "Fran\xC3\xA7"
+                                                    "ais"},
+                                             {"it", "Italiano"}};
 
 // --- the settings ---------------------------------------------------------------
 
@@ -167,10 +185,8 @@ void draw_token(Flow &flow, PanelSession &session, PanelViewState &state) {
            state.token, sizeof(state.token),
            {tr("Leave empty if the console is open"), !state.token_revealed, false,
             session.connection_loaded()},
-           {{state.token_revealed ? tr("Hide") : tr("Show"), Variant::outlined, true,
-             &reveal},
-            {tr("Save token"), Variant::tonal, session.connection_loaded(),
-             &save_token}});
+           {{state.token_revealed ? tr("Hide") : tr("Show"), Variant::outlined, true, &reveal},
+            {tr("Save token"), Variant::tonal, session.connection_loaded(), &save_token}});
   if (reveal) {
     state.token_revealed = !state.token_revealed;
   }
@@ -228,20 +244,18 @@ void draw_pilot_id(Flow &flow, PanelSession &session, PanelViewState &state) {
 
 void draw_plan(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::string detail = gui::format_plan_detail(session.plan());
-  readout_row(flow, tr("Imported plan"),
-              detail.empty() ? tr("No plan imported yet.") : detail,
+  readout_row(flow, tr("Imported plan"), detail.empty() ? tr("No plan imported yet.") : detail,
               gui::format_plan_route(session.plan()));
   const std::uint64_t steady = steady_of(flow.canvas);
   action_row(flow, "import_plan", "", "", tr("Import now"), Variant::filled,
-             !session.settings().busy(),
-             [&session, steady] { session.import_now(steady); });
+             !session.settings().busy(), [&session, steady] { session.import_now(steady); });
   row_error(flow, session.settings().error);
 }
 
 void draw_language(Flow &flow, PanelSession &session, PanelViewState &) {
   std::vector<std::string> names;
   for (const ReplyLanguage &language : kReplyLanguages) {
-    names.push_back(tr(language.name));
+    names.emplace_back(tr(language.name));
   }
   int selected = 0;
   for (std::size_t i = 0; i < std::size(kReplyLanguages); ++i) {
@@ -254,11 +268,9 @@ void draw_language(Flow &flow, PanelSession &session, PanelViewState &) {
              tr("Controllers answer you in this language. Push-to-talk and typed "
                 "calls are still English only: speak and type to them in English. "
                 "Changing it reconnects to the console."),
-             names, selected, session.settings_loaded(),
-             [&session, steady](int index) {
+             names, selected, session.settings_loaded(), [&session, steady](int index) {
                const std::string code = kReplyLanguages[static_cast<std::size_t>(index)].code;
-               const std::uint64_t voice =
-                   pilot_voice_in(code, session.my_voice());
+               const std::uint64_t voice = pilot_voice_in(code, session.my_voice());
                session.pick_language(code, voice, steady);
              });
 }
@@ -268,10 +280,9 @@ void draw_my_voice(Flow &flow, PanelSession &session, PanelViewState &) {
   const auto &voices = tts::voice_catalogue();
   const std::vector<std::uint64_t> offered = pilot_voices(session.language());
   const std::uint64_t shown = pilot_voice_in(session.language(), session.my_voice());
-  const std::string name =
-      shown >= 1 && shown <= voices.size()
-          ? voice_label(voices[static_cast<std::size_t>(shown) - 1].name)
-          : std::string("default");
+  const std::string name = shown >= 1 && shown <= voices.size()
+                               ? voice_label(voices[static_cast<std::size_t>(shown) - 1].name)
+                               : std::string("default");
   const auto at = std::find(offered.begin(), offered.end(), shown);
   const std::size_t index =
       at == offered.end() ? 0 : static_cast<std::size_t>(at - offered.begin());
@@ -283,9 +294,8 @@ void draw_my_voice(Flow &flow, PanelSession &session, PanelViewState &) {
                  "controller on that frequency speaks in."),
               name, ready, ready, [&session, offered, index, steady](int direction) {
                 const std::size_t count = offered.size();
-                const std::size_t next = direction < 0
-                                             ? (index + count - 1) % count
-                                             : (index + 1) % count;
+                const std::size_t next =
+                    direction < 0 ? (index + count - 1) % count : (index + 1) % count;
                 session.pick_voice(offered[next], steady);
               });
 }
@@ -322,18 +332,17 @@ void draw_stt_model(Flow &flow, PanelSession &session, PanelViewState &) {
 void draw_stt_device(Flow &flow, PanelSession &session, PanelViewState &) {
   const bool gpu = session.stt_gpu();
   const std::uint64_t steady = steady_of(flow.canvas);
-  choice_row(
-      flow, "stt_device", tr("Runs on"),
-      gpu ? tr("The GPU is quickest, but shares the graphics card with X-Plane. If "
-               "the picture stutters as you let go of push-to-talk, move it to the "
-               "CPU. The change applies from your next call.")
-          : tr("No graphics card on this computer offers itself for speech "
-               "recognition, so speech is recognised on the CPU. Updating the "
-               "graphics driver may change that."),
-      {tr("GPU"), tr("CPU")}, gpu ? 0 : 1, session.settings_loaded() && gpu,
-      [&session, steady](int index) {
-        session.set_stt_device(index == 0 ? "gpu" : "cpu", steady);
-      });
+  choice_row(flow, "stt_device", tr("Runs on"),
+             gpu ? tr("The GPU is quickest, but shares the graphics card with X-Plane. If "
+                      "the picture stutters as you let go of push-to-talk, move it to the "
+                      "CPU. The change applies from your next call.")
+                 : tr("No graphics card on this computer offers itself for speech "
+                      "recognition, so speech is recognised on the CPU. Updating the "
+                      "graphics driver may change that."),
+             {tr("GPU"), tr("CPU")}, gpu ? 0 : 1, session.settings_loaded() && gpu,
+             [&session, steady](int index) {
+               session.set_stt_device(index == 0 ? "gpu" : "cpu", steady);
+             });
 }
 
 void draw_hud_mode(Flow &flow, PanelSession &session, PanelViewState &) {
@@ -343,12 +352,10 @@ void draw_hud_mode(Flow &flow, PanelSession &session, PanelViewState &) {
                 "bar, and opens while you point at it and for a while after a "
                 "controller calls you. Either way, drag the bar to put the HUD "
                 "anywhere on the screen."),
-             {tr("Fixed"), tr("Minimized")},
-             session.hud_mode() == gui::HudMode::minimized ? 1 : 0,
+             {tr("Fixed"), tr("Minimized")}, session.hud_mode() == gui::HudMode::minimized ? 1 : 0,
              session.settings_loaded(), [&session, steady](int index) {
-               session.set_hud_mode(index == 1 ? gui::HudMode::minimized
-                                               : gui::HudMode::fixed,
-                                     steady);
+               session.set_hud_mode(index == 1 ? gui::HudMode::minimized : gui::HudMode::fixed,
+                                    steady);
              });
 }
 
@@ -359,11 +366,10 @@ void draw_hud_layout(Flow &flow, PanelSession &session, PanelViewState &) {
                 "runs them across the screen in rows, the way the HUD was laid out "
                 "before."),
              {tr("Vertical"), tr("Horizontal")},
-             session.hud_layout() == gui::HudLayout::horizontal ? 1 : 0,
-             session.settings_loaded(), [&session, steady](int index) {
-               session.set_hud_layout(index == 1 ? gui::HudLayout::horizontal
-                                                 : gui::HudLayout::vertical,
-                                      steady);
+             session.hud_layout() == gui::HudLayout::horizontal ? 1 : 0, session.settings_loaded(),
+             [&session, steady](int index) {
+               session.set_hud_layout(
+                   index == 1 ? gui::HudLayout::horizontal : gui::HudLayout::vertical, steady);
              });
 }
 
@@ -404,16 +410,15 @@ void draw_hud_reset(Flow &flow, PanelSession &session, PanelViewState &) {
   action_row(flow, "hud_reset_position", tr("HUD position"),
              tr("Where the HUD sits on the screen. Drag its bar to move it; this "
                 "puts it back in the corner it starts in."),
-             tr("Move back to the corner"), Variant::outlined,
-             session.settings_loaded(),
+             tr("Move back to the corner"), Variant::outlined, session.settings_loaded(),
              [&session, steady] { session.reset_hud_position(steady); });
 }
 
 void draw_label_mode(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::vector<gui::LabelMode> &modes = label_modes();
   const gui::LabelMode chosen = session.label_mode();
-  const int selected = static_cast<int>(
-      std::find(modes.begin(), modes.end(), chosen) - modes.begin());
+  const int selected =
+      static_cast<int>(std::find(modes.begin(), modes.end(), chosen) - modes.begin());
   const std::uint64_t steady = steady_of(flow.canvas);
   choice_row(flow, "label_mode", tr("Traffic labels"),
              tr("The callsign tags over other aircraft. Hide in cockpit leaves them "
@@ -421,8 +426,7 @@ void draw_label_mode(Flow &flow, PanelSession &session, PanelViewState &) {
                 "draws none."),
              label_mode_labels(), selected, session.settings_loaded(),
              [&session, steady](int index) {
-               session.set_label_mode(
-                   label_modes()[static_cast<std::size_t>(index)], steady);
+               session.set_label_mode(label_modes()[static_cast<std::size_t>(index)], steady);
              });
 }
 
@@ -440,22 +444,19 @@ void draw_radio_own_only(Flow &flow, PanelSession &session, PanelViewState &) {
 void draw_logbook_keep(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t keep = session.logbook_keep();
   const std::uint64_t steady = steady_of(flow.canvas);
-  stepper_row(
-      flow, "logbook_keep", tr("Logs kept"),
-      tr("Your conversation with ATC is written to the logbook folder inside the "
-         "zoal-atc plugin folder, one file per flight, in English and in the "
-         "reply language, with the filed plan and the flight's times. flights.csv "
-         "there lists every flight and is always kept. Only the newest files are "
-         "kept; past 100 keeps them all."),
-      keep == 0 ? tr("All") : std::to_string(keep),
-      session.settings_loaded() && keep != 1, session.settings_loaded() && keep != 0,
-      [&session, keep, steady](int direction) {
-        const std::uint64_t next =
-            direction < 0
-                ? (keep == 0 ? 100 : keep - (keep > 10 ? 5 : 1))
-                : (keep >= 100 ? 0 : keep + (keep >= 10 ? 5 : 1));
-        session.set_logbook_keep(next, steady);
-      });
+  stepper_row(flow, "logbook_keep", tr("Logs kept"),
+              tr("Your conversation with ATC is written to the logbook folder inside the "
+                 "zoal-atc plugin folder, one file per flight, in English and in the "
+                 "reply language, with the filed plan and the flight's times. flights.csv "
+                 "there lists every flight and is always kept. Only the newest files are "
+                 "kept; past 100 keeps them all."),
+              keep == 0 ? tr("All") : std::to_string(keep), session.settings_loaded() && keep != 1,
+              session.settings_loaded() && keep != 0, [&session, keep, steady](int direction) {
+                const std::uint64_t next = direction < 0
+                                               ? (keep == 0 ? 100 : keep - (keep > 10 ? 5 : 1))
+                                               : (keep >= 100 ? 0 : keep + (keep >= 10 ? 5 : 1));
+                session.set_logbook_keep(next, steady);
+              });
 }
 
 // A double as a pilot reads it: whole numbers without a decimal point.
@@ -477,26 +478,24 @@ void draw_hud_scale(Flow &flow, PanelSession &session, PanelViewState &) {
                  "your next flight."),
               number(scale) + tr("\xC3\x97"), scale > 0.5 + 1e-6, scale < 3.0 - 1e-6,
               [&session, scale, steady](int direction) {
-                session.set_hud_scale(
-                    std::clamp(scale + direction * 0.25, 0.5, 3.0), steady);
+                session.set_hud_scale(std::clamp(scale + direction * 0.25, 0.5, 3.0), steady);
               });
 }
 
 void draw_taxi_lights(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::string &mode = session.taxi_lights();
   const std::uint64_t steady = steady_of(flow.canvas);
-  choice_row(flow, "taxi_lights", tr("Taxi lights"),
-             tr("The taxi route Ground cleared, once read back, lit as green "
-                "lead-on lights on the stretch ahead and a red stop bar at the "
-                "hold short. Always lights it whether or not the route matches "
-                "the runway ahead; Matching only when it does. Read when "
-                "X-Plane starts."),
-             {tr("Always"), tr("Matching"), tr("Off")},
-             mode == "matching" ? 1 : (mode == "off" ? 2 : 0),
-             session.settings_loaded(), [&session, steady](int index) {
-               session.set_taxi_lights(index == 1 ? "matching" : (index == 2 ? "off" : "always"),
-                                       steady);
-             });
+  choice_row(
+      flow, "taxi_lights", tr("Taxi lights"),
+      tr("The taxi route Ground cleared, once read back, lit as green "
+         "lead-on lights on the stretch ahead and a red stop bar at the "
+         "hold short. Always lights it whether or not the route matches "
+         "the runway ahead; Matching only when it does. Read when "
+         "X-Plane starts."),
+      {tr("Always"), tr("Matching"), tr("Off")}, mode == "matching" ? 1 : (mode == "off" ? 2 : 0),
+      session.settings_loaded(), [&session, steady](int index) {
+        session.set_taxi_lights(index == 1 ? "matching" : (index == 2 ? "off" : "always"), steady);
+      });
 }
 
 void draw_taxi_pulse(Flow &flow, PanelSession &session, PanelViewState &) {
@@ -510,11 +509,10 @@ void draw_taxi_pulse(Flow &flow, PanelSession &session, PanelViewState &) {
   stepper_row(flow, "taxi_pulse", tr("Pulse rate"),
               tr("How fast the light runs along the greens toward the aircraft. "
                  "0 leaves them steady. Read when X-Plane starts."),
-              steady_lights ? tr("Steady") : number(pulse) + tr(" /s"), can_fewer,
-              can_more, [&session, pulse, steady](int direction) {
-                const double next = pulse == 0.0
-                                        ? 5.0
-                                        : std::clamp(pulse + direction * 5.0, 0.0, 60.0);
+              steady_lights ? tr("Steady") : number(pulse) + tr(" /s"), can_fewer, can_more,
+              [&session, pulse, steady](int direction) {
+                const double next =
+                    pulse == 0.0 ? 5.0 : std::clamp(pulse + direction * 5.0, 0.0, 60.0);
                 session.set_taxi_pulse(next <= 0.0 ? 0.0 : std::max(0.5, next), steady);
               });
 }
@@ -536,9 +534,7 @@ void draw_fuel_unit(Flow &flow, PanelSession &session, PanelViewState &) {
              tr("For the Logbook tab and the flight logs. flights.csv is always in "
                 "kg."),
              {"kg", "lb"}, in_lb ? 1 : 0, session.settings_loaded(),
-             [&session, steady](int index) {
-               session.set_fuel_in_lb(index == 1, steady);
-             });
+             [&session, steady](int index) { session.set_fuel_in_lb(index == 1, steady); });
 }
 
 } // namespace
@@ -550,8 +546,7 @@ void draw_fuel_unit(Flow &flow, PanelSession &session, PanelViewState &) {
 const std::vector<Section> &settings_sections() {
   static const std::vector<Section> kSections = {
       {"Connection",
-       {{"console", "Console",
-         "url address server host websocket ws connect endpoint online",
+       {{"console", "Console", "url address server host websocket ws connect endpoint online",
          "Where this plugin connects. Fixed here \xE2\x80\x94 change it in "
          "Output/preferences/zoal_atc.cfg if you run your own console.",
          draw_console},
@@ -571,8 +566,7 @@ const std::vector<Section> &settings_sections() {
          "is how it becomes reachable. Save it empty to clear it.",
          draw_token}}},
       {"Callsign",
-       {{"group_flight", "Group flight mode",
-         "group flying formation friends squadron multiplayer",
+       {{"group_flight", "Group flight mode", "group flying formation friends squadron multiplayer",
          "Group flying: ATC calls you the callsign below instead of the one your "
          "simulator reports from your SimBrief plan. Your filed plan, route and "
          "clearances are the same either way.",
@@ -587,12 +581,10 @@ const std::vector<Section> &settings_sections() {
          "Remembered for this aircraft, so an import needs no ID. Two pilots "
          "connected to one console each keep their own.",
          draw_pilot_id},
-        {"plan", "Imported plan", "route ofp simbrief import plan flight",
-         "No plan imported yet.",
+        {"plan", "Imported plan", "route ofp simbrief import plan flight", "No plan imported yet.",
          draw_plan}}},
       {"Voice",
-       {{"language", "Reply language",
-         "language english spanish french italian translate accent",
+       {{"language", "Reply language", "language english spanish french italian translate accent",
          "Controllers answer you in this language. Push-to-talk and typed calls "
          "are still English only: speak and type to them in English. Changing it "
          "reconnects to the console.",
@@ -602,8 +594,7 @@ const std::vector<Section> &settings_sections() {
          "radio, so you hear yourself call. It is never the voice the controller "
          "on that frequency speaks in.",
          draw_my_voice},
-        {"auto_readback", "Auto readback",
-         "readback read back clearance automatic repeat",
+        {"auto_readback", "Auto readback", "readback read back clearance automatic repeat",
          "Reads back a clearance or instruction for you, with the readback button, "
          "once the transmission has finished playing on your radio. Off, you press "
          "the readback yourself.",
@@ -619,8 +610,7 @@ const std::vector<Section> &settings_sections() {
          "X-Plane starts, and one that is not on this computer yet is downloaded "
          "then, while the small one goes on hearing you.",
          draw_stt_model},
-        {"stt_device", "Runs on",
-         "gpu cpu graphics metal vulkan performance stutter device",
+        {"stt_device", "Runs on", "gpu cpu graphics metal vulkan performance stutter device",
          "The GPU is quickest, but shares the graphics card with X-Plane. If the "
          "picture stutters as you let go of push-to-talk, move it to the CPU. The "
          "change applies from your next call.",
@@ -635,8 +625,7 @@ const std::vector<Section> &settings_sections() {
          "Vertical stacks the calls and the menu down the side. Horizontal runs "
          "them across the screen in rows, the way the HUD was laid out before.",
          draw_hud_layout},
-        {"hud_typing", "Typing line on the HUD",
-         "typing type text line send enter keyboard",
+        {"hud_typing", "Typing line on the HUD", "typing type text line send enter keyboard",
          "A line under the HUD's bar to type a call in and send with Enter, "
          "without opening this panel. Off, the HUD shows only its buttons.",
          draw_hud_typing},
@@ -660,12 +649,9 @@ const std::vector<Section> &settings_sections() {
          "back in the corner it starts in.",
          draw_hud_reset}}},
       {"Appearance",
-       {{"theme", "Theme",
-         "theme dark light night graphite daylight colour color appearance look",
-         "Applies to this panel and the HUD, and is remembered for this aircraft.",
-         draw_theme},
-        {"label_mode", "Traffic labels",
-         "labels callsign tags traffic other aircraft cockpit hide",
+       {{"theme", "Theme", "theme dark light night graphite daylight colour color appearance look",
+         "Applies to this panel and the HUD, and is remembered for this aircraft.", draw_theme},
+        {"label_mode", "Traffic labels", "labels callsign tags traffic other aircraft cockpit hide",
          "The callsign tags over other aircraft. Hide in cockpit leaves them for "
          "the views from outside, where they are read best, and off draws none.",
          draw_label_mode}}},
@@ -677,8 +663,7 @@ const std::vector<Section> &settings_sections() {
          "lights it whether or not the route matches the runway ahead; Matching "
          "only when it does. Read when X-Plane starts.",
          draw_taxi_lights},
-        {"taxi_pulse", "Pulse rate",
-         "taxi lights pulse rate speed flash run greens animation",
+        {"taxi_pulse", "Pulse rate", "taxi lights pulse rate speed flash run greens animation",
          "How fast the light runs along the greens toward the aircraft. 0 leaves "
          "them steady. Read when X-Plane starts.",
          draw_taxi_pulse}}},
@@ -688,8 +673,7 @@ const std::vector<Section> &settings_sections() {
          "The radio log on Home shows only your conversation with the controller. "
          "Off, it also shows what other aircraft and their controllers say.",
          draw_radio_own_only},
-        {"logbook_keep", "Logs kept",
-         "logbook keep files disk storage delete recordings csv",
+        {"logbook_keep", "Logs kept", "logbook keep files disk storage delete recordings csv",
          "Your conversation with ATC is written to the logbook folder inside the "
          "zoal-atc plugin folder, one file per flight, in English and in the reply "
          "language, with the filed plan and the flight's times. flights.csv there "
@@ -697,14 +681,12 @@ const std::vector<Section> &settings_sections() {
          "past 100 keeps them all.",
          draw_logbook_keep},
         {"fuel_unit", "Fuel in", "fuel kg lb pounds kilograms unit weight",
-         "For the Logbook tab and the flight logs. flights.csv is always in kg.",
-         draw_fuel_unit}}},
+         "For the Logbook tab and the flight logs. flights.csv is always in kg.", draw_fuel_unit}}},
   };
   return kSections;
 }
 
-bool setting_matches(const Setting &setting, const Section &section,
-                     const std::string &query) {
+bool setting_matches(const Setting &setting, const Section &section, const std::string &query) {
   const std::string needle = fold(query);
   if (needle.empty()) {
     return true;

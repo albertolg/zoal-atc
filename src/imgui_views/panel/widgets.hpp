@@ -24,9 +24,8 @@ float button_width(const Canvas &canvas, const std::string &label, float px = 14
 
 // A Materialize button: a pill, a state layer when hovered, the M3 disabled
 // treatment when it cannot be pressed. Returns whether it was pressed.
-bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size,
-            const std::string &label, Variant variant, bool enabled = true,
-            float px = 14.0f);
+bool button(const Canvas &canvas, const char *id, ImVec2 min, ImVec2 size, const std::string &label,
+            Variant variant, bool enabled = true, float px = 14.0f);
 
 struct FieldOptions {
   const char *hint = "";
@@ -65,14 +64,14 @@ float segmented_width(const Canvas &canvas, const std::vector<std::string> &labe
 // change, the way button() does: a setting the plugin has not answered yet is
 // not something to press.
 int segmented_at(const Canvas &canvas, const char *id, float left, float y,
-                 const std::vector<std::string> &labels, int selected,
-                 float *out_width, bool enabled = true);
+                 const std::vector<std::string> &labels, int selected, float *out_width,
+                 bool enabled = true);
 
 // A segmented chooser, the tabs' look at a smaller size, ending at `right`.
 // Returns which is chosen.
 int segmented(const Canvas &canvas, const char *id, float right, float y,
-              const std::vector<std::string> &labels, int selected,
-              float *out_width, bool enabled = true);
+              const std::vector<std::string> &labels, int selected, float *out_width,
+              bool enabled = true);
 
 } // namespace zoal_atc::ui::panel
 

@@ -42,8 +42,8 @@ ScreenRect hud_rect(const ScreenRect &screen, int content_height,
 // right and y up, as X-Plane measures the mouse. The margins are clamped so
 // the bar stays wholly on `screen`: a HUD dragged off the edge stops at it
 // rather than leaving the pilot nothing to drag it back by.
-HudPlacement hud_dragged(const HudPlacement &from, int dx, int dy,
-                         const ScreenRect &screen, int width);
+HudPlacement hud_dragged(const HudPlacement &from, int dx, int dy, const ScreenRect &screen,
+                         int width);
 
 } // namespace zoal_atc::gui
 

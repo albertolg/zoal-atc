@@ -16,8 +16,7 @@ namespace {
 bool looks_like_xplane_root(const fs::path &root) {
   std::error_code ec;
   return fs::is_directory(root / "Global Scenery", ec) ||
-         fs::is_directory(root / "Custom Data", ec) ||
-         fs::is_directory(root / "Output", ec);
+         fs::is_directory(root / "Custom Data", ec) || fs::is_directory(root / "Output", ec);
 }
 
 } // namespace
@@ -31,8 +30,7 @@ std::string resolve_xplane_root(const std::string &path) {
   if (fs::is_regular_file(root, ec)) {
     root = root.parent_path();
   }
-  for (fs::path candidate = root; !candidate.empty();
-       candidate = candidate.parent_path()) {
+  for (fs::path candidate = root; !candidate.empty(); candidate = candidate.parent_path()) {
     if (looks_like_xplane_root(candidate)) {
       return candidate.string();
     }
@@ -44,9 +42,7 @@ std::string resolve_xplane_root(const std::string &path) {
 }
 
 std::string metar_dir(const std::string &xplane_root) {
-  return (fs::path(resolve_xplane_root(xplane_root)) / "Output" /
-          "real weather")
-      .string();
+  return (fs::path(resolve_xplane_root(xplane_root)) / "Output" / "real weather").string();
 }
 
 std::optional<std::string> read_file_text(const std::string &path) {
@@ -71,8 +67,7 @@ std::optional<std::string> newest_metar_file(const std::string &dir) {
       continue;
     }
     const std::string name = entry.path().filename().string();
-    if (name.rfind("metar-", 0) != 0 ||
-        name.find(".txt") == std::string::npos) {
+    if (name.rfind("metar-", 0) != 0 || name.find(".txt") == std::string::npos) {
       continue;
     }
     const auto mtime = entry.last_write_time(ec);
@@ -86,8 +81,7 @@ std::optional<std::string> newest_metar_file(const std::string &dir) {
 
 std::string build_metar_frame(std::string_view text) {
   std::ostringstream out;
-  out << "{\"type\":\"weather_metar\",\"text\":\"" << json_escape(text)
-      << "\"}";
+  out << "{\"type\":\"weather_metar\",\"text\":\"" << json_escape(text) << "\"}";
   return out.str();
 }
 } // namespace zoal_atc::weather

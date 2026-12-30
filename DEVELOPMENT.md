@@ -14,6 +14,11 @@
   builds without it, hearing on the CPU only, which is what
   `scripts/build-windows-on-mac.sh` does.
 - For `make release-all` on macOS: Docker and `brew install mingw-w64`.
+- For `make lint` (and so `make gate`): `clang-format`, `clang-tidy`,
+  `shellcheck` and Go. On macOS `brew install llvm shellcheck go`; on Ubuntu
+  `clang-format-23` and `clang-tidy-23` from [apt.llvm.org](https://apt.llvm.org)
+  and `shellcheck` from apt. Use LLVM 23, the `LLVM_VERSION` in the `Makefile`
+  and what CI installs: clang-format's output changes between major versions.
 
 No Node and no browser runtime — the panel and HUD are native Dear ImGui.
 
@@ -21,7 +26,8 @@ No Node and no browser runtime — the panel and HUD are native Dear ImGui.
 
 ```sh
 make                 # list targets
-make gate            # the pre-done gate: build and run the core tests (CI runs this)
+make gate            # the pre-done gate: lint, then build and run the core tests
+make format          # reformat the C++ with clang-format
 make preview         # render the panel in every theme to build-preview/*.png
 make install-plugin  # build and install into ~/X-Plane 12/Resources/plugins/zoal-atc
 ```
@@ -29,7 +35,11 @@ make install-plugin  # build and install into ~/X-Plane 12/Resources/plugins/zoa
 | Target | What it does |
 | --- | --- |
 | `make test` | Builds and runs the SDK-free C++ core tests in `build/` (no X-Plane SDK, no ImGui). |
-| `make gate` | `make test`; the check to pass before calling work done. |
+| `make test-sanitize` | The same tests under AddressSanitizer and UndefinedBehaviorSanitizer, in `build-sanitize/`. |
+| `make lint` | `clang-format --dry-run`, `clang-tidy` over the core, tests, tools and `src/imgui_views`, `shellcheck`, `actionlint` on the workflows, and `gofmt`/`go vet` on `tools/mockconsole`. |
+| `make format` | Rewrites the C++ in place to `.clang-format`. |
+| `make tidy` | The clang-tidy part of `make lint` alone; it is the slow one. |
+| `make gate` | `make lint` and `make test`; the check to pass before calling work done. |
 | `make preview` | Builds `tools/panel_preview` and renders every tab in Graphite, Daylight and Night to `build-preview/` — the same `PanelSession` and drawing code the plugin runs, fed a scripted console. |
 | `make plugin` | Builds `build-plugin/zoal_atc.xpl`, fetching its dependencies first (below). |
 | `make models` | Fetches the whisper model and the Kokoro voices into `.cache/models`. |
@@ -74,7 +84,7 @@ The code is split so that almost everything builds and tests without X-Plane:
 
 | Path | What lives there |
 | --- | --- |
-| `include/zoal_atc/`, `src/` (except `ui/`, `xplane/`) | **`zoal_atc_core`** — SDK-free, ImGui-free static library. Built for tests on all three platforms. |
+| `include/zoal_atc/`, `src/` (except `imgui_views/`, `xplane/`) | **`zoal_atc_core`** — SDK-free, ImGui-free static library. Built for tests on all three platforms. |
 | `src/ptt/` | `PushToTalkController` state machine (`idle` / `recording` / `faulted`, with explicit outcomes for duplicate press, stray release, short transmission, max-duration cutoff, recorder failure) and the miniaudio recorder. |
 | `src/stt/` | whisper.cpp transcriber, run on its own thread, and the `transcript` frame. |
 | `src/tts/` | Kokoro synthesiser, VHF shaping, the voice catalogue and the aviation lexicon. |
@@ -84,9 +94,10 @@ The code is split so that almost everything builds and tests without X-Plane:
 | `src/gui/` | Panel and HUD *models*: `PanelSession`, `HudSession`, `GuiBridge` (the `console.request` / `console.event` bridge), frame codecs, themes, layout, font metrics. |
 | `src/imgui_views/` | ImGui drawing for the panel and the HUD, and a small widget kit — shared by the plugin and `panel_preview`. |
 | `src/imgui_views/panel/` | The panel, one file per thing it draws: its own layer (`theme`, `canvas`, `widgets`, `header`), `components/` for what two or more tabs share, and `tabs/<name>/` per tab. |
+| `src/imgui_views/hud/` | The HUD, laid out the same way: `view` is the frame, `canvas` the drawing context and shared sizes, and `bar`, `menu_panel`, `plan_notice`, `typing_line`, `call_strip` and `transcript` are the parts stacked under one another. |
 | `src/xplane/` | The only code that touches the SDK: plugin entry points, commands, menus, datarefs, the ImGui window host, panel and HUD windows. |
 | `tools/panel_preview.cpp` | Off-screen panel renderer used by `make preview`. |
-| `tests/` | One test executable per area, registered in `CMakeLists.txt` with `zoal_atc_add_test`. |
+| `tests/` | One test executable per area, registered in `CMakeLists.txt` with `zoal_atc_add_test`. `test_support.hpp` holds the assertions they share and `console_frames.hpp` the console frames the GUI tests feed in. |
 | `scripts/` | Dependency fetchers, packaging, release verification, cross-builds, `voice-catalogue.py`. |
 
 Keep logic in `zoal_atc_core` and out of `src/xplane/` wherever possible: that is
@@ -97,8 +108,8 @@ be verified in the sim.
 
 `tests/live_console_probe.cpp` drives the real `WebSocketClient` and `GuiBridge`
 against a running console over a real socket (`live_console_probe <host> <port>
-[token]`). It is not registered with CMake; build it by hand against
-`zoal_atc_core` when debugging plugin↔console conversations.
+[token]`). It is built with the tests so it keeps compiling, but is not run by
+them: it needs a console. Use it when debugging plugin↔console conversations.
 
 ## Runtime behaviour worth knowing
 
@@ -149,7 +160,7 @@ mirrored by hand and checked on both sides. Change one and change the other in
 the same breath:
 
 - the telemetry frame built in `src/telemetry/telemetry_frame.cpp`
-  (`tests/telemetry_frame_test.cpp`, `tests/traffic_test.cpp`);
+  (`tests/telemetry_frame_test.cpp`);
 - the GUI frame codec in `src/gui/gui_frames.cpp` (`tests/gui_frames_test.cpp`);
 - the action and event names the panel and HUD use, in
   `src/gui/panel_session.cpp` and `src/gui/hud_session.cpp`.
@@ -177,8 +188,10 @@ lexicon.
 ## CI and releases
 
 - **CI** (`.github/workflows/ci.yml`) runs on every PR and push to `main`:
-  `make test` and `make plugin` on Ubuntu, macOS and Windows. It uses `make`
-  rather than raw CMake on purpose, so CI exercises the exact path a release does.
+  `make lint` and `make test-sanitize` on Ubuntu, and `make test` and
+  `make plugin` on Ubuntu, macOS and Windows, with warnings in our own code as
+  errors (`WERROR=ON`). It uses `make` rather than raw CMake on purpose, so CI
+  exercises the exact path a release does.
 - **Releases** (`.github/workflows/release.yml`) run on a `v*` tag (or a manual
   dispatch for an existing tag): a draft release is created or reused, each
   platform runs `make archive-plugin`, and the `zoal-atc-*.zip` archives are
@@ -195,6 +208,11 @@ lexicon.
 ## Conventions
 
 - Run `make gate` before considering a change done.
+- Formatting is clang-format's (`.clang-format`: LLVM style, 100 columns); run
+  `make format` rather than arguing with it. Generated tables (`*.inc`) are left
+  as their scripts wrote them.
+- `.clang-tidy` lists checks that find bugs or needless cost, and a finding is
+  an error. Silence one only where it is wrong, with `// NOLINT(check): why`.
 - Comments explain *why*; the reasoning behind non-obvious choices (Windows
   generator flags, `wss://` refusal, why the token is settable in-sim) lives next
   to the code it guards.

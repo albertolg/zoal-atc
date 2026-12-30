@@ -20,8 +20,8 @@ std::vector<std::string> label_mode_labels();
 
 // A segmented chooser over the three modes. Returns the width taken, so a
 // row can place beside it.
-float label_mode_picker(const Canvas &canvas, PanelSession &session, float left,
-                        float y, bool ready);
+float label_mode_picker(const Canvas &canvas, PanelSession &session, float left, float y,
+                        bool ready);
 
 } // namespace zoal_atc::ui::panel
 

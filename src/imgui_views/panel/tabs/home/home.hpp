@@ -8,8 +8,8 @@
 
 namespace zoal_atc::ui::panel {
 
-void home(const Canvas &canvas, PanelSession &session, PanelViewState &state,
-          ImVec2 min, ImVec2 max);
+void home(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
+          ImVec2 max);
 
 } // namespace zoal_atc::ui::panel
 

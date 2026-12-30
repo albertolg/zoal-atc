@@ -118,9 +118,8 @@ bool quick_ready(const std::filesystem::path &root, const std::vector<ModelFile>
   if (trim(marker) != model_id(files)) {
     return false;
   }
-  return std::all_of(files.begin(), files.end(), [&](const ModelFile &file) {
-    return size_fits(root / file.path, file);
-  });
+  return std::all_of(files.begin(), files.end(),
+                     [&](const ModelFile &file) { return size_fits(root / file.path, file); });
 }
 
 bool file_holds(const std::filesystem::path &file, const ModelFile &pinned,
@@ -148,7 +147,8 @@ std::vector<ModelFile> stale_files(const std::filesystem::path &root,
 }
 
 std::filesystem::path partial_path(const std::filesystem::path &root, const ModelFile &file) {
-  return root / (std::string(file.path) + "." + std::string(file.sha256).substr(0, 12) + ".partial");
+  return root /
+         (std::string(file.path) + "." + std::string(file.sha256).substr(0, 12) + ".partial");
 }
 
 bool install_partial(const std::filesystem::path &root, const ModelFile &file,
@@ -162,8 +162,8 @@ bool install_partial(const std::filesystem::path &root, const ModelFile &file,
     return false;
   }
   std::error_code error;
-  const auto sum = size == file.size ? sha256_file_prefix(partial, file.size, cancel)
-                                     : std::nullopt;
+  const auto sum =
+      size == file.size ? sha256_file_prefix(partial, file.size, cancel) : std::nullopt;
   if (cancel != nullptr && cancel->load()) {
     return false;
   }

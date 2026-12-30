@@ -19,9 +19,7 @@ struct RecorderStatus {
   std::string message;
 
   static RecorderStatus success() { return {true, {}}; }
-  static RecorderStatus failure(std::string reason) {
-    return {false, std::move(reason)};
-  }
+  static RecorderStatus failure(std::string reason) { return {false, std::move(reason)}; }
 };
 
 class AudioRecorder {

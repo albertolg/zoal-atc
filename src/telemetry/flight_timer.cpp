@@ -48,8 +48,7 @@ void FlightTimer::track_air(const FlightSample &s) {
     }
     return;
   }
-  if (airborne_since_ && flown_ &&
-      s.steady_ms - airborne_since_->steady_ms >= kAirborneMs) {
+  if (airborne_since_ && flown_ && s.steady_ms - airborne_since_->steady_ms >= kAirborneMs) {
     record_.on_ms = s.wall_ms;
     record_.to = s.airport;
     ++(s.night ? record_.night_landings : record_.day_landings);

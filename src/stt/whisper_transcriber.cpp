@@ -12,8 +12,7 @@ namespace {
 
 // The prompt the console's transcriber falls back to when it knows nothing
 // about the flight. The console's stt_context replaces it as soon as it is sent.
-constexpr const char *kAviationPrompt =
-    "English air traffic control radio transmission.";
+constexpr const char *kAviationPrompt = "English air traffic control radio transmission.";
 
 // without_annotations strips the bracketed asides whisper writes for audio it
 // found no words in — "[BLANK_AUDIO]", "(music)" — which are the model
@@ -69,8 +68,7 @@ std::string base_name(const std::string &path) {
 } // namespace
 
 WhisperTranscriber::WhisperTranscriber(std::string model_path, bool use_gpu)
-    : model_path_(std::move(model_path)), model_name_(base_name(model_path_)),
-      use_gpu_(use_gpu) {}
+    : model_path_(std::move(model_path)), model_name_(base_name(model_path_)), use_gpu_(use_gpu) {}
 
 const std::string &WhisperTranscriber::gpu_name() {
   // Thread-safe initialisation: the panel asks on the main thread, and the
@@ -155,8 +153,7 @@ static std::string whisper_language(const std::string &language) {
 }
 
 Transcript WhisperTranscriber::transcribe(const std::vector<std::int16_t> &pcm16,
-                                          int sample_rate_hz,
-                                          const std::string &prompt,
+                                          int sample_rate_hz, const std::string &prompt,
                                           const std::string &language) {
   Transcript out;
   out.model = model_name_;
@@ -196,8 +193,7 @@ Transcript WhisperTranscriber::transcribe(const std::vector<std::int16_t> &pcm16
   const std::string context = prompt.empty() ? kAviationPrompt : prompt;
   params.initial_prompt = context.c_str();
 
-  if (whisper_full(context_, params, samples.data(),
-                   static_cast<int>(samples.size())) != 0) {
+  if (whisper_full(context_, params, samples.data(), static_cast<int>(samples.size())) != 0) {
     out.error = "whisper failed to transcribe the turn";
     return out;
   }
@@ -225,8 +221,7 @@ Transcript WhisperTranscriber::transcribe(const std::vector<std::int16_t> &pcm16
         // markers rather than anything the pilot said.
         continue;
       }
-      const std::string spelling =
-          trimmed(whisper_full_get_token_text(context_, s, t));
+      const std::string spelling = trimmed(whisper_full_get_token_text(context_, s, t));
       if (spelling.empty()) {
         continue;
       }

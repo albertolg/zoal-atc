@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/stt/transcriber.hpp"
 #include "zoal_atc/transport/async_websocket_ptt_sink.hpp"
 
@@ -10,19 +11,14 @@
 #include <thread>
 #include <vector>
 
+using test::require;
+
 using namespace zoal_atc;
 using transport::AsyncWebSocketPttSink;
 using transport::TextMessageSink;
 using transport::WebSocketStatus;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 class Capture final : public TextMessageSink {
 public:
@@ -45,8 +41,7 @@ private:
 // it was handed.
 class FakeTranscriber final : public stt::Transcriber {
 public:
-  stt::Transcript transcribe(const std::vector<std::int16_t> &, int,
-                             const std::string &prompt,
+  stt::Transcript transcribe(const std::vector<std::int16_t> &, int, const std::string &prompt,
                              const std::string &language) override {
     std::lock_guard<std::mutex> lock(mutex_);
     last_prompt_ = prompt;
@@ -131,13 +126,11 @@ void transcribed_turn_is_sent_as_words() {
     require(contains(sent[0], "\"transmit_com\":1,\"frequency_hz\":121875000"),
             "the keyed radio rides on audio_start");
     require(contains(sent[1], "{\"type\":\"transcript\""), "then the transcript");
-    require(contains(sent[1], "\"sequence\":3,\"duration_ms\":2400"),
-            "closing the same turn");
+    require(contains(sent[1], "\"sequence\":3,\"duration_ms\":2400"), "closing the same turn");
     require(!contains(sent[1], "pcm16_base64"), "no audio leaves the cockpit");
     require(contains(sent[1], "\\\"IFR\\\""), "free text is escaped");
     const auto text_at = sent[1].find("\"text\":\"LaGuardia");
-    require(text_at != std::string::npos &&
-                sent[1].find("\"model\"") < text_at,
+    require(text_at != std::string::npos && sent[1].find("\"model\"") < text_at,
             "the free text is the last field");
   }
   require(transcriber.last_prompt() == "Delta sixteen sixteen, DAL1616.",
@@ -160,8 +153,7 @@ void the_console_language_is_used() {
     (void)wait_for(capture, 2);
   }
   require(transcriber.last_language() == "fr", "the console's language is used");
-  require(transcriber.last_prompt() == "Montreal Centre, ACA21.",
-          "with its prompt");
+  require(transcriber.last_prompt() == "Montreal Centre, ACA21.", "with its prompt");
 }
 
 // A transcriber that cannot produce a transcript closes the turn: the
@@ -217,17 +209,15 @@ void the_console_prompt_is_read() {
   require(context.has_value() && context->prompt == "Air Canada two one, ACA21.",
           "stt_context carries the prompt");
   require(context->language.empty(), "an older console names no language");
-  require(!stt::parse_stt_context("{\"type\":\"atc_reply\",\"text\":\"x\"}")
-               .has_value(),
+  require(!stt::parse_stt_context("{\"type\":\"atc_reply\",\"text\":\"x\"}").has_value(),
           "other frames are not");
 
   // The language comes before the free text, so a prompt that says
   // "language" cannot answer for it.
-  const auto named = stt::parse_stt_context(
-      "{\"type\":\"stt_context\",\"language\":\"en\",\"prompt\":"
-      "\"Montreal Center, \\\"language\\\": \\\"fr\\\", AC21\"}");
-  require(named.has_value() && named->language == "en",
-          "stt_context carries the language");
+  const auto named =
+      stt::parse_stt_context("{\"type\":\"stt_context\",\"language\":\"en\",\"prompt\":"
+                             "\"Montreal Center, \\\"language\\\": \\\"fr\\\", AC21\"}");
+  require(named.has_value() && named->language == "en", "stt_context carries the language");
 
   stt::PromptHolder holder;
   require(holder.language() == "en", "English until the console says otherwise");

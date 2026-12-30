@@ -8,9 +8,9 @@
 #include <random>
 #include <utility>
 
-using zoal_atc::transport::WebSocketEndpoint;
 using zoal_atc::transport::apply_config_text;
 using zoal_atc::transport::parse_websocket_url;
+using zoal_atc::transport::WebSocketEndpoint;
 
 namespace zoal_atc::xplane::plugin {
 
@@ -56,14 +56,11 @@ void write_config_template_if_missing(const std::string &path) {
   // read above and this call is still safe from being clobbered.
   std::FILE *file = std::fopen(path.c_str(), "wbx");
   if (file == nullptr) {
-    log_line("could not create " + path +
-             "; set the console URL via ZOAL_ATC_CONSOLE_URL instead");
+    log_line("could not create " + path + "; set the console URL via ZOAL_ATC_CONSOLE_URL instead");
     return;
   }
-  const std::string contents =
-      zoal_atc::transport::default_config_template();
-  const std::size_t written =
-      std::fwrite(contents.data(), 1, contents.size(), file);
+  const std::string contents = zoal_atc::transport::default_config_template();
+  const std::size_t written = std::fwrite(contents.data(), 1, contents.size(), file);
   const bool complete = written == contents.size();
   if (std::fclose(file) != 0 || !complete) {
     log_line("could not finish writing " + path);
@@ -130,15 +127,13 @@ std::optional<std::string> env_value(const char *name) {
 // Writes through a temporary and renames, so a crash or a full disk cannot
 // leave the pilot with a truncated config and no way to reach a console. The
 // file holds their hand-written comments and their client_id, not just our key.
-bool write_config_atomically(const std::string &path,
-                             const std::string &contents) {
+bool write_config_atomically(const std::string &path, const std::string &contents) {
   const std::string temp = path + ".tmp";
   std::FILE *file = std::fopen(temp.c_str(), "wb");
   if (file == nullptr) {
     return false;
   }
-  const std::size_t written =
-      std::fwrite(contents.data(), 1, contents.size(), file);
+  const std::size_t written = std::fwrite(contents.data(), 1, contents.size(), file);
   const bool complete = written == contents.size();
   if (std::fclose(file) != 0 || !complete) {
     std::remove(temp.c_str());
@@ -158,15 +153,12 @@ bool write_config_atomically(const std::string &path,
 
 // config_value reads one key out of the config text, applying the same
 // last-one-wins rule the config parser does.
-std::optional<std::string> config_value(const std::string &text,
-                                        const std::string &key) {
+std::optional<std::string> config_value(const std::string &text, const std::string &key) {
   std::optional<std::string> found;
   std::size_t pos = 0;
   while (pos <= text.size()) {
     const std::size_t end = text.find('\n', pos);
-    std::string line = text.substr(pos, end == std::string::npos
-                                            ? std::string::npos
-                                            : end - pos);
+    std::string line = text.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
     pos = (end == std::string::npos) ? text.size() + 1 : end + 1;
 
     const std::size_t hash = line.find('#');
@@ -182,8 +174,7 @@ std::optional<std::string> config_value(const std::string &text,
     const auto trim = [](std::string &text) {
       const std::size_t first = text.find_first_not_of(" \t\r");
       const std::size_t last = text.find_last_not_of(" \t\r");
-      text = (first == std::string::npos) ? std::string()
-                                          : text.substr(first, last - first + 1);
+      text = (first == std::string::npos) ? std::string() : text.substr(first, last - first + 1);
     };
     trim(name);
     trim(value);
@@ -209,7 +200,7 @@ bool save_config_value(const std::string &key, const std::string &value, std::st
 }
 
 WebSocketEndpoint resolve_console_endpoint(const std::string &system_path) {
-  WebSocketEndpoint endpoint;  // loopback default
+  WebSocketEndpoint endpoint; // loopback default
 
   const std::string config_path = system_path + kConfigRelativePath;
   // Remembered so the panel can write the token back to the same file this
@@ -229,8 +220,7 @@ WebSocketEndpoint resolve_console_endpoint(const std::string &system_path) {
     } else {
       // Keep flying against the previous endpoint rather than not at all, but
       // say plainly that the file was ignored.
-      log_line("console config " + config_path + " ignored: " +
-               configured.error);
+      log_line("console config " + config_path + " ignored: " + configured.error);
     }
   }
 

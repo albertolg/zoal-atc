@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/header.hpp"
+#include "panel/canvas.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -7,37 +7,32 @@
 // Everything the panel draws above the tab's content: the mast, the tabs
 // and the stale banner.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready,
-                 const std::string &value, float *out_left) {
+void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready, const std::string &value,
+                 float *out_left) {
   const Palette &p = canvas.p;
   const float px = canvas.css(12.0f);
   const float height = 26.0f;
-  const float width =
-      10.0f + 6.0f + 7.0f + measure(canvas.face.semibold, px, value).x + 12.0f;
+  const float width = 10.0f + 6.0f + 7.0f + measure(canvas.face.semibold, px, value).x + 12.0f;
   const ImVec2 min(max_right.x - width, centred(max_right.y, kMastHeight, height));
   const ImVec2 max(max_right.x, min.y + height);
   canvas.draw->AddRectFilled(min, max, p.glass_well, height * 0.5f);
-  canvas.draw->AddRect(min, max, ready ? p.border : faded(p.warn, 0.4f),
-                       height * 0.5f, 1.0f);
+  canvas.draw->AddRect(min, max, ready ? p.border : faded(p.warn, 0.4f), height * 0.5f, 1.0f);
   const ImU32 light = ready ? p.active : p.warn;
   const ImVec2 dot(min.x + 10.0f + 3.0f, min.y + height * 0.5f);
   canvas.draw->AddCircleFilled(dot, 6.0f, faded(light, 0.18f));
   canvas.draw->AddCircleFilled(dot, 3.0f, light);
   canvas.draw->AddText(canvas.face.semibold, px,
                        ImVec2(min.x + 10.0f + 6.0f + 7.0f, centred(min.y, height, px)),
-                   ready ? p.text_feed : p.warn, value.c_str());
+                       ready ? p.text_feed : p.warn, value.c_str());
   *out_left = min.x;
 }
 
 // The round handle the HUD uses, so the two read as one instrument.
-bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter,
-                  Icon which, ImU32 colour) {
+bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter, Icon which,
+                  ImU32 colour) {
   const ImVec2 min(centre.x - diameter * 0.5f, centre.y - diameter * 0.5f);
   ImGui::SetCursorScreenPos(min);
   const bool pressed = ImGui::InvisibleButton(id, ImVec2(diameter, diameter));
@@ -48,8 +43,7 @@ bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float dia
   }
   canvas.draw->AddCircle(centre, diameter * 0.5f, canvas.p.border_strong, 0, 1.0f);
   const float size = diameter * 0.5f;
-  icon(canvas.draw, which, ImVec2(centre.x - size * 0.5f, centre.y - size * 0.5f),
-       size, colour);
+  icon(canvas.draw, which, ImVec2(centre.x - size * 0.5f, centre.y - size * 0.5f), size, colour);
   return pressed;
 }
 
@@ -77,8 +71,8 @@ void mast(const Canvas &canvas, PanelSession &session, ImVec2 min, float width,
   const float ty = top + eyebrow_box + 1.0f;
   // A bezel caption, not a landing page's headline.
   tracked_text(canvas.draw, canvas.face, canvas.face.bold, canvas.css(title_px),
-               ImVec2(min.x + 4.0f, centred(ty, title_box, canvas.css(title_px))),
-               p.text, tr("Radio Panel"), -0.01f);
+               ImVec2(min.x + 4.0f, centred(ty, title_box, canvas.css(title_px))), p.text,
+               tr("Radio Panel"), -0.01f);
 }
 void tabs(const Canvas &canvas, PanelViewState &state, ImVec2 min) {
   const Palette &p = canvas.p;
@@ -103,7 +97,7 @@ void tabs(const Canvas &canvas, PanelViewState &state, ImVec2 min) {
     ImGui::PushID(i);
     if (ImGui::InvisibleButton("tab", bsize)) {
       state.tab = i;
-      state.open_flight.reset();  // the tab again is the way back
+      state.open_flight.reset(); // the tab again is the way back
     }
     const bool hovered = ImGui::IsItemHovered();
     ImGui::PopID();
@@ -119,8 +113,8 @@ void tabs(const Canvas &canvas, PanelViewState &state, ImVec2 min) {
     }
     const float tw = measure(canvas.face.semibold, px, labels[i]).x;
     canvas.draw->AddText(canvas.face.semibold, px,
-                         ImVec2(bmin.x + (bsize.x - tw) * 0.5f, centred(bmin.y, bsize.y, px)),
-                     fg, labels[i]);
+                         ImVec2(bmin.x + (bsize.x - tw) * 0.5f, centred(bmin.y, bsize.y, px)), fg,
+                         labels[i]);
     x += widths[i] + 2.0f;
   }
 }
@@ -136,10 +130,10 @@ void banner(const Canvas &canvas, ImVec2 min, float width, const std::string &me
   const float icon_size = 14.0f;
   icon(canvas.draw, Icon::warn, ImVec2(min.x + 10.0f, centred(min.y, max.y - min.y, icon_size)),
        icon_size, p.warn);
-  tracked_text(canvas.draw, canvas.face, canvas.face.semibold, canvas.css(13.0f),
-               ImVec2(min.x + 10.0f + icon_size + 8.0f,
-                      centred(min.y, max.y - min.y, canvas.css(13.0f))),
-               p.warn, message, 0.02f);
+  tracked_text(
+      canvas.draw, canvas.face, canvas.face.semibold, canvas.css(13.0f),
+      ImVec2(min.x + 10.0f + icon_size + 8.0f, centred(min.y, max.y - min.y, canvas.css(13.0f))),
+      p.warn, message, 0.02f);
 }
 
 } // namespace zoal_atc::ui::panel

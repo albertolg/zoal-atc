@@ -7,12 +7,10 @@ namespace zoal_atc::transport {
 
 namespace {
 
-const char *const kDigitWords[10] = {"zero", "one",  "two",   "three", "four",
-                                     "five", "six",  "seven", "eight", "niner"};
+const char *const kDigitWords[10] = {"zero", "one", "two",   "three", "four",
+                                     "five", "six", "seven", "eight", "niner"};
 
-bool is_digit(char c) {
-  return std::isdigit(static_cast<unsigned char>(c)) != 0;
-}
+bool is_digit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
 
 std::string digit_speech(const std::string &digits) {
   std::string out;
@@ -39,8 +37,8 @@ std::string expand_word(const std::string &word, bool is_heading_value) {
     core.pop_back();
   }
 
-  if (is_heading_value && core.size() == 3 && is_digit(core[0]) &&
-      is_digit(core[1]) && is_digit(core[2])) {
+  if (is_heading_value && core.size() == 3 && is_digit(core[0]) && is_digit(core[1]) &&
+      is_digit(core[2])) {
     return digit_speech(core) + tail;
   }
 
@@ -68,7 +66,7 @@ std::string expand_word(const std::string &word, bool is_heading_value) {
   return out + tail;
 }
 
-}  // namespace
+} // namespace
 
 std::string radio_text(std::string_view reply) {
   std::string out;
@@ -118,5 +116,4 @@ std::string radio_text(std::string_view reply) {
   return out;
 }
 
-
-}  // namespace zoal_atc::transport
+} // namespace zoal_atc::transport

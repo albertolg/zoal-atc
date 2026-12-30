@@ -1,5 +1,6 @@
 #include "zoal_atc/gui/flight_stats.hpp"
 
+#include "civil_date.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
 
 #include <algorithm>
@@ -22,39 +23,10 @@ constexpr std::int64_t kRecentDays = 30;
 constexpr int kMaxMonthBars = 24;
 constexpr int kMinMonthBars = 12;
 
-struct Date {
-  int year = 1970;
-  int month = 1;
-  int day = 1;
-};
-
-// Howard Hinnant's civil calendar conversions: C++17 has none of its own.
-std::int64_t days_from_civil(Date d) {
-  const std::int64_t y = d.year - (d.month <= 2 ? 1 : 0);
-  const std::int64_t era = (y >= 0 ? y : y - 399) / 400;
-  const std::int64_t yoe = y - era * 400;
-  const std::int64_t doy = (153 * (d.month + (d.month > 2 ? -3 : 9)) + 2) / 5 + d.day - 1;
-  return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
-}
-
-Date civil_from_days(std::int64_t z) {
-  z += 719468;
-  const std::int64_t era = (z >= 0 ? z : z - 146096) / 146097;
-  const std::int64_t doe = z - era * 146097;
-  const std::int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-  const std::int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-  const std::int64_t mp = (5 * doy + 2) / 153;
-  Date d;
-  d.day = static_cast<int>(doy - (153 * mp + 2) / 5 + 1);
-  d.month = static_cast<int>(mp < 10 ? mp + 3 : mp - 9);
-  d.year = static_cast<int>(yoe + era * 400 + (d.month <= 2 ? 1 : 0));
-  return d;
-}
-
 std::optional<std::int64_t> parse_day(const std::string &date) {
-  Date d;
-  if (std::sscanf(date.c_str(), "%4d-%2d-%2d", &d.year, &d.month, &d.day) != 3 ||
-      d.month < 1 || d.month > 12 || d.day < 1 || d.day > 31) {
+  CivilDate d;
+  if (std::sscanf(date.c_str(), "%4d-%2d-%2d", &d.year, &d.month, &d.day) != 3 || d.month < 1 ||
+      d.month > 12 || d.day < 1 || d.day > 31) {
     return std::nullopt;
   }
   return days_from_civil(d);
@@ -70,7 +42,7 @@ std::optional<std::uint64_t> parse_hours(const std::string &text) {
 }
 
 int month_index(std::int64_t day) {
-  const Date d = civil_from_days(day);
+  const CivilDate d = civil_from_days(day);
   return d.year * 12 + d.month - 1;
 }
 
@@ -95,7 +67,7 @@ std::vector<FlightBar> day_bars(const std::vector<LoggedFlight> &flights, std::i
   std::vector<FlightBar> bars;
   const std::int64_t first = today - kRecentDays + 1;
   for (std::int64_t day = first; day <= today; ++day) {
-    const Date d = civil_from_days(day);
+    const CivilDate d = civil_from_days(day);
     bars.push_back({d.year, d.month, d.day, 0, 0});
   }
   for (const LoggedFlight &f : flights) {
@@ -147,8 +119,7 @@ std::vector<FlightBar> all_bars(const std::vector<LoggedFlight> &flights, std::i
   return bars;
 }
 
-std::vector<FlightShare> shares(const std::map<std::string, FlightShare> &by_name,
-                                bool by_time) {
+std::vector<FlightShare> shares(const std::map<std::string, FlightShare> &by_name, bool by_time) {
   std::vector<FlightShare> out;
   for (const auto &[name, share] : by_name) {
     out.push_back(share);
@@ -213,8 +184,7 @@ std::vector<LoggedFlight> parse_flights(const std::string &csv) {
     }
     std::vector<std::string> cells;
     std::size_t start = 0;
-    for (auto comma = line.find(','); comma != std::string::npos;
-         comma = line.find(',', start)) {
+    for (auto comma = line.find(','); comma != std::string::npos; comma = line.find(',', start)) {
       cells.push_back(line.substr(start, comma - start));
       start = comma + 1;
     }

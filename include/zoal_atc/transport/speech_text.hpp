@@ -14,6 +14,6 @@ namespace zoal_atc::transport {
 // visibilities and altimeter settings are left to the voice's natural reading.
 std::string radio_text(std::string_view reply);
 
-}  // namespace zoal_atc::transport
+} // namespace zoal_atc::transport
 
-#endif  // ZOAL_ATC_TRANSPORT_SPEECH_TEXT_HPP
+#endif // ZOAL_ATC_TRANSPORT_SPEECH_TEXT_HPP

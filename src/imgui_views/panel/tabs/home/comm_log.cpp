@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/tabs/home/comm_log.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/bubble.hpp"
 #include "panel/widgets.hpp"
 #include "zoal_atc/gui/hud_model.hpp"
@@ -11,13 +11,11 @@
 // unless the pilot has scrolled up to read something.
 namespace zoal_atc::ui::panel {
 using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
 using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state,
-              ImVec2 min, ImVec2 size) {
+void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
+              ImVec2 size) {
   const Palette &p = canvas.p;
   const auto &all_entries = session.comm();
   // "Only me and ATC": drop the party line, the other aircraft's calls and the
@@ -62,8 +60,7 @@ void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state
   }
 
   ImGui::SetCursorScreenPos(min);
-  ImGui::BeginChild("log", size, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoBackground);
+  ImGui::BeginChild("log", size, ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
   ImDrawList *draw = ImGui::GetWindowDrawList();
   Canvas inner{canvas.face, canvas.p, draw, canvas.frame};
 
@@ -72,18 +69,15 @@ void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state
   if (entries.empty()) {
     // An empty radio says what fills it, rather than nothing at all.
     const std::string first = tr("No transmissions yet");
-    const std::string second =
-        tr("Hold push-to-talk, or type a transmission below.");
+    const std::string second = tr("Hold push-to-talk, or type a transmission below.");
     const float fp = canvas.css(15.0f);
     const float sp = canvas.css(13.0f);
     const float cy = origin.y + size.y * 0.5f - 22.0f;
     const float fw = measure(canvas.face.semibold, fp, first).x;
     const float sw = measure(canvas.face.regular, sp, second).x;
-    draw->AddText(canvas.face.semibold, fp,
-                  ImVec2(origin.x + (width - fw) * 0.5f, cy), p.text_feed,
+    draw->AddText(canvas.face.semibold, fp, ImVec2(origin.x + (width - fw) * 0.5f, cy), p.text_feed,
                   first.c_str());
-    draw->AddText(canvas.face.regular, sp,
-                  ImVec2(origin.x + (width - sw) * 0.5f, cy + 24.0f),
+    draw->AddText(canvas.face.regular, sp, ImVec2(origin.x + (width - sw) * 0.5f, cy + 24.0f),
                   p.text_dim, second.c_str());
     ImGui::Dummy(ImVec2(width, 1.0f));
   } else {
@@ -122,18 +116,17 @@ void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state
   if (state.pending_below > 0) {
     const std::string label = state.pending_below == 1
                                   ? tr("1 new transmission")
-                                  : std::to_string(state.pending_below) +
-                                        tr(" new transmissions");
+                                  : std::to_string(state.pending_below) + tr(" new transmissions");
     const float bw = button_width(canvas, label, 13.0f, 14.0f) + 18.0f;
     const ImVec2 bmin(min.x + size.x - 12.0f - bw, min.y + size.y - 10.0f - 30.0f);
-    canvas.draw->AddRectFilled(ImVec2(bmin.x, bmin.y + 2.0f),
-                               ImVec2(bmin.x + bw, bmin.y + 32.0f), p.shadow, 15.0f);
-    if (button(canvas, "jump", bmin, ImVec2(bw, 30.0f), label + "    ",
-               Variant::filled, true, 13.0f)) {
+    canvas.draw->AddRectFilled(ImVec2(bmin.x, bmin.y + 2.0f), ImVec2(bmin.x + bw, bmin.y + 32.0f),
+                               p.shadow, 15.0f);
+    if (button(canvas, "jump", bmin, ImVec2(bw, 30.0f), label + "    ", Variant::filled, true,
+               13.0f)) {
       state.jump = true;
     }
-    icon(canvas.draw, Icon::arrow_down,
-         ImVec2(bmin.x + bw - 14.0f - 12.0f, bmin.y + 9.0f), 12.0f, p.on_accent);
+    icon(canvas.draw, Icon::arrow_down, ImVec2(bmin.x + bw - 14.0f - 12.0f, bmin.y + 9.0f), 12.0f,
+         p.on_accent);
   }
 }
 

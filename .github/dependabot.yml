@@ -1,11 +1,20 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Dependabot keeps the pins it understands current: the actions the workflows
+# run, the Go module of the mock console, and the pilot's guide's MkDocs. The
+# C++ dependencies are pinned by hand in scripts/*-version.txt and cmake/,
+# which Dependabot cannot read.
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "daily"
+      interval: weekly
+
+  - package-ecosystem: gomod
+    directory: /tools/mockconsole
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /tools/guide
+    schedule:
+      interval: weekly

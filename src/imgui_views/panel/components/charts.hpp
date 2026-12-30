@@ -13,8 +13,7 @@
 namespace zoal_atc::ui::panel {
 
 // A column from the baseline, its top corners eased.
-void column(ImDrawList *draw, float x, float width, float base, float height,
-            ImU32 colour);
+void column(ImDrawList *draw, float x, float width, float base, float height, ImU32 colour);
 
 // The busiest bar's minutes, which is what a set of bars is scaled by.
 std::uint64_t most_minutes(const std::vector<gui::FlightBar> &bars);
@@ -29,16 +28,14 @@ std::string bar_tick(const gui::FlightBar &bar);
 void chart_title(const Canvas &canvas, ImVec2 min, const std::string &title);
 
 // What a mark stands for, above it.
-void tooltip(const Canvas &canvas, ImVec2 at, float left, float right,
-             const std::string &value, const std::string &detail);
+void tooltip(const Canvas &canvas, ImVec2 at, float left, float right, const std::string &value,
+             const std::string &detail);
 
 // Block time through the range, a column each day, month or year.
-void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 min,
-                 ImVec2 max);
+void hours_chart(const Canvas &canvas, const gui::LogbookStats &stats, ImVec2 min, ImVec2 max);
 
 // The most of something, a bar each: aircraft by time, airports by flights.
-void share_chart(const Canvas &canvas, ImVec2 min, ImVec2 max,
-                 const std::string &title,
+void share_chart(const Canvas &canvas, ImVec2 min, ImVec2 max, const std::string &title,
                  const std::vector<gui::FlightShare> &shares, bool by_time);
 
 } // namespace zoal_atc::ui::panel

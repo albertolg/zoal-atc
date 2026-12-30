@@ -1,6 +1,7 @@
 #include "zoal_atc/transport/async_websocket_ptt_sink.hpp"
 
 #include "zoal_atc/transport/bounded_queue.hpp"
+#include "zoal_atc/transport/json_util.hpp"
 
 #include <cstdint>
 #include <sstream>
@@ -8,59 +9,12 @@
 #include <utility>
 
 namespace zoal_atc::transport {
-namespace {
+namespace {} // namespace
 
-std::string json_escape(std::string_view value) {
-  std::string escaped;
-  escaped.reserve(value.size());
-  constexpr char kHex[] = "0123456789abcdef";
-  for (const char raw : value) {
-    const auto ch = static_cast<unsigned char>(raw);
-    switch (ch) {
-    case '"':
-      escaped += "\\\"";
-      break;
-    case '\\':
-      escaped += "\\\\";
-      break;
-    case '\b':
-      escaped += "\\b";
-      break;
-    case '\f':
-      escaped += "\\f";
-      break;
-    case '\n':
-      escaped += "\\n";
-      break;
-    case '\r':
-      escaped += "\\r";
-      break;
-    case '\t':
-      escaped += "\\t";
-      break;
-    default:
-      if (ch < 0x20U) {
-        escaped += "\\u00";
-        escaped.push_back(kHex[(ch >> 4U) & 0x0FU]);
-        escaped.push_back(kHex[ch & 0x0FU]);
-      } else {
-        escaped.push_back(static_cast<char>(ch));
-      }
-      break;
-    }
-  }
-  return escaped;
-}
-
-} // namespace
-
-AsyncWebSocketPttSink::AsyncWebSocketPttSink(
-    TextMessageSink &sink, std::string session_id,
-    SendFailureHandler on_send_failure)
-    : sink_(sink), session_id_(std::move(session_id)),
-      on_send_failure_(std::move(on_send_failure)), worker_([this] {
-        run();
-      }) {}
+AsyncWebSocketPttSink::AsyncWebSocketPttSink(TextMessageSink &sink, std::string session_id,
+                                             SendFailureHandler on_send_failure)
+    : sink_(sink), session_id_(std::move(session_id)), on_send_failure_(std::move(on_send_failure)),
+      worker_([this] { run(); }) {}
 
 AsyncWebSocketPttSink::~AsyncWebSocketPttSink() { stop(); }
 
@@ -164,8 +118,7 @@ void AsyncWebSocketPttSink::run_transcription() {
     const stt::PromptHolder *prompt = nullptr;
     {
       std::unique_lock<std::mutex> lock(mutex_);
-      transcription_cv_.wait(
-          lock, [this] { return stopping_ || !transcriptions_.empty(); });
+      transcription_cv_.wait(lock, [this] { return stopping_ || !transcriptions_.empty(); });
       if (transcriptions_.empty()) {
         return;
       }
@@ -175,14 +128,13 @@ void AsyncWebSocketPttSink::run_transcription() {
       prompt = prompt_;
     }
     const std::string context = prompt != nullptr ? prompt->get() : std::string();
-    const std::string language = prompt != nullptr
-                                     ? prompt->language()
-                                     : std::string(stt::kDefaultLanguage);
-    const stt::Transcript transcript = transcriber->transcribe(
-        event.audio.pcm16, event.audio.sample_rate_hz, context, language);
+    const std::string language =
+        prompt != nullptr ? prompt->language() : std::string(stt::kDefaultLanguage);
+    const stt::Transcript transcript =
+        transcriber->transcribe(event.audio.pcm16, event.audio.sample_rate_hz, context, language);
     if (transcript.ok) {
-      send_text(stt::build_transcript_frame(session_id_, event.sequence,
-                                            event.duration_ms, transcript));
+      send_text(
+          stt::build_transcript_frame(session_id_, event.sequence, event.duration_ms, transcript));
     } else {
       // Nothing usable was heard, and the console cannot do better: close the
       // turn.
@@ -241,8 +193,8 @@ void AsyncWebSocketPttSink::send_text(const std::string &payload) {
 
 void AsyncWebSocketPttSink::send_audio_start(const ptt::PttEvent &event) {
   std::ostringstream message;
-  message << "{\"type\":\"audio_start\",\"session_id\":\""
-          << json_escape(session_id_) << "\",\"sequence\":" << event.sequence
+  message << "{\"type\":\"audio_start\",\"session_id\":\"" << json_escape(session_id_)
+          << "\",\"sequence\":" << event.sequence
           << ",\"sample_rate_hz\":16000,\"channels\":1,"
              "\"format\":\"pcm_s16le\"";
   if (event.frequency_hz != 0) {
@@ -257,9 +209,8 @@ void AsyncWebSocketPttSink::send_audio_start(const ptt::PttEvent &event) {
 
 void AsyncWebSocketPttSink::send_audio_cancel(std::uint64_t sequence) {
   std::ostringstream message;
-  message << "{\"type\":\"audio_cancel\",\"session_id\":\""
-          << json_escape(session_id_) << "\",\"sequence\":" << sequence
-          << "}";
+  message << "{\"type\":\"audio_cancel\",\"session_id\":\"" << json_escape(session_id_)
+          << "\",\"sequence\":" << sequence << "}";
   send_text(message.str());
 }
 

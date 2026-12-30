@@ -23,9 +23,9 @@ enum class LabelDetail {
 // The cockpit test is the view the tag would be drawn in: sim/graphics/view/
 // view_is_external, which is 0 for the 2-D panel and the 3-D cockpit alike.
 enum class LabelMode {
-  all,         // over every view
-  no_cockpit,  // over every view but the ones from inside the aircraft
-  off,         // nowhere; XPMP2's own labels are not restored
+  all,        // over every view
+  no_cockpit, // over every view but the ones from inside the aircraft
+  off,        // nowhere; XPMP2's own labels are not restored
 };
 
 // The name zoal_atc.cfg keeps: "all", "no_cockpit", "off".
@@ -36,14 +36,14 @@ LabelMode label_mode_from_name(const std::string &name);
 
 // Camera distances, in metres, at which the tag gets shorter and then goes.
 struct LabelRange {
-  double full_m = 3'000.0;    // nearer than this: full
+  double full_m = 3'000.0;     // nearer than this: full
   double compact_m = 12'000.0; // nearer than this: compact
-  double max_m = 30'000.0;    // farther than this: no tag (except tracked)
+  double max_m = 30'000.0;     // farther than this: no tag (except tracked)
 };
 
 struct TrafficLabel {
   std::string id;
-  bool pilot = false;    // a participant, not console AI
+  bool pilot = false; // a participant, not console AI
   bool tracked = false;
   bool followed = false;
   LabelDetail detail = LabelDetail::callsign;
@@ -60,21 +60,17 @@ struct TrafficLabel {
 };
 
 // Which tag a camera this far away gets. Tracked aircraft are always full.
-LabelDetail label_detail(double camera_distance_m, const LabelRange &range,
-                         bool tracked);
+LabelDetail label_detail(double camera_distance_m, const LabelRange &range, bool tracked);
 
 // How opaque the tag is (see TrafficLabel::opacity).
-float label_opacity(double camera_distance_m, const LabelRange &range,
-                    bool tracked);
+float label_opacity(double camera_distance_m, const LabelRange &range, bool tracked);
 
 // Whether to draw a tag at all: within max_m, or tracked.
-bool label_shown(double camera_distance_m, const LabelRange &range,
-                 bool tracked);
+bool label_shown(double camera_distance_m, const LabelRange &range, bool tracked);
 
 // The tag for one aircraft. `tracked` / `followed` are the panel's ids.
-TrafficLabel traffic_label(const traffic::Nearby &aircraft,
-                           double camera_distance_m, const LabelRange &range,
-                           const std::string &tracked,
+TrafficLabel traffic_label(const traffic::Nearby &aircraft, double camera_distance_m,
+                           const LabelRange &range, const std::string &tracked,
                            const std::string &followed);
 
 } // namespace zoal_atc::gui

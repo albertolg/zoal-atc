@@ -20,8 +20,8 @@ bool is_controller_log(const GuiEvent &event) {
 
 GuiBridge::GuiBridge(GuiBridgeConfig config) : config_(std::move(config)) {}
 
-SubmitResult GuiBridge::submit(const std::string &panel_request_json,
-                               std::uint64_t now_ms, GuiView view) {
+SubmitResult GuiBridge::submit(const std::string &panel_request_json, std::uint64_t now_ms,
+                               GuiView view) {
   const auto request = parse_panel_request(panel_request_json);
   if (!request.has_value()) {
     return {false, 0, build_request_ack(false, 0, "malformed request")};
@@ -35,9 +35,7 @@ SubmitResult GuiBridge::submit(const std::string &panel_request_json,
   // The handler is copied under the lock rather than read through config_,
   // since set_local_action can assign it. Copying a std::function per submit is
   // nothing next to the request it is about to answer.
-  std::function<std::optional<LocalAnswer>(const std::string &,
-                                           const std::string &)>
-      local_action;
+  std::function<std::optional<LocalAnswer>(const std::string &, const std::string &)> local_action;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     local_action = config_.local_action;
@@ -53,8 +51,7 @@ SubmitResult GuiBridge::submit(const std::string &panel_request_json,
       // Receipt now, answer on console.event - the same two steps a proxied
       // request takes, so the page needs no second code path for these.
       enqueue_js_locked(view, build_js_response(response));
-      return {true, response.request_id,
-              build_request_ack(true, response.request_id, "")};
+      return {true, response.request_id, build_request_ack(true, response.request_id, "")};
     }
   }
 
@@ -65,13 +62,12 @@ SubmitResult GuiBridge::submit(const std::string &panel_request_json,
     return {false, 0, build_request_ack(false, 0, "console disconnected")};
   }
   if (pending_.size() >= config_.max_pending) {
-    return {false, 0,
-            build_request_ack(false, 0, "too many requests in flight")};
+    return {false, 0, build_request_ack(false, 0, "too many requests in flight")};
   }
 
   const std::uint64_t id = next_request_id_++;
-  pending_[id] = Pending{now_ms + config_.request_timeout_ms, false, view,
-                         request->action == "comm_log"};
+  pending_[id] =
+      Pending{now_ms + config_.request_timeout_ms, false, view, request->action == "comm_log"};
 
   GuiRequest frame;
   frame.request_id = id;
@@ -98,9 +94,7 @@ std::string GuiBridge::attach_panel(std::uint64_t now_ms, GuiView view) {
 }
 
 void GuiBridge::set_local_action(
-    std::function<std::optional<LocalAnswer>(const std::string &,
-                                             const std::string &)>
-        handler) {
+    std::function<std::optional<LocalAnswer>(const std::string &, const std::string &)> handler) {
   std::lock_guard<std::mutex> lock(mutex_);
   config_.local_action = std::move(handler);
 }
@@ -131,8 +125,7 @@ void GuiBridge::detach_panel(GuiView view) {
   subscribed_ = false;
 }
 
-void GuiBridge::set_panel_visible(bool visible, std::uint64_t now_ms,
-                                  GuiView view) {
+void GuiBridge::set_panel_visible(bool visible, std::uint64_t now_ms, GuiView view) {
   (void)now_ms;
   std::lock_guard<std::mutex> lock(mutex_);
   ViewState &state = view_locked(view);
@@ -146,8 +139,7 @@ void GuiBridge::set_panel_visible(bool visible, std::uint64_t now_ms,
   }
 }
 
-bool GuiBridge::on_socket_frame(const std::string &frame,
-                                std::uint64_t now_ms) {
+bool GuiBridge::on_socket_frame(const std::string &frame, std::uint64_t now_ms) {
   if (!is_gui_frame(frame)) {
     return false;
   }
@@ -157,8 +149,7 @@ bool GuiBridge::on_socket_frame(const std::string &frame,
     const auto entry = pending_.find(response->request_id);
     if (entry == pending_.end()) {
       const auto retired =
-          std::find(retired_subscribes_.begin(), retired_subscribes_.end(),
-                    response->request_id);
+          std::find(retired_subscribes_.begin(), retired_subscribes_.end(), response->request_id);
       if (retired != retired_subscribes_.end()) {
         // Our own subscribe, answered after we stopped waiting. A late yes
         // still means the console is listening; a late no changes nothing,
@@ -195,11 +186,9 @@ bool GuiBridge::on_socket_frame(const std::string &frame,
       }
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    const auto cached =
-        std::find_if(cache_.begin(), cache_.end(),
-                     [&](const GuiEvent &held) {
-                       return held.event == event->event;
-                     });
+    const auto cached = std::find_if(cache_.begin(), cache_.end(), [&](const GuiEvent &held) {
+      return held.event == event->event;
+    });
     const bool superseded = cached != cache_.end();
     if (cached == cache_.end()) {
       cache_.push_back(*event);
@@ -271,8 +260,8 @@ void GuiBridge::tick(std::uint64_t now_ms) {
 
   // A subscribe that failed is asked again rather than left failed: the socket
   // is up, so the console is there to ask.
-  if (connected_ && any_attached_locked() && !subscribed_ &&
-      subscribe_request_id_ == 0 && now_ms >= next_subscribe_ms_) {
+  if (connected_ && any_attached_locked() && !subscribed_ && subscribe_request_id_ == 0 &&
+      now_ms >= next_subscribe_ms_) {
     subscribe_locked(now_ms);
   }
 }
@@ -289,8 +278,7 @@ void GuiBridge::hold_controller_log(bool hold) {
   holding_controller_log_ = hold;
 }
 
-std::vector<JsMessage> GuiBridge::take_js_messages(std::size_t max,
-                                                   GuiView view) {
+std::vector<JsMessage> GuiBridge::take_js_messages(std::size_t max, GuiView view) {
   std::lock_guard<std::mutex> lock(mutex_);
   auto &queue = view_locked(view).queue;
   std::vector<JsMessage> messages;
@@ -334,8 +322,7 @@ std::vector<std::string> GuiBridge::take_log_lines() {
   return lines;
 }
 
-void GuiBridge::settle_locked(const Pending &pending,
-                              const GuiResponse &response,
+void GuiBridge::settle_locked(const Pending &pending, const GuiResponse &response,
                               std::uint64_t now_ms) {
   if (pending.internal) {
     settle_subscribe_locked(response, now_ms);
@@ -343,25 +330,21 @@ void GuiBridge::settle_locked(const Pending &pending,
   }
   // A response is delivered even to a hidden page: it is a correlated answer
   // to something the page asked for, and its JavaScript is still waiting.
-  enqueue_js_locked(pending.view, build_js_response(response),
-                    pending.comm_history && response.ok);
+  enqueue_js_locked(pending.view, build_js_response(response), pending.comm_history && response.ok);
 }
 
-void GuiBridge::settle_subscribe_locked(const GuiResponse &response,
-                                        std::uint64_t now_ms) {
+void GuiBridge::settle_subscribe_locked(const GuiResponse &response, std::uint64_t now_ms) {
   const bool was = subscribed_;
   subscribed_ = response.ok;
   if (subscribed_ && !was) {
-    log_lines_.push_back("console subscribed: the panel is live");
+    log_lines_.emplace_back("console subscribed: the panel is live");
   }
   if (!response.ok) {
     next_subscribe_ms_ = now_ms + config_.subscribe_retry_ms;
     // A dropped socket says so itself; this is for the case it does not.
     if (connected_) {
-      log_lines_.push_back("console subscribe failed (" + response.error +
-                           "); asking again in " +
-                           std::to_string(config_.subscribe_retry_ms / 1000) +
-                           "s");
+      log_lines_.push_back("console subscribe failed (" + response.error + "); asking again in " +
+                           std::to_string(config_.subscribe_retry_ms / 1000) + "s");
     }
   }
   while (log_lines_.size() > 16) {
@@ -372,8 +355,7 @@ void GuiBridge::settle_subscribe_locked(const GuiResponse &response,
   }
 }
 
-void GuiBridge::fail_all_locked(const std::string &reason,
-                                std::uint64_t now_ms) {
+void GuiBridge::fail_all_locked(const std::string &reason, std::uint64_t now_ms) {
   std::vector<std::uint64_t> ids;
   ids.reserve(pending_.size());
   for (const auto &entry : pending_) {
@@ -393,8 +375,7 @@ void GuiBridge::fail_all_locked(const std::string &reason,
   }
 }
 
-void GuiBridge::enqueue_js_locked(GuiView view, std::string payload,
-                                  bool controller_log) {
+void GuiBridge::enqueue_js_locked(GuiView view, std::string payload, bool controller_log) {
   ViewState &state = view_locked(view);
   if (!state.attached) {
     return;
@@ -404,8 +385,7 @@ void GuiBridge::enqueue_js_locked(GuiView view, std::string payload,
     state.queue.pop_front();
     ++state.dropped_events;
   }
-  state.queue.push_back(JsMessage{kConsoleEventChannel, std::move(payload),
-                                 controller_log});
+  state.queue.push_back(JsMessage{kConsoleEventChannel, std::move(payload), controller_log});
 }
 
 void GuiBridge::enqueue_status_locked() {
@@ -442,8 +422,7 @@ void GuiBridge::subscribe_locked(std::uint64_t now_ms) {
   }
   const std::uint64_t id = next_request_id_++;
   subscribe_request_id_ = id;
-  pending_[id] = Pending{now_ms + config_.request_timeout_ms, true,
-                         GuiView::panel};
+  pending_[id] = Pending{now_ms + config_.request_timeout_ms, true, GuiView::panel};
   socket_frames_.push_back(build_gui_subscribe(id, config_.topics));
 }
 

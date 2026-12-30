@@ -131,7 +131,8 @@ void prepare_models(const std::string &models, std::vector<std::string> *capabil
              "the next start");
   }
   g_provisioned_models = pending_models;
-  if (std::find(pending_models.begin(), pending_models.end(), g_stt_model) == pending_models.end()) {
+  if (std::find(pending_models.begin(), pending_models.end(), g_stt_model) ==
+      pending_models.end()) {
     load_stt(models, capabilities);
   }
 }
@@ -140,8 +141,8 @@ void finish_preparing_models(std::vector<std::string> *capabilities) {
   namespace models_ns = zoal_atc::models;
   const std::string &models = g_models_dir;
   const std::vector<std::string> &pending_models = g_provisioned_models;
-  if (std::find(pending_models.begin(), pending_models.end(),
-                std::string(models_ns::kTtsModel)) == pending_models.end()) {
+  if (std::find(pending_models.begin(), pending_models.end(), std::string(models_ns::kTtsModel)) ==
+      pending_models.end()) {
     load_tts(models, capabilities);
   }
   if (!pending_models.empty()) {
@@ -169,7 +170,8 @@ void service_models() {
   }
   for (const std::string &model : g_provisioned_models) {
     const auto status = g_models->status(model);
-    if (status.state != zoal_atc::models::ModelStatus::State::Downloading || status.need_bytes == 0) {
+    if (status.state != zoal_atc::models::ModelStatus::State::Downloading ||
+        status.need_bytes == 0) {
       continue;
     }
     const int quarter = static_cast<int>(4 * status.have_bytes / status.need_bytes);
@@ -202,9 +204,10 @@ void service_models() {
       const auto status = g_models->status(model);
       if (status.state == zoal_atc::models::ModelStatus::State::Failed) {
         log_line("models: " + model + " is not available (" + status.detail + "); " +
-                 (model == g_stt_model                       ? "the console cannot hear this aircraft"
-                  : model == zoal_atc::models::kTtsModel ? "no reply can be spoken"
-                                                         : "the small whisper goes on hearing you") +
+                 (model == g_stt_model ? "the console cannot hear this aircraft"
+                  : model == zoal_atc::models::kTtsModel
+                      ? "no reply can be spoken"
+                      : "the small whisper goes on hearing you") +
                  ". It is tried again at the next start.");
       }
     }

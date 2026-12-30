@@ -1,8 +1,9 @@
+#include "test_support.hpp"
 #include "zoal_atc/tts/synthesis.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <mutex>
@@ -10,16 +11,11 @@
 #include <thread>
 #include <vector>
 
+using test::require;
+
 using namespace zoal_atc;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 // FakeSynthesizer says every sentence as a tenth of a second of tone, and
 // remembers what it was asked to say and in which voice.
@@ -75,13 +71,13 @@ double energy(const std::vector<std::int16_t> &pcm, double hz, double rate) {
 std::vector<std::int16_t> tone(double hz, int rate, int samples) {
   std::vector<std::int16_t> pcm(static_cast<std::size_t>(samples));
   for (int i = 0; i < samples; ++i) {
-    pcm[static_cast<std::size_t>(i)] = static_cast<std::int16_t>(
-        8000.0 * std::sin(2.0 * 3.14159265358979 * hz * i / rate));
+    pcm[static_cast<std::size_t>(i)] =
+        static_cast<std::int16_t>(8000.0 * std::sin(2.0 * 3.14159265358979 * hz * i / rate));
   }
   return pcm;
 }
 
-}  // namespace
+} // namespace
 
 int main() {
   // The console numbers voices from one; zero is the default speaker.
@@ -98,8 +94,7 @@ int main() {
             "Ground on COM1 is heard on COM1 while COM2 is selected");
     require(tts::receiving_com(tower, ground, tower, 1) == 2,
             "Tower on COM2 is heard on COM2 while COM1 is selected");
-    require(tts::receiving_com(tower, tower, tower, 2) == 2,
-            "both tuned there: the selected one");
+    require(tts::receiving_com(tower, tower, tower, 2) == 2, "both tuned there: the selected one");
     require(tts::receiving_com(tower, tower, tower, 0) == 1,
             "both tuned there, selection unknown: COM1");
     require(tts::receiving_com(ground, tower, atis, 2) == 2,
@@ -132,9 +127,9 @@ int main() {
   // A clearance is said a sentence at a time, and the short pieces go with
   // their neighbours rather than being said alone.
   {
-    const auto parts = tts::sentences(
-        "Delta 1616, cleared to Washington National airport. Climb and "
-        "maintain five thousand. Squawk 4521.");
+    const auto parts =
+        tts::sentences("Delta 1616, cleared to Washington National airport. Climb and "
+                       "maintain five thousand. Squawk 4521.");
     require(parts.size() == 2, "two breaths, got " + std::to_string(parts.size()));
     require(parts[0] == "Delta 1616, cleared to Washington National airport.",
             "first sentence: " + parts[0]);
@@ -157,15 +152,15 @@ int main() {
         "Yankee, Echo, Hotel tres, Papa, Juliett, mantenga fuera de la pista dos tres.";
     const auto parts = tts::readings(taxi, "es");
     require(parts.size() == 5, "five readings, got " + std::to_string(parts.size()));
-    require(!parts[0].english && parts[0].text ==
-                "Air Canada cuatro cero nueve seis, ruede a pista uno cinco derecha vía ",
+    require(!parts[0].english &&
+                parts[0].text ==
+                    "Air Canada cuatro cero nueve seis, ruede a pista uno cinco derecha vía ",
             "the Spanish up to the route: " + parts[0].text);
     require(parts[1].english && parts[1].text == "Echo Yankee, Echo, Hotel",
             "the letters and the commas between them are one English run: " + parts[1].text);
     require(!parts[2].english && parts[2].text == " tres, ",
             "a Spanish digit ends the run: " + parts[2].text);
-    require(parts[3].english && parts[3].text == "Papa, Juliett",
-            "the next run: " + parts[3].text);
+    require(parts[3].english && parts[3].text == "Papa, Juliett", "the next run: " + parts[3].text);
     require(!parts[4].english && parts[4].text == ", mantenga fuera de la pista dos tres.",
             "the rest is Spanish: " + parts[4].text);
 
@@ -248,10 +243,9 @@ int main() {
     auto fake = std::make_unique<FakeSynthesizer>();
     auto *synth = fake.get();
     tts::SynthesisQueue queue(std::move(fake), 5);
-    auto speech = queue.submit(
-        "Delta 1616, cleared to Washington National airport. Climb and "
-        "maintain five thousand.",
-        3, false);
+    auto speech = queue.submit("Delta 1616, cleared to Washington National airport. Climb and "
+                               "maintain five thousand.",
+                               3, false);
     require(wait_finished(*speech), "synthesis finishes");
     require(!speech->failed(), "and does not fail");
     require(speech->count() == 2, "one audio per sentence");

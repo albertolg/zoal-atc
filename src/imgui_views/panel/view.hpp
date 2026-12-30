@@ -29,7 +29,7 @@ inline constexpr int kSettingsTab = 3;
 // The flight whose radio log is open on the Logbook tab.
 struct OpenFlight {
   gui::LoggedFlight flight;
-  std::optional<gui::FlightLog> log;  // nullopt when it is no longer kept
+  std::optional<gui::FlightLog> log; // nullopt when it is no longer kept
 };
 
 // What the view keeps between frames that the session has no business
@@ -80,10 +80,10 @@ struct PanelViewState {
 
 // What the Traffic tab's presses do, run after the frame like any press.
 struct TrafficActions {
-  std::function<void(const std::string &)> track;  // "" clears
-  std::function<void(const std::string &)> follow; // "" stops
-  std::function<void(double)> zoom;                // factor
-  std::function<void(double)> orbit;               // degrees clockwise
+  std::function<void(const std::string &)> track;   // "" clears
+  std::function<void(const std::string &)> follow;  // "" stops
+  std::function<void(double)> zoom;                 // factor
+  std::function<void(double)> orbit;                // degrees clockwise
   std::function<void(const std::string &)> use_csl; // a CSL folder, by path
   std::function<void()> browse_csl;                 // the system folder dialog
   std::function<void()> rescan_csl;                 // look for folders to offer again
@@ -109,7 +109,6 @@ struct PanelFrame {
   std::optional<gui::FlightLog> (*read_log)(const gui::LoggedFlight &) = nullptr;
 };
 
-
 struct PanelViewResult {
   bool close = false;
   // The panel is being dragged from anywhere that is not a control: the
@@ -122,8 +121,8 @@ struct PanelViewResult {
 void setup_panel_style();
 
 // One frame of the panel, filling the display.
-PanelViewResult draw_panel(gui::PanelSession &session, PanelViewState &state,
-                           const Typeface &face, const PanelFrame &frame);
+PanelViewResult draw_panel(gui::PanelSession &session, PanelViewState &state, const Typeface &face,
+                           const PanelFrame &frame);
 
 } // namespace zoal_atc::ui
 

@@ -4,6 +4,7 @@
 #include "zoal_atc/transport/json_util.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <optional>
 #include <utility>
@@ -13,7 +14,8 @@ namespace zoal_atc::gui {
 namespace {
 
 using transport::json_raw_field;
-using transport::json_unquote;
+using transport::json_top_bool;
+using transport::json_top_string;
 
 // Messages drained per frame. The bridge caps the queue; this caps the work.
 constexpr std::size_t kMaxMessagesPerPump = 64;
@@ -38,24 +40,7 @@ const HudPick *lit_entry(const std::vector<HudPick> &entries, const std::string 
   return nullptr;
 }
 
-// Top-level fields only: an envelope wraps a console payload with keys of its
-// own ("kind" in a comm_log entry), which must not answer for the envelope.
-std::optional<std::string> top_string(const std::string &json,
-                                      std::string_view key) {
-  const auto raw = json_raw_field(json, key);
-  if (!raw.has_value()) {
-    return std::nullopt;
-  }
-  return json_unquote(*raw);
-}
-
-bool top_bool(const std::string &json, std::string_view key) {
-  const auto raw = json_raw_field(json, key);
-  return raw.has_value() && *raw == "true";
-}
-
-std::optional<std::uint64_t> top_uint(const std::string &json,
-                                      std::string_view key) {
+std::optional<std::uint64_t> top_uint(const std::string &json, std::string_view key) {
   const auto raw = json_raw_field(json, key);
   if (!raw.has_value() || raw->empty()) {
     return std::nullopt;
@@ -108,11 +93,11 @@ HudTheme hud_theme_from_name(const std::string &name) {
 // One button: a call, or a choice whose options are calls.
 static std::optional<HudCallItem> parse_call_item(const std::string &element, bool top) {
   HudCallItem item;
-  item.key = top_string(element, "key").value_or("");
-  item.label = top_string(element, "label").value_or("");
-  item.sentence = top_string(element, "sentence").value_or("");
-  item.said = top_string(element, "said").value_or("");
-  item.readback = top_bool(element, "readback");
+  item.key = json_top_string(element, "key").value_or("");
+  item.label = json_top_string(element, "label").value_or("");
+  item.sentence = json_top_string(element, "sentence").value_or("");
+  item.said = json_top_string(element, "said").value_or("");
+  item.readback = json_top_bool(element, "readback");
   if (top) {
     if (const auto raw = json_raw_field(element, "options")) {
       if (const auto options = transport::json_array_elements(*raw)) {
@@ -149,9 +134,9 @@ std::optional<HudCallMenu> parse_call_menu(const std::string &payload_json) {
   if (menu.frequency_hz == 0) {
     return std::nullopt;
   }
-  menu.role = top_string(payload_json, "role").value_or("");
-  menu.station = top_string(payload_json, "station").value_or("");
-  menu.station_name = top_string(payload_json, "stationName").value_or("");
+  menu.role = json_top_string(payload_json, "role").value_or("");
+  menu.station = json_top_string(payload_json, "station").value_or("");
+  menu.station_name = json_top_string(payload_json, "stationName").value_or("");
   menu.revision = top_uint(payload_json, "revision").value_or(0);
   menu.next_frequency_hz = top_uint(payload_json, "nextFrequencyHz").value_or(0);
   if (const auto raw = json_raw_field(payload_json, "items")) {
@@ -168,15 +153,15 @@ std::optional<HudCallMenu> parse_call_menu(const std::string &payload_json) {
 
 std::optional<HudEntry> parse_hud_entry(const std::string &payload_json) {
   HudEntry entry;
-  entry.text = top_string(payload_json, "text").value_or("");
+  entry.text = json_top_string(payload_json, "text").value_or("");
   if (entry.text.empty()) {
     return std::nullopt;
   }
-  entry.kind = top_string(payload_json, "kind").value_or("");
-  entry.at = top_string(payload_json, "at").value_or("");
-  entry.spoken_by = top_string(payload_json, "spokenBy").value_or("");
-  entry.addressed_to = top_string(payload_json, "addressedTo").value_or("");
-  entry.overheard = top_bool(payload_json, "overheard");
+  entry.kind = json_top_string(payload_json, "kind").value_or("");
+  entry.at = json_top_string(payload_json, "at").value_or("");
+  entry.spoken_by = json_top_string(payload_json, "spokenBy").value_or("");
+  entry.addressed_to = json_top_string(payload_json, "addressedTo").value_or("");
+  entry.overheard = json_top_bool(payload_json, "overheard");
   return entry;
 }
 
@@ -188,7 +173,7 @@ std::string level_of(double feet) {
   if (feet <= 0.0) {
     return "";
   }
-  const auto rounded = static_cast<long long>(feet / 100.0 + 0.5);
+  const auto rounded = std::llround(feet / 100.0);
   if (rounded >= 180) {
     return "FL" + std::to_string(rounded);
   }
@@ -202,30 +187,30 @@ std::optional<HudPlanNotice> parse_plan_notice(const std::string &event,
   HudPlanNotice notice;
   if (event == "flight_plan_failed") {
     notice.kind = HudPlanNotice::Kind::failed;
-    notice.error = top_string(payload_json, "error").value_or("");
-    const std::string at = top_string(payload_json, "at").value_or("");
+    notice.error = json_top_string(payload_json, "error").value_or("");
+    const std::string at = json_top_string(payload_json, "at").value_or("");
     notice.at_ms = parse_iso8601_ms(at).value_or(0);
     notice.key = "failed:" + at + ":" + notice.error;
     return notice;
   }
-  if (event != "flight_plan" || !top_bool(payload_json, "hasPlan")) {
+  if (event != "flight_plan" || !json_top_bool(payload_json, "hasPlan")) {
     return std::nullopt;
   }
-  notice.destination = top_string(payload_json, "destination").value_or("");
+  notice.destination = json_top_string(payload_json, "destination").value_or("");
   if (notice.destination.empty()) {
     return std::nullopt;
   }
-  notice.kind = top_bool(payload_json, "newFlight") ? HudPlanNotice::Kind::new_flight
-                                                    : HudPlanNotice::Kind::filed;
-  notice.origin = top_string(payload_json, "origin").value_or("");
-  notice.route = top_string(payload_json, "route").value_or("");
+  notice.kind = json_top_bool(payload_json, "newFlight") ? HudPlanNotice::Kind::new_flight
+                                                         : HudPlanNotice::Kind::filed;
+  notice.origin = json_top_string(payload_json, "origin").value_or("");
+  notice.route = json_top_string(payload_json, "route").value_or("");
   std::string detail;
   for (const std::string &part :
-       {top_string(payload_json, "callsign").value_or(""),
+       {json_top_string(payload_json, "callsign").value_or(""),
         level_of(json_raw_field(payload_json, "cruiseAltFt").has_value()
                      ? std::strtod(json_raw_field(payload_json, "cruiseAltFt")->c_str(), nullptr)
                      : 0.0),
-        top_string(payload_json, "aircraftIcao").value_or("")}) {
+        json_top_string(payload_json, "aircraftIcao").value_or("")}) {
     if (part.empty()) {
       continue;
     }
@@ -235,7 +220,7 @@ std::optional<HudPlanNotice> parse_plan_notice(const std::string &event,
     detail += part;
   }
   notice.detail = detail;
-  const std::string at = top_string(payload_json, "importedAt").value_or("");
+  const std::string at = json_top_string(payload_json, "importedAt").value_or("");
   notice.at_ms = parse_iso8601_ms(at).value_or(0);
   notice.key = "filed:" + at + ":" + notice.origin + ":" + notice.destination;
   return notice;
@@ -274,22 +259,18 @@ void HudSession::pump(std::uint64_t steady_ms, std::int64_t wall_ms) {
     // is still starting, before the handler that answers is installed.
     settings_asked_ = true;
     std::string ignored;
-    send("settings", Pending{Request::settings, HudAction::none}, steady_ms,
-         ignored);
+    send("settings", Pending{Request::settings, HudAction::none}, steady_ms, ignored);
   }
   if (attached_) {
-    for (const JsMessage &message :
-         bridge_.take_js_messages(kMaxMessagesPerPump, GuiView::hud)) {
+    for (const JsMessage &message : bridge_.take_js_messages(kMaxMessagesPerPump, GuiView::hud)) {
       handle(message.payload, steady_ms, wall_ms);
     }
   }
-  if (plan_notice_.has_value() &&
-      wall_ms - plan_notice_->shown_at_ms >= kHudPlanNoticeMs) {
+  if (plan_notice_.has_value() && wall_ms - plan_notice_->shown_at_ms >= kHudPlanNoticeMs) {
     plan_notice_.reset();
   }
-  if (picking_ && (pick_entries().empty() ||
-                   (!pick_held_ && steady_ms > pick_touched_ms_ &&
-                    steady_ms - pick_touched_ms_ >= kHudPickIdleMs))) {
+  if (picking_ && (pick_entries().empty() || (!pick_held_ && steady_ms > pick_touched_ms_ &&
+                                              steady_ms - pick_touched_ms_ >= kHudPickIdleMs))) {
     // The menu went from under the pilot, or it was left up with nobody
     // holding the button (a choice's options) and nobody chose: shut. A button
     // that is still down keeps it, however long.
@@ -347,15 +328,14 @@ void HudSession::reply_spoken(const std::string &text, std::int64_t wall_ms) {
   }
 }
 
-void HudSession::set_radio(int com, std::uint64_t active_hz,
-                           std::uint64_t) {
+void HudSession::set_radio(int com, std::uint64_t active_hz, std::uint64_t) {
   com_ = (com == 2) ? 2 : 1;
   active_hz_ = active_hz;
 }
 
 std::string HudSession::radio_fields() const {
-  return R"("transmit_com":)" + std::to_string(com_) +
-         R"(,"frequency_hz":)" + std::to_string(active_hz_);
+  return R"("transmit_com":)" + std::to_string(com_) + R"(,"frequency_hz":)" +
+         std::to_string(active_hz_);
 }
 
 void HudSession::ask_for_menu(std::uint64_t steady_ms) {
@@ -364,12 +344,10 @@ void HudSession::ask_for_menu(std::uint64_t steady_ms) {
   next_menu_retry_ms_ = steady_ms + kMenuRetryMs;
   std::string ignored;
   send_json(R"({"action":"pilot_menu","payload":{)" + radio_fields() + "}}",
-            Pending{Request::menu, HudAction::none, "", "", active_hz_},
-            steady_ms, ignored);
+            Pending{Request::menu, HudAction::none, "", "", active_hz_}, steady_ms, ignored);
 }
 
-void HudSession::press_call(const std::string &key, std::uint64_t steady_ms,
-                            std::int64_t) {
+void HudSession::press_call(const std::string &key, std::uint64_t steady_ms, std::int64_t) {
   if (key == kHudPickNone) {
     // "No action", pressed with the mouse.
     pick_cancel();
@@ -394,12 +372,11 @@ void HudSession::press_call(const std::string &key, std::uint64_t steady_ms,
   pick_held_ = false;
   pick_key_.clear();
   call_error_.clear();
-  const std::string request =
-      R"({"action":"pilot_call","payload":{"key":")" +
-      transport::json_escape(item->key) + R"(","sentence":")" +
-      transport::json_escape(item->sentence) + R"(","said":")" +
-      transport::json_escape(item->said) + R"(","role":")" +
-      transport::json_escape(item->role) + R"(",)" + radio_fields() + "}}";
+  const std::string request = R"({"action":"pilot_call","payload":{"key":")" +
+                              transport::json_escape(item->key) + R"(","sentence":")" +
+                              transport::json_escape(item->sentence) + R"(","said":")" +
+                              transport::json_escape(item->said) + R"(","role":")" +
+                              transport::json_escape(item->role) + R"(",)" + radio_fields() + "}}";
   // The pilot hears themselves say it in their language where the console
   // offered the words; the English sentence is what is sent either way.
   const bool translated = !item->said.empty();
@@ -436,12 +413,13 @@ std::vector<HudPick> HudSession::pick_entries() const {
   const bool free_to_call = may_key_up();
   if (const HudCallItem *open = open_choice()) {
     for (const HudCallItem &option : open->options) {
-      entries.push_back(
-          HudPick{option.key, option.label, free_to_call && !call_in_flight(option.key), false, false});
+      entries.push_back(HudPick{option.key, option.label,
+                                free_to_call && !call_in_flight(option.key), false, false});
     }
   } else if (menu != nullptr) {
     if (menu->next_frequency_hz != 0 && menu->next_frequency_hz != active_hz_) {
-      entries.push_back(HudPick{kHudPickNext, format_mhz(menu->next_frequency_hz), true, false, false});
+      entries.push_back(
+          HudPick{kHudPickNext, format_mhz(menu->next_frequency_hz), true, false, false});
     }
     for (const HudCallItem &item : menu->items) {
       entries.push_back(HudPick{item.key, item.label, free_to_call && !call_in_flight(item.key),
@@ -551,42 +529,37 @@ void HudSession::submit_text(const std::string &text, std::uint64_t steady_ms) {
   }
   call_error_.clear();
   const std::string request = R"({"action":"submit_text","payload":{"text":")" +
-                              transport::json_escape(said) + R"(",)" +
-                              radio_fields() + "}}";
+                              transport::json_escape(said) + R"(",)" + radio_fields() + "}}";
   std::string error;
-  if (!send_json(request, Pending{Request::call, HudAction::none, "", said, active_hz_},
-                 steady_ms, error)) {
+  if (!send_json(request, Pending{Request::call, HudAction::none, "", said, active_hz_}, steady_ms,
+                 error)) {
     call_error_ = error.empty() ? tr("the message could not be sent") : error;
   }
 }
 
 bool HudSession::awaiting_own_call() const {
   return speak_own_ && std::any_of(pending_.begin(), pending_.end(), [](const auto &request) {
-    return request.second.kind == Request::call;
-  });
+           return request.second.kind == Request::call;
+         });
 }
 
 void HudSession::press_next_frequency(std::uint64_t steady_ms) {
   const HudCallMenu *menu = calls();
-  if (menu == nullptr || menu->next_frequency_hz == 0 ||
-      menu->next_frequency_hz == active_hz_) {
+  if (menu == nullptr || menu->next_frequency_hz == 0 || menu->next_frequency_hz == active_hz_) {
     return;
   }
-  const std::string request =
-      R"({"action":"tune_radio","payload":{"mhz":)" +
-      format_mhz(menu->next_frequency_hz) + R"(,"com":)" +
-      std::to_string(com_) + R"(,"target":"active"}})";
+  const std::string request = R"({"action":"tune_radio","payload":{"mhz":)" +
+                              format_mhz(menu->next_frequency_hz) + R"(,"com":)" +
+                              std::to_string(com_) + R"(,"target":"active"}})";
   std::string error;
-  if (!send_json(request,
-                 Pending{Request::tune, HudAction::none, "", "",
-                         menu->next_frequency_hz},
+  if (!send_json(request, Pending{Request::tune, HudAction::none, "", "", menu->next_frequency_hz},
                  steady_ms, error)) {
     call_error_ = error.empty() ? tr("the radio could not be tuned") : error;
   }
 }
 
-void HudSession::reply_heard(std::uint64_t frequency_hz,
-                             std::uint64_t steady_ms, std::int64_t wall_ms) {
+void HudSession::reply_heard(std::uint64_t frequency_hz, std::uint64_t steady_ms,
+                             std::int64_t wall_ms) {
   if (frequency_hz == 0) {
     frequency_hz = active_hz_;
   }
@@ -601,15 +574,13 @@ void HudSession::reply_heard(std::uint64_t frequency_hz,
 // pilot whose radio did not play it did not. A transmission still queued is
 // one they have not heard either, and when it finishes reply_heard looks
 // again.
-void HudSession::maybe_read_back(std::uint64_t steady_ms,
-                                 std::int64_t wall_ms) {
+void HudSession::maybe_read_back(std::uint64_t steady_ms, std::int64_t wall_ms) {
   if (!auto_readback_) {
     return;
   }
   const HudCallMenu *menu = calls();
   const HudCallItem *item = menu == nullptr ? nullptr : menu->readback();
-  if (item == nullptr || call_in_flight(item->key) ||
-      auto_pressed_.count(item->key) > 0) {
+  if (item == nullptr || call_in_flight(item->key) || auto_pressed_.count(item->key) > 0) {
     return;
   }
   const auto heard = heard_at_.find(active_hz_);
@@ -629,7 +600,7 @@ void HudSession::maybe_read_back(std::uint64_t steady_ms,
 }
 
 void HudSession::on_settings_changed(const std::string &payload_json) {
-  if (const auto theme = top_string(payload_json, "theme")) {
+  if (const auto theme = json_top_string(payload_json, "theme")) {
     theme_ = hud_theme_from_name(*theme);
   }
   if (const auto raw = json_raw_field(payload_json, "autoReadback")) {
@@ -644,10 +615,10 @@ void HudSession::on_settings_changed(const std::string &payload_json) {
   if (const auto raw = json_raw_field(payload_json, "hudOverheard")) {
     shows_overheard_ = *raw != "false";
   }
-  if (const auto mode = top_string(payload_json, "hudMode")) {
+  if (const auto mode = json_top_string(payload_json, "hudMode")) {
     mode_ = hud_mode_from_name(*mode);
   }
-  if (const auto layout = top_string(payload_json, "hudLayout")) {
+  if (const auto layout = json_top_string(payload_json, "hudLayout")) {
     layout_ = hud_layout_from_name(*layout);
   }
   // A margin that is not a small whole number is ignored rather than trusted:
@@ -665,8 +636,7 @@ void HudSession::on_settings_changed(const std::string &payload_json) {
   margin("hudTop", &placement_.margin_top);
 }
 
-void HudSession::save_placement(const HudPlacement &placement,
-                                std::uint64_t steady_ms) {
+void HudSession::save_placement(const HudPlacement &placement, std::uint64_t steady_ms) {
   placement_.margin_right = placement.margin_right;
   placement_.margin_top = placement.margin_top;
   std::string error;
@@ -682,8 +652,7 @@ void HudSession::press_reload(std::uint64_t steady_ms, std::int64_t wall_ms) {
   run(menu_.press_reload(wall_ms), steady_ms, wall_ms);
 }
 
-void HudSession::press_new_flight(std::uint64_t steady_ms,
-                                  std::int64_t wall_ms) {
+void HudSession::press_new_flight(std::uint64_t steady_ms, std::int64_t wall_ms) {
   run(menu_.press_new_flight(wall_ms), steady_ms, wall_ms);
 }
 
@@ -691,43 +660,41 @@ void HudSession::press_open_panel(std::uint64_t steady_ms) {
   run(menu_.press_open_panel(), steady_ms, 0);
 }
 
-void HudSession::run(HudAction action, std::uint64_t steady_ms,
-                     std::int64_t) {
+void HudSession::run(HudAction action, std::uint64_t steady_ms, std::int64_t) {
   if (action == HudAction::none) {
     return;
   }
   std::string error;
-  if (!send(action_name(action), Pending{Request::action, action}, steady_ms,
-            error)) {
+  if (!send(action_name(action), Pending{Request::action, action}, steady_ms, error)) {
     menu_.action_failed(action, error);
   }
 }
 
-bool HudSession::send(const std::string &action, Pending pending,
-                      std::uint64_t steady_ms, std::string &error) {
+bool HudSession::send(const std::string &action, Pending pending, std::uint64_t steady_ms,
+                      std::string &error) {
   return send_json(request_json(action), std::move(pending), steady_ms, error);
 }
 
-bool HudSession::send_json(const std::string &request, Pending pending,
-                           std::uint64_t steady_ms, std::string &error) {
+bool HudSession::send_json(const std::string &request, Pending pending, std::uint64_t steady_ms,
+                           std::string &error) {
   if (!attached_) {
     error = tr("the HUD is not attached to the console");
     return false;
   }
   const SubmitResult result = bridge_.submit(request, steady_ms, GuiView::hud);
   if (!result.accepted) {
-    error = top_string(result.ack_json, "error").value_or("");
+    error = json_top_string(result.ack_json, "error").value_or("");
     return false;
   }
   // Local actions answer inside submit, so the answer may already be queued;
   // recording the request before the next pump is all that ordering needs.
-  pending_[result.request_id] = pending;
+  pending_[result.request_id] = std::move(pending);
   return true;
 }
 
 void HudSession::handle(const std::string &envelope, std::uint64_t steady_ms,
                         std::int64_t wall_ms) {
-  const auto kind = top_string(envelope, "kind");
+  const auto kind = json_top_string(envelope, "kind");
   if (!kind.has_value()) {
     return;
   }
@@ -741,7 +708,7 @@ void HudSession::handle(const std::string &envelope, std::uint64_t steady_ms,
 }
 
 void HudSession::handle_status(const std::string &envelope) {
-  reachable_ = top_bool(envelope, "connected") && top_bool(envelope, "subscribed");
+  reachable_ = json_top_bool(envelope, "connected") && json_top_bool(envelope, "subscribed");
   if (!reachable_) {
     asked_reachable_ = false;
     // Nothing in flight on a socket that went away will be answered.
@@ -749,10 +716,9 @@ void HudSession::handle_status(const std::string &envelope) {
   }
 }
 
-void HudSession::handle_event(const std::string &envelope,
-                              std::uint64_t steady_ms,
+void HudSession::handle_event(const std::string &envelope, std::uint64_t steady_ms,
                               std::int64_t wall_ms) {
-  const auto event = top_string(envelope, "event");
+  const auto event = json_top_string(envelope, "event");
   const auto payload = json_raw_field(envelope, "payload");
   if (!event.has_value() || !payload.has_value()) {
     return;
@@ -766,10 +732,9 @@ void HudSession::handle_event(const std::string &envelope,
         return;
       }
       if (holds_until_spoken_ && entry->kind == "atc" && !entry->overheard) {
-        const auto said = std::find_if(spoken_.begin(), spoken_.end(),
-                                      [&](const HeldLine &line) {
-                                        return line.entry.text == entry->text;
-                                      });
+        const auto said = std::find_if(spoken_.begin(), spoken_.end(), [&](const HeldLine &line) {
+          return line.entry.text == entry->text;
+        });
         if (said == spoken_.end()) {
           held_.push_back(HeldLine{*entry, wall_ms});
           return;
@@ -779,7 +744,7 @@ void HudSession::handle_event(const std::string &envelope,
       feed_.add(*entry, wall_ms);
     }
   } else if (*event == "flight_snapshot") {
-    callsign_ = top_string(*payload, "callsign").value_or("");
+    callsign_ = json_top_string(*payload, "callsign").value_or("");
   } else if (*event == "flight_plan" || *event == "flight_plan_failed") {
     auto notice = parse_plan_notice(*event, *payload);
     if (!notice.has_value() || notice->key == plan_notice_key_) {
@@ -800,8 +765,7 @@ void HudSession::handle_event(const std::string &envelope,
   }
 }
 
-void HudSession::handle_response(const std::string &envelope,
-                                 std::int64_t wall_ms) {
+void HudSession::handle_response(const std::string &envelope, std::int64_t wall_ms) {
   const auto id = top_uint(envelope, "request_id");
   if (!id.has_value()) {
     return;
@@ -812,20 +776,20 @@ void HudSession::handle_response(const std::string &envelope,
   }
   const Pending pending = found->second;
   pending_.erase(found);
-  const bool ok = top_bool(envelope, "ok");
+  const bool ok = json_top_bool(envelope, "ok");
 
   switch (pending.kind) {
   case Request::menu:
     return;
   case Request::tune:
     if (!ok) {
-      call_error_ = top_string(envelope, "error").value_or(tr("the radio could not be tuned"));
+      call_error_ = json_top_string(envelope, "error").value_or(tr("the radio could not be tuned"));
     }
     return;
   case Request::call:
     in_flight_.erase(pending.key);
     if (!ok) {
-      call_error_ = top_string(envelope, "error").value_or(tr("the console refused the call"));
+      call_error_ = json_top_string(envelope, "error").value_or(tr("the console refused the call"));
       return;
     }
     // Taken: the pilot hears themselves make it, as on a real radio.
@@ -847,8 +811,7 @@ void HudSession::handle_response(const std::string &envelope,
     return;
   }
   if (!ok) {
-    menu_.action_failed(pending.action,
-                        top_string(envelope, "error").value_or(""));
+    menu_.action_failed(pending.action, json_top_string(envelope, "error").value_or(""));
     return;
   }
   menu_.action_succeeded(pending.action, wall_ms);

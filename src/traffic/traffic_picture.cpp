@@ -46,16 +46,16 @@ double bearing_deg(double lat1_deg, double lon1_deg, double lat2_deg, double lon
   return normalise_deg(bearing_deg_val);
 }
 
-std::vector<Nearby> nearby(const TrafficRegistry &registry, double local_time_s, const OwnPosition &own) {
+std::vector<Nearby> nearby(const TrafficRegistry &registry, double local_time_s,
+                           const OwnPosition &own) {
   std::vector<Identity> ids;
-  registry.for_each([&](const Identity &who){
-    ids.push_back(who);
-  });
+  registry.for_each([&](const Identity &who) { ids.push_back(who); });
 
   std::vector<Nearby> result;
   for (const auto &id : ids) {
     auto s = registry.state(id.id, local_time_s);
-    if (!s) continue;
+    if (!s)
+      continue;
 
     Nearby nearby_item{id, *s};
     if (own.valid) {
@@ -83,8 +83,8 @@ std::vector<Nearby> nearby(const TrafficRegistry &registry, double local_time_s,
   return result;
 }
 
-CameraPose chase_pose(double target_x, double target_y, double target_z,
-                      double target_heading_deg, const ChaseOffset &offset) {
+CameraPose chase_pose(double target_x, double target_y, double target_z, double target_heading_deg,
+                      const ChaseOffset &offset) {
   double d = std::clamp(offset.distance_m, kChaseMinDistanceM, kChaseMaxDistanceM);
   double a = target_heading_deg + offset.orbit_deg;
   double ar = a * kDegToRad;

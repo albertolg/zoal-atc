@@ -18,6 +18,6 @@ namespace zoal_atc::gui {
 // drawn changes: the line itself is still what is matched and logged.
 std::string display_numbers(std::string_view text);
 
-}  // namespace zoal_atc::gui
+} // namespace zoal_atc::gui
 
-#endif  // ZOAL_ATC_GUI_DISPLAY_NUMBERS_HPP
+#endif // ZOAL_ATC_GUI_DISPLAY_NUMBERS_HPP

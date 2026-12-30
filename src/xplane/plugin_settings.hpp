@@ -35,8 +35,8 @@ void load_call_settings(const std::string &text);
 
 // The bridge's local action: the actions answered in the cockpit, or nullopt
 // for one the console answers.
-std::optional<zoal_atc::gui::LocalAnswer>
-handle_local_gui_action(const std::string &action, const std::string &payload_json);
+std::optional<zoal_atc::gui::LocalAnswer> handle_local_gui_action(const std::string &action,
+                                                                  const std::string &payload_json);
 
 } // namespace zoal_atc::xplane::plugin
 

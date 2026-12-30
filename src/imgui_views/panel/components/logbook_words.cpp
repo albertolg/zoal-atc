@@ -1,15 +1,11 @@
-#include "panel/canvas.hpp"
 #include "panel/components/logbook_words.hpp"
+#include "panel/canvas.hpp"
 
 #include <cstdlib>
 
 // How the logbook says a date, a route or a count. Home's tiles and the
 // whole Logbook tab read from these, so they say it one way.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 std::string count_flights(std::size_t n) {
@@ -29,8 +25,8 @@ std::string date_name(const std::string &iso) {
   if (iso.size() != 10 || iso[4] != '-' || iso[7] != '-') {
     return iso;
   }
-  return std::to_string(std::atoi(iso.c_str() + 8)) + " " +
-         month_name(std::atoi(iso.c_str() + 5)) + " " + iso.substr(0, 4);
+  return std::to_string(std::atoi(iso.c_str() + 8)) + " " + month_name(std::atoi(iso.c_str() + 5)) +
+         " " + iso.substr(0, 4);
 }
 
 std::string route_name(const gui::LoggedFlight &flight) {

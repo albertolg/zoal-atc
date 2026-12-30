@@ -50,7 +50,8 @@ std::string quoted(const std::string &text) {
 // it, because curl.exe opens what a config file names in the ANSI code page
 // and an X-Plane folder under a user's own name need not fit in it. The
 // manifest's paths are ASCII. Elsewhere a path is UTF-8 bytes either way.
-std::string path_for_curl(const std::filesystem::path &path, const std::filesystem::path &work_dir) {
+std::string path_for_curl(const std::filesystem::path &path,
+                          const std::filesystem::path &work_dir) {
 #if defined(_WIN32)
   return path.lexically_relative(work_dir).generic_string();
 #else
@@ -78,12 +79,30 @@ std::string last_line(const std::filesystem::path &file) {
 // hosts hand off to a CDN), resumed, and given up on when they stall rather
 // than left hanging for the rest of the session.
 std::vector<std::string> curl_options(const std::string &config, const std::string &log) {
-  return {"--silent",        "--show-error",   "--fail",          "--location",
-          "--proto",         "=https",         "--proto-redir",   "=https",
-          "--retry",         "3",              "--retry-delay",   "2",
-          "--connect-timeout", "30",           "--speed-limit",   "1024",
-          "--speed-time",    "60",             "--create-dirs",   "--continue-at",
-          "-",               "--stderr",       log,               "--config",
+  return {"--silent",
+          "--show-error",
+          "--fail",
+          "--location",
+          "--proto",
+          "=https",
+          "--proto-redir",
+          "=https",
+          "--retry",
+          "3",
+          "--retry-delay",
+          "2",
+          "--connect-timeout",
+          "30",
+          "--speed-limit",
+          "1024",
+          "--speed-time",
+          "60",
+          "--create-dirs",
+          "--continue-at",
+          "-",
+          "--stderr",
+          log,
+          "--config",
           config};
 }
 
@@ -93,7 +112,8 @@ std::wstring widen(const std::string &text) {
   if (text.empty()) {
     return {};
   }
-  const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+  const int size =
+      MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
   std::wstring out(static_cast<std::size_t>(size), L'\0');
   MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size);
   return out;
@@ -149,7 +169,8 @@ int run_curl(const std::vector<std::string> &args, const std::filesystem::path &
 #else
 
 std::string find_curl() {
-  for (const char *candidate : {"/usr/bin/curl", "/usr/local/bin/curl", "/bin/curl", "/opt/homebrew/bin/curl"}) {
+  for (const char *candidate :
+       {"/usr/bin/curl", "/usr/local/bin/curl", "/bin/curl", "/opt/homebrew/bin/curl"}) {
     if (access(candidate, X_OK) == 0) {
       return candidate;
     }
@@ -232,8 +253,9 @@ public:
       }
     }
     std::filesystem::remove(log, error);
-    const int code = run_curl(curl_options(path_for_curl(config, work_dir), path_for_curl(log, work_dir)),
-                              work_dir, cancel, tick, &reason);
+    const int code =
+        run_curl(curl_options(path_for_curl(config, work_dir), path_for_curl(log, work_dir)),
+                 work_dir, cancel, tick, &reason);
     std::filesystem::remove(config, error);
     if (code == 0) {
       std::filesystem::remove(log, error);

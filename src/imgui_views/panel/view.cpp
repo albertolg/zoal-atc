@@ -1,12 +1,12 @@
 #include "panel/view.hpp"
 
+#include "panel/canvas.hpp"
 #include "panel/header.hpp"
 #include "panel/tabs/home/home.hpp"
 #include "panel/tabs/logbook/logbook.hpp"
 #include "panel/tabs/settings/settings.hpp"
 #include "panel/tabs/traffic/traffic.hpp"
 #include "panel/theme.hpp"
-#include "panel/canvas.hpp"
 
 #include "imgui.h"
 
@@ -31,8 +31,8 @@ void setup_panel_style() {
   io.ConfigWindowsMoveFromTitleBarOnly = true;
 }
 
-PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
-                           const Typeface &face, const PanelFrame &frame) {
+PanelViewResult draw_panel(PanelSession &session, PanelViewState &state, const Typeface &face,
+                           const PanelFrame &frame) {
   PanelViewResult result;
   const Palette &p = palette(session.theme());
   ImGuiIO &io = ImGui::GetIO();
@@ -51,8 +51,7 @@ PanelViewResult draw_panel(PanelSession &session, PanelViewState &state,
   ImGui::Begin("zoal-atc panel", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoScrollWithMouse |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus);
+                   ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImDrawList *draw = ImGui::GetWindowDrawList();
   const Canvas canvas{face, p, draw, frame};
 

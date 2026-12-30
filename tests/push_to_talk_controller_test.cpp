@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/ptt/push_to_talk_controller.hpp"
 #include "zoal_atc/transport/async_websocket_ptt_sink.hpp"
 #include "zoal_atc/transport/base64.hpp"
@@ -9,6 +10,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+using test::require;
 
 using namespace zoal_atc::ptt;
 using zoal_atc::transport::AsyncWebSocketPttSink;
@@ -73,13 +76,6 @@ private:
   std::vector<std::string> messages;
 };
 
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
-
 PushToTalkConfig test_config() {
   PushToTalkConfig config;
   config.min_transmission_ms = 250;
@@ -96,8 +92,7 @@ void starts_and_finishes_transmission() {
   require(controller.state() == PttState::Recording, "PTT should record");
   require(recorder.starts == 1, "recorder should start once");
   require(sink.events.size() == 1, "start event should publish");
-  require(sink.events[0].type == PttEventType::Started,
-          "first event should be Started");
+  require(sink.events[0].type == PttEventType::Started, "first event should be Started");
 
   controller.command_end(1400);
   require(controller.state() == PttState::Idle, "PTT should return to idle");
@@ -117,12 +112,10 @@ void duplicate_begin_is_ignored() {
   controller.command_begin(1000);
   controller.command_begin(1010);
 
-  require(controller.state() == PttState::Recording,
-          "duplicate begin should keep recording");
+  require(controller.state() == PttState::Recording, "duplicate begin should keep recording");
   require(recorder.starts == 1, "duplicate begin should not restart capture");
   require(sink.events.size() == 2, "duplicate begin should publish ignored");
-  require(sink.events[1].type == PttEventType::Ignored,
-          "duplicate begin event should be ignored");
+  require(sink.events[1].type == PttEventType::Ignored, "duplicate begin event should be ignored");
   require(sink.events[1].ignore_reason == PttIgnoreReason::DuplicateBegin,
           "duplicate begin reason should be preserved");
 }
@@ -134,8 +127,7 @@ void release_without_begin_is_ignored() {
 
   controller.command_end(1000);
 
-  require(controller.state() == PttState::Idle,
-          "stray release should keep controller idle");
+  require(controller.state() == PttState::Idle, "stray release should keep controller idle");
   require(recorder.stops == 0, "stray release should not stop recorder");
   require(sink.events.size() == 1, "stray release should publish ignored");
   require(sink.events[0].ignore_reason == PttIgnoreReason::ReleaseWithoutBegin,
@@ -150,8 +142,7 @@ void short_transmission_is_cancelled() {
   controller.command_begin(1000);
   controller.command_end(1100);
 
-  require(controller.state() == PttState::Idle,
-          "short transmission should return to idle");
+  require(controller.state() == PttState::Idle, "short transmission should return to idle");
   require(sink.events.back().type == PttEventType::Cancelled,
           "short transmission should be cancelled");
   require(sink.events.back().cancel_reason == PttCancelReason::TooShort,
@@ -165,12 +156,10 @@ void max_duration_auto_finalizes() {
 
   controller.command_begin(1000);
   controller.tick(1999);
-  require(controller.state() == PttState::Recording,
-          "before max duration should still record");
+  require(controller.state() == PttState::Recording, "before max duration should still record");
 
   controller.tick(2000);
-  require(controller.state() == PttState::Idle,
-          "max duration should stop recording");
+  require(controller.state() == PttState::Idle, "max duration should stop recording");
   require(sink.events.back().type == PttEventType::TransmissionReady,
           "max duration should produce a transmission");
   require(sink.events.back().end_reason == PttEndReason::MaxDurationReached,
@@ -184,22 +173,18 @@ void recorder_start_failure_faults_until_reset() {
   PushToTalkController controller(recorder, sink, test_config());
 
   controller.command_begin(1000);
-  require(controller.state() == PttState::Faulted,
-          "start failure should fault controller");
-  require(sink.events.back().type == PttEventType::Error,
-          "start failure should publish error");
+  require(controller.state() == PttState::Faulted, "start failure should fault controller");
+  require(sink.events.back().type == PttEventType::Error, "start failure should publish error");
 
   controller.command_end(1100);
-  require(sink.events.back().type == PttEventType::Ignored,
-          "faulted release should be ignored");
+  require(sink.events.back().type == PttEventType::Ignored, "faulted release should be ignored");
   require(sink.events.back().ignore_reason == PttIgnoreReason::Faulted,
           "faulted reason should be preserved");
 
   recorder.fail_start = false;
   controller.reset_fault();
   controller.command_begin(1200);
-  require(controller.state() == PttState::Recording,
-          "reset should allow recording again");
+  require(controller.state() == PttState::Recording, "reset should allow recording again");
 }
 
 void recorder_stop_failure_faults() {
@@ -211,10 +196,8 @@ void recorder_stop_failure_faults() {
   controller.command_begin(1000);
   controller.command_end(1300);
 
-  require(controller.state() == PttState::Faulted,
-          "stop failure should fault controller");
-  require(sink.events.back().type == PttEventType::Error,
-          "stop failure should publish error");
+  require(controller.state() == PttState::Faulted, "stop failure should fault controller");
+  require(sink.events.back().type == PttEventType::Error, "stop failure should publish error");
 }
 
 void base64_encodes_binary_audio_payloads() {
@@ -252,8 +235,7 @@ void async_websocket_sink_never_uploads_audio() {
   require(messages[1].find("\"type\":\"audio_cancel\"") != std::string::npos,
           "second async message should cancel it");
   for (const auto &message : messages) {
-    require(message.find("pcm16_base64") == std::string::npos,
-            "no audio is ever sent");
+    require(message.find("pcm16_base64") == std::string::npos, "no audio is ever sent");
   }
 }
 
@@ -266,8 +248,7 @@ void async_websocket_sink_sends_raw_text() {
 
   const auto messages = transport.snapshot();
   require(messages.size() == 1, "async sink should send raw text");
-  require(messages[0] == "{\"type\":\"speak_ack\"}",
-          "raw text should be forwarded unchanged");
+  require(messages[0] == "{\"type\":\"speak_ack\"}", "raw text should be forwarded unchanged");
 }
 
 } // namespace

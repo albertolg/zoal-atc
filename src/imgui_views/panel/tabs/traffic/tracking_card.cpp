@@ -1,5 +1,5 @@
-#include "panel/canvas.hpp"
 #include "panel/tabs/traffic/tracking_card.hpp"
+#include "panel/canvas.hpp"
 #include "panel/tabs/traffic/traffic.hpp"
 #include "panel/widgets.hpp"
 
@@ -9,10 +9,6 @@
 // The tracked aircraft, live: its readouts, the camera's controls, and the
 // dot that says whether it is a person or the console's AI.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 ImU32 trend_colour(const Palette &p, int trend) {
@@ -51,7 +47,7 @@ float tracking_card(const Canvas &canvas, const gui::TrafficPanel &traffic,
   const float type_px = canvas.css(14.0f);
   canvas.draw->AddText(canvas.face.regular, type_px,
                        ImVec2(x + name_w + 10.0f, centred(y, 28.0f, type_px)), p.text_dim,
-                   row.type.c_str());
+                       row.type.c_str());
   y += 32.0f;
 
   // The readouts, label over value, as the Home tiles have them.
@@ -81,8 +77,8 @@ float tracking_card(const Canvas &canvas, const gui::TrafficPanel &traffic,
     run_follow(canvas, row.followed ? std::string() : row.id);
   }
   if (button(canvas, "traffic_untrack", ImVec2(right - fw - 8.0f - uw, min.y + 12.0f),
-             ImVec2(uw, bh), tr("Untrack"), Variant::text,
-             canvas.frame.traffic_actions != nullptr, 13.0f)) {
+             ImVec2(uw, bh), tr("Untrack"), Variant::text, canvas.frame.traffic_actions != nullptr,
+             13.0f)) {
     run_track(canvas, "");
     if (row.followed) {
       run_follow(canvas, "");
@@ -102,11 +98,11 @@ float tracking_card(const Canvas &canvas, const gui::TrafficPanel &traffic,
     const float cw = measure(canvas.face.semibold, canvas.css(12.0f), chase).x;
     canvas.draw->AddText(canvas.face.semibold, canvas.css(12.0f),
                          ImVec2(bx - 8.0f - cw, centred(by, bh, canvas.css(12.0f))), p.text_dim,
-                     chase.c_str());
+                         chase.c_str());
     cells_right -= cw + 8.0f;
     for (int i = 0; i < 4; ++i) {
-      if (button(canvas, ids[i], ImVec2(bx, by), ImVec2(sw, bh), labels[i], Variant::outlined,
-                 true, 13.0f)) {
+      if (button(canvas, ids[i], ImVec2(bx, by), ImVec2(sw, bh), labels[i], Variant::outlined, true,
+                 13.0f)) {
         const TrafficActions *actions = canvas.frame.traffic_actions;
         if (actions != nullptr) {
           if (i < 2 && actions->zoom) {
@@ -129,7 +125,7 @@ float tracking_card(const Canvas &canvas, const gui::TrafficPanel &traffic,
     const float vpx = canvas.css(15.0f);
     canvas.draw->AddText(canvas.face.semibold, vpx, ImVec2(cx, centred(y + 15.0f, 20.0f, vpx)),
                          cells[i].colour,
-                     fit(canvas.face.semibold, vpx, cells[i].value, cell_w - 8.0f).c_str());
+                         fit(canvas.face.semibold, vpx, cells[i].value, cell_w - 8.0f).c_str());
   }
   return height;
 }

@@ -121,7 +121,7 @@ FlightLog parse_flight_log(const std::string &text, const std::string &callsign)
       line.pop_back();
     }
     if (line + "\n" == kPlanTitle) {
-      part = Part::plan;  // the last one stands: it was amended
+      part = Part::plan; // the last one stands: it was amended
       from.clear();
       to.clear();
       rest.clear();
@@ -154,7 +154,7 @@ FlightLog parse_flight_log(const std::string &text, const std::string &callsign)
     const auto colon = close == std::string::npos ? close : line.find(": ", close + 2);
     if (line.front() != '[' || colon == std::string::npos) {
       if (!log.lines.empty()) {
-        log.lines.back().text += " " + line;  // what was said ran over a line
+        log.lines.back().text += " " + line; // what was said ran over a line
       }
       continue;
     }
@@ -183,7 +183,7 @@ std::string logbook_file_name(const std::string &callsign, const std::string &at
   if (safe.empty()) {
     safe = "flight";
   }
-  const std::string time = clock_of(at);  // "HH:MM:SSZ"
+  const std::string time = clock_of(at); // "HH:MM:SSZ"
   const bool timed = time.size() >= 5 && time[2] == ':';
   return safe + "-" + date_of(at) +
          (timed ? "-" + time.substr(0, 2) + time.substr(3, 2) + "Z" : "") + ".log";
@@ -275,15 +275,13 @@ bool Logbook::record_plan(const std::string &payload_json) {
   if (!transport::json_bool_field(payload_json, "hasPlan").value_or(false)) {
     return false;
   }
-  const double cruise =
-      transport::json_number_field(payload_json, "cruiseAltFt").value_or(0.0);
-  const std::string plan =
-      kPlanTitle + row("Callsign", field(payload_json, "callsign")) +
-      row("Aircraft", field(payload_json, "aircraftIcao")) +
-      row("From", field(payload_json, "origin")) +
-      row("To", field(payload_json, "destination")) +
-      row("Cruise", cruise > 0.0 ? whole(cruise) + " ft" : "") +
-      row("Route", field(payload_json, "route")) + kRule;
+  const double cruise = transport::json_number_field(payload_json, "cruiseAltFt").value_or(0.0);
+  const std::string plan = kPlanTitle + row("Callsign", field(payload_json, "callsign")) +
+                           row("Aircraft", field(payload_json, "aircraftIcao")) +
+                           row("From", field(payload_json, "origin")) +
+                           row("To", field(payload_json, "destination")) +
+                           row("Cruise", cruise > 0.0 ? whole(cruise) + " ft" : "") +
+                           row("Route", field(payload_json, "route")) + kRule;
   std::lock_guard<std::mutex> lock(mutex_);
   plan_ = plan;
   return true;
@@ -308,13 +306,12 @@ bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
       csv << kFlightsColumns;
     }
     csv << date_of(out) << ',' << cell(callsign_) << ',' << cell(flight.aircraft_type) << ','
-        << cell(flight.registration) << ',' << cell(flight.from) << ',' << cell(flight.to)
-        << ',' << clock_minutes(flight.out_ms) << ',' << clock_minutes(flight.off_ms) << ','
-        << clock_minutes(flight.on_ms) << ',' << clock_minutes(flight.in_ms) << ',' << block
-        << ',' << air << ',' << night << ',' << flight.day_landings << ','
-        << flight.night_landings << ',' << whole(flight.distance_nm) << ','
-        << whole(flight.fuel_used_kg) << ',' << whole(flight.max_altitude_ft) << ',' << file
-        << '\n';
+        << cell(flight.registration) << ',' << cell(flight.from) << ',' << cell(flight.to) << ','
+        << clock_minutes(flight.out_ms) << ',' << clock_minutes(flight.off_ms) << ','
+        << clock_minutes(flight.on_ms) << ',' << clock_minutes(flight.in_ms) << ',' << block << ','
+        << air << ',' << night << ',' << flight.day_landings << ',' << flight.night_landings << ','
+        << whole(flight.distance_nm) << ',' << whole(flight.fuel_used_kg) << ','
+        << whole(flight.max_altitude_ft) << ',' << file << '\n';
     csv.flush();
     ok = csv.good();
   }
@@ -326,11 +323,10 @@ bool Logbook::record_flight(const telemetry::FlightRecord &flight) {
 
   const std::string times =
       kTimesTitle + row("Aircraft", flight.aircraft_type) +
-      row("Registration", flight.registration) + row("From", flight.from) +
-      row("To", flight.to) + row("Out", clock_minutes(flight.out_ms)) +
-      row("Off", clock_minutes(flight.off_ms)) + row("On", clock_minutes(flight.on_ms)) +
-      row("In", clock_minutes(flight.in_ms)) + row("Block", block) + row("Air", air) +
-      row("Night", night) +
+      row("Registration", flight.registration) + row("From", flight.from) + row("To", flight.to) +
+      row("Out", clock_minutes(flight.out_ms)) + row("Off", clock_minutes(flight.off_ms)) +
+      row("On", clock_minutes(flight.on_ms)) + row("In", clock_minutes(flight.in_ms)) +
+      row("Block", block) + row("Air", air) + row("Night", night) +
       row("Landings", std::to_string(flight.day_landings) + " day, " +
                           std::to_string(flight.night_landings) + " night") +
       row("Distance", whole(flight.distance_nm) + " nm") +
@@ -356,8 +352,9 @@ void Logbook::read_flights() {
       std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
   for (LoggedFlight &flight : flights_) {
     std::error_code error;
-    flight.log_kept = !log_file_of(flight).empty() &&
-                      std::filesystem::exists(std::filesystem::path(root_) / log_file_of(flight), error);
+    flight.log_kept =
+        !log_file_of(flight).empty() &&
+        std::filesystem::exists(std::filesystem::path(root_) / log_file_of(flight), error);
   }
   ++flights_revision_;
 }
@@ -432,13 +429,12 @@ std::size_t Logbook::remove_daily_logs() {
   }
   std::size_t removed = 0;
   for (const auto &path : old) {
-    removed += std::filesystem::remove(path, error) ? 1 : 0;
+    removed += std::filesystem::remove(path, error) ? 1U : 0U;
   }
   return removed;
 }
 
-bool Logbook::append(const std::string &dir, const std::string &file,
-                     const std::string &line) {
+bool Logbook::append(const std::string &dir, const std::string &file, const std::string &line) {
   std::error_code error;
   std::filesystem::create_directories(dir, error);
   const std::filesystem::path path = std::filesystem::path(dir) / file;
@@ -459,7 +455,7 @@ bool Logbook::append(const std::string &dir, const std::string &file,
   if (fresh) {
     prune(dir);
     if (flights_revision_ > 0) {
-      read_flights();  // a log came, and an old one may have gone
+      read_flights(); // a log came, and an old one may have gone
     }
   }
   return true;

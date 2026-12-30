@@ -1,6 +1,5 @@
 #include "zoal_atc/gui/panel_paths.hpp"
 
-
 namespace zoal_atc::gui {
 
 namespace {
@@ -10,8 +9,7 @@ bool is_separator(char c) { return c == '/' || c == '\\'; }
 char preferred_separator(std::string_view path) {
   const auto slash = path.find('/');
   const auto backslash = path.find('\\');
-  if (backslash != std::string_view::npos &&
-      slash == std::string_view::npos) {
+  if (backslash != std::string_view::npos && slash == std::string_view::npos) {
     return '\\';
   }
   return '/';
@@ -69,7 +67,7 @@ std::string join_path(std::string_view base, std::string_view child) {
 }
 
 std::string plugin_root_from_binary_path(std::string_view plugin_binary_path) {
-  const std::string binary_dir = directory_name(plugin_binary_path);
+  std::string binary_dir = directory_name(plugin_binary_path);
   if (is_platform_directory(base_name(binary_dir))) {
     return directory_name(binary_dir);
   }

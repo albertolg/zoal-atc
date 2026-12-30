@@ -16,9 +16,7 @@ struct EndpointConfigResult {
   static EndpointConfigResult success(WebSocketEndpoint endpoint) {
     return {true, {}, std::move(endpoint)};
   }
-  static EndpointConfigResult failure(std::string reason) {
-    return {false, std::move(reason), {}};
-  }
+  static EndpointConfigResult failure(std::string reason) { return {false, std::move(reason), {}}; }
 };
 
 // Parses `ws://host[:port][/path]`, defaulting the port to 80 and the path to
@@ -35,8 +33,7 @@ EndpointConfigResult parse_websocket_url(std::string_view url);
 // for a newer plugin never stops an older one from starting. A malformed `url`
 // is an error, because connecting to the previous endpoint instead of the
 // requested one is a worse failure than not connecting.
-EndpointConfigResult apply_config_text(std::string_view text,
-                                       WebSocketEndpoint base);
+EndpointConfigResult apply_config_text(std::string_view text, WebSocketEndpoint base);
 
 // False when the token holds a character that would let it forge headers of
 // its own once interpolated into the upgrade request.

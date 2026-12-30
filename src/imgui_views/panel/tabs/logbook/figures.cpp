@@ -1,13 +1,9 @@
-#include "panel/canvas.hpp"
 #include "panel/tabs/logbook/figures.hpp"
+#include "panel/canvas.hpp"
 #include "panel/components/tile.hpp"
 #include "panel/widgets.hpp"
 
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 constexpr float kFigureHeight = 80.0f;
@@ -16,7 +12,8 @@ std::string percent_of_block(std::uint64_t minutes, std::uint64_t block) {
   return std::to_string(block == 0 ? 0 : (minutes * 100 + block / 2) / block) + tr("% of block");
 }
 // Seven figures on one card: a row, or two in a narrow window. Returns its height.
-float figure_card(const Canvas &canvas, const std::vector<Figure> &figures, ImVec2 min, float width) {
+float figure_card(const Canvas &canvas, const std::vector<Figure> &figures, ImVec2 min,
+                  float width) {
   const std::size_t columns = width >= kHomeOneRow ? figures.size() : 4;
   const std::size_t rows = (figures.size() + columns - 1) / columns;
   const float height = kFigureHeight * static_cast<float>(rows);
@@ -26,7 +23,9 @@ float figure_card(const Canvas &canvas, const std::vector<Figure> &figures, ImVe
     const Figure &f = figures[i];
     tile(canvas, f.id,
          ImVec2(min.x + each * static_cast<float>(i % columns),
-                min.y + kFigureHeight * static_cast<float>(i / columns)),
+                min.y +
+                    kFigureHeight * static_cast<float>(
+                                        i / columns)), // NOLINT(bugprone-integer-division): the row
          ImVec2(each, kFigureHeight), f.label, f.value, f.detail, false, nullptr);
   }
   return height;

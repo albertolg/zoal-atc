@@ -16,8 +16,7 @@ namespace zoal_atc::transport {
 //
 // A cap of zero accepts nothing, and says so by reporting the incoming message
 // as discarded rather than by looping forever trying to make room.
-template <typename T>
-std::size_t push_bounded(std::deque<T> &queue, T value, std::size_t cap) {
+template <typename T> std::size_t push_bounded(std::deque<T> &queue, T value, std::size_t cap) {
   if (cap == 0) {
     return 1;
   }

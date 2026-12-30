@@ -12,53 +12,36 @@ void TelemetryDatarefs::resolve() {
   elevation_m = XPLMFindDataRef("sim/flightmodel/position/elevation");
   y_agl_m = XPLMFindDataRef("sim/flightmodel/position/y_agl");
   groundspeed_mps = XPLMFindDataRef("sim/flightmodel/position/groundspeed");
-  indicated_airspeed_kias =
-      XPLMFindDataRef("sim/flightmodel/position/indicated_airspeed");
+  indicated_airspeed_kias = XPLMFindDataRef("sim/flightmodel/position/indicated_airspeed");
   vh_ind_fpm = XPLMFindDataRef("sim/flightmodel/position/vh_ind_fpm");
-  pressure_altitude_ft =
-      XPLMFindDataRef("sim/flightmodel2/position/pressure_altitude");
+  pressure_altitude_ft = XPLMFindDataRef("sim/flightmodel2/position/pressure_altitude");
   true_psi = XPLMFindDataRef("sim/flightmodel/position/true_psi");
   onground_any = XPLMFindDataRef("sim/flightmodel/failures/onground_any");
-  com1_khz =
-      XPLMFindDataRef("sim/cockpit2/radios/actuators/com1_frequency_hz_833");
-  com2_khz =
-      XPLMFindDataRef("sim/cockpit2/radios/actuators/com2_frequency_hz_833");
-  com1_stby_khz = XPLMFindDataRef(
-      "sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833");
-  com2_stby_khz = XPLMFindDataRef(
-      "sim/cockpit2/radios/actuators/com2_standby_frequency_hz_833");
-  audio_com_selection =
-      XPLMFindDataRef("sim/cockpit2/radios/actuators/audio_com_selection");
+  com1_khz = XPLMFindDataRef("sim/cockpit2/radios/actuators/com1_frequency_hz_833");
+  com2_khz = XPLMFindDataRef("sim/cockpit2/radios/actuators/com2_frequency_hz_833");
+  com1_stby_khz = XPLMFindDataRef("sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833");
+  com2_stby_khz = XPLMFindDataRef("sim/cockpit2/radios/actuators/com2_standby_frequency_hz_833");
+  audio_com_selection = XPLMFindDataRef("sim/cockpit2/radios/actuators/audio_com_selection");
   // The wind at the aircraft. Without "now" the direction is an array, one for
   // each wind layer, which reads as zero, and the speed does not exist.
-  wind_dir_degt =
-      XPLMFindDataRef("sim/weather/aircraft/wind_now_direction_degt");
-  wind_speed_msc =
-      XPLMFindDataRef("sim/weather/aircraft/wind_now_speed_msc");
-  visibility_sm =
-      XPLMFindDataRef("sim/weather/aircraft/visibility_reported_sm");
+  wind_dir_degt = XPLMFindDataRef("sim/weather/aircraft/wind_now_direction_degt");
+  wind_speed_msc = XPLMFindDataRef("sim/weather/aircraft/wind_now_speed_msc");
+  visibility_sm = XPLMFindDataRef("sim/weather/aircraft/visibility_reported_sm");
   cloud_type = XPLMFindDataRef("sim/weather/aircraft/cloud_type");
-  cloud_base_msl_m =
-      XPLMFindDataRef("sim/weather/aircraft/cloud_base_msl_m");
-  temperature_c =
-      XPLMFindDataRef("sim/weather/aircraft/temperature_ambient_deg_c");
+  cloud_base_msl_m = XPLMFindDataRef("sim/weather/aircraft/cloud_base_msl_m");
+  temperature_c = XPLMFindDataRef("sim/weather/aircraft/temperature_ambient_deg_c");
   dewpoint_c = XPLMFindDataRef("sim/weather/aircraft/dewpoint_deg_c");
   qnh_pas = XPLMFindDataRef("sim/weather/aircraft/qnh_pas");
-  transponder_code =
-      XPLMFindDataRef("sim/cockpit2/radios/actuators/transponder_code");
-  transponder_mode =
-      XPLMFindDataRef("sim/cockpit2/radios/actuators/transponder_mode");
+  transponder_code = XPLMFindDataRef("sim/cockpit2/radios/actuators/transponder_code");
+  transponder_mode = XPLMFindDataRef("sim/cockpit2/radios/actuators/transponder_mode");
   // The Mode S downlinked parameters. The pilot's side, because that is the
   // side the captain flies and the one Mode S reports.
-  selected_altitude_ft =
-      XPLMFindDataRef("sim/cockpit2/autopilot/altitude_dial_ft");
-  baro_setting_inhg = XPLMFindDataRef(
-      "sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot");
-  selected_heading_deg =
-      XPLMFindDataRef("sim/cockpit2/autopilot/heading_dial_deg_mag_pilot");
+  selected_altitude_ft = XPLMFindDataRef("sim/cockpit2/autopilot/altitude_dial_ft");
+  baro_setting_inhg =
+      XPLMFindDataRef("sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot");
+  selected_heading_deg = XPLMFindDataRef("sim/cockpit2/autopilot/heading_dial_deg_mag_pilot");
   paused = XPLMFindDataRef("sim/time/paused");
-  total_running_time_sec =
-      XPLMFindDataRef("sim/time/total_running_time_sec");
+  total_running_time_sec = XPLMFindDataRef("sim/time/total_running_time_sec");
 
   tcas_modeS_id = XPLMFindDataRef("sim/cockpit2/tcas/targets/modeS_id");
   tcas_flight_id = XPLMFindDataRef("sim/cockpit2/tcas/targets/flight_id");
@@ -73,9 +56,7 @@ void TelemetryDatarefs::resolve() {
 }
 
 double read_d(XPLMDataRef ref) { return ref ? XPLMGetDatad(ref) : 0.0; }
-double read_f(XPLMDataRef ref) {
-  return ref ? static_cast<double>(XPLMGetDataf(ref)) : 0.0;
-}
+double read_f(XPLMDataRef ref) { return ref ? static_cast<double>(XPLMGetDataf(ref)) : 0.0; }
 int read_i(XPLMDataRef ref) { return ref ? XPLMGetDatai(ref) : 0; }
 void write_i(XPLMDataRef ref, int value) {
   if (ref) {
@@ -124,9 +105,7 @@ std::uint64_t tuned_com_hz(int com) {
   return khz > 0 ? static_cast<std::uint64_t>(khz) * 1000U : 0U;
 }
 
-int selected_com() {
-  return active_com_from_selection(read_i(g_datarefs.audio_com_selection));
-}
+int selected_com() { return active_com_from_selection(read_i(g_datarefs.audio_com_selection)); }
 
 XPLMDataRef radio_tune_dataref(const zoal_atc::telemetry::RadioTuneCommand &cmd) {
   int com = cmd.com;
@@ -145,8 +124,8 @@ bool apply_radio_tune(const zoal_atc::telemetry::RadioTuneCommand &cmd) {
     return false;
   }
   write_i(ref, zoal_atc::telemetry::com_mhz_to_hz833(cmd.frequency_mhz));
-  log_line("radio_tune: COM" + std::to_string(cmd.com) + " " + cmd.target +
-           " " + std::to_string(cmd.frequency_mhz));
+  log_line("radio_tune: COM" + std::to_string(cmd.com) + " " + cmd.target + " " +
+           std::to_string(cmd.frequency_mhz));
   return true;
 }
 

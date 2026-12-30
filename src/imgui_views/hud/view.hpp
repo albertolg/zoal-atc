@@ -1,7 +1,7 @@
 #ifndef ZOAL_ATC_UI_HUD_VIEW_HPP
 #define ZOAL_ATC_UI_HUD_VIEW_HPP
 
-#include "kit.hpp"
+#include "../kit.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
 
 #include <cstdint>

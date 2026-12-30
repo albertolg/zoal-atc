@@ -1,0 +1,8 @@
+# LLVM style at 100 columns: what the code was already closest to. The version
+# that formats is pinned in tools/lint/requirements.txt; `make format` applies
+# it and `make lint` (and CI) checks it.
+BasedOnStyle: LLVM
+ColumnLimit: 100
+# Blocks of includes stay where they were put and are sorted inside themselves:
+# several files need a platform header before the ones that depend on it.
+IncludeBlocks: Preserve

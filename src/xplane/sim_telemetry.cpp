@@ -58,8 +58,7 @@ void lowest_cloud_layer(int &type_out, double &base_ft_out) {
     if (types[layer] <= 0) {
       continue;
     }
-    const double base_ft =
-        zoal_atc::telemetry::meters_to_feet(static_cast<double>(bases[layer]));
+    const double base_ft = zoal_atc::telemetry::meters_to_feet(static_cast<double>(bases[layer]));
     if (type_out == 0 || base_ft < base_ft_out) {
       type_out = types[layer];
       base_ft_out = base_ft;
@@ -89,12 +88,9 @@ TelemetrySnapshot sample_telemetry() {
 
   s.com1_freq_mhz = tel::com_hz833_to_mhz(read_i(g_datarefs.com1_khz));
   s.com2_freq_mhz = tel::com_hz833_to_mhz(read_i(g_datarefs.com2_khz));
-  s.com1_standby_mhz =
-      tel::com_hz833_to_mhz(read_i(g_datarefs.com1_stby_khz));
-  s.com2_standby_mhz =
-      tel::com_hz833_to_mhz(read_i(g_datarefs.com2_stby_khz));
-  s.active_com =
-      active_com_from_selection(read_i(g_datarefs.audio_com_selection));
+  s.com1_standby_mhz = tel::com_hz833_to_mhz(read_i(g_datarefs.com1_stby_khz));
+  s.com2_standby_mhz = tel::com_hz833_to_mhz(read_i(g_datarefs.com2_stby_khz));
+  s.active_com = active_com_from_selection(read_i(g_datarefs.audio_com_selection));
 
   s.airport_id = airport_id();
   s.airport_name = airport_name();
@@ -129,17 +125,16 @@ TelemetrySnapshot sample_telemetry() {
   s.now_secs = read_f(g_datarefs.total_running_time_sec);
 
   const std::vector<std::int32_t> mode_s = read_array_i(g_datarefs.tcas_modeS_id, 1);
-  const tel::AircraftIdentity ownship = tel::ownship_identity(
-      mode_s.empty() ? 0 : mode_s[0],
-      read_array_b(g_datarefs.tcas_flight_id, tel::kTcasStringSlotWidth),
-      read_array_b(g_datarefs.tcas_icao_type, tel::kTcasStringSlotWidth));
+  const tel::AircraftIdentity ownship =
+      tel::ownship_identity(mode_s.empty() ? 0 : mode_s[0],
+                            read_array_b(g_datarefs.tcas_flight_id, tel::kTcasStringSlotWidth),
+                            read_array_b(g_datarefs.tcas_icao_type, tel::kTcasStringSlotWidth));
   // The last callsign slot 0 held, while it holds none (held_callsign). Held
   // even in group flight mode, so turning the mode off gives back the callsign
   // the simulator had rather than one that has to be rebuilt from a blank slot.
   static std::string last_callsign;
-  s.callsign = tel::group_flight_callsign(
-      tel::held_callsign(ownship.callsign, last_callsign), g_group_flight,
-      g_own_callsign);
+  s.callsign = tel::group_flight_callsign(tel::held_callsign(ownship.callsign, last_callsign),
+                                          g_group_flight, g_own_callsign);
   if (g_logbook) {
     g_logbook->set_callsign(s.callsign);
   }
@@ -220,15 +215,13 @@ void sample_and_send_telemetry(double now_secs) {
     return;
   }
   const bool on_ground = read_i(g_datarefs.onground_any) != 0;
-  const double agl_ft =
-      zoal_atc::telemetry::meters_to_feet(read_f(g_datarefs.y_agl_m));
+  const double agl_ft = zoal_atc::telemetry::meters_to_feet(read_f(g_datarefs.y_agl_m));
   const bool paused = read_i(g_datarefs.paused) != 0;
   bool due = false;
   {
     std::lock_guard<std::mutex> lock(g_rate_mutex);
     due = !g_has_last_pause_sent || paused != g_last_pause_sent ||
-          g_rate_controller.due(now_secs, g_last_telemetry_sent_secs, on_ground,
-                                agl_ft);
+          g_rate_controller.due(now_secs, g_last_telemetry_sent_secs, on_ground, agl_ft);
   }
   if (!due) {
     return;
@@ -237,8 +230,7 @@ void sample_and_send_telemetry(double now_secs) {
   g_has_last_pause_sent = true;
   g_last_pause_sent = paused;
   g_transport_sink->publish_text(
-      zoal_atc::telemetry::build_telemetry_frame(sample_telemetry(),
-                                                 frame_session_id()));
+      zoal_atc::telemetry::build_telemetry_frame(sample_telemetry(), frame_session_id()));
 }
 
 } // namespace zoal_atc::xplane::plugin

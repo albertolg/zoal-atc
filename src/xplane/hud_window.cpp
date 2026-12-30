@@ -1,12 +1,13 @@
 #include "hud_window.hpp"
 
+#include "../imgui_views/hud/view.hpp"
+#include "../imgui_views/kit.hpp"
 #include "imgui_window.hpp"
 #include "plugin_config.hpp"
+#include "plugin_typeface.hpp"
+#include "wall_clock.hpp"
 #include "zoal_atc/gui/hud_layout.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
-#include "zoal_atc/gui/panel_paths.hpp"
-#include "../imgui_views/hud_view.hpp"
-#include "../imgui_views/kit.hpp"
 
 #include <XPLMDataAccess.h>
 #include <XPLMDisplay.h>
@@ -14,13 +15,11 @@
 #include <XPLMUtilities.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <optional>
-#include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -91,30 +90,22 @@ struct Hud {
 
 std::unique_ptr<Hud> g_hud;
 
-
 void hud_log(const std::string &message) {
   XPLMDebugString(("[zoal-atc hud] " + message + "\n").c_str());
 }
 
 std::uint64_t steady_now() { return g_hud->steady_ms ? g_hud->steady_ms() : 0; }
 
-std::int64_t wall_now() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(
-             std::chrono::system_clock::now().time_since_epoch())
-      .count();
-}
-
 // --- window ------------------------------------------------------------------
 
 void build() {
   ui::draw_hud(*g_hud->session, g_hud->view, g_hud->face,
-               ui::HudFrame{wall_now(), g_hud->collapsed});
+               ui::HudFrame{wall_clock_ms(), g_hud->collapsed});
 }
 
 gui::ScreenRect screen_bounds() {
   gui::ScreenRect screen;
-  XPLMGetScreenBoundsGlobal(&screen.left, &screen.top, &screen.right,
-                            &screen.bottom);
+  XPLMGetScreenBoundsGlobal(&screen.left, &screen.top, &screen.right, &screen.bottom);
   return screen;
 }
 
@@ -124,9 +115,8 @@ gui::ScreenRect screen_bounds() {
 float read_hud_zoom() {
   char system_path[1024] = {};
   XPLMGetSystemPath(system_path);
-  const std::string text =
-      plugin::read_file(std::string(system_path) + plugin::kConfigRelativePath)
-          .value_or(std::string());
+  const std::string text = plugin::read_file(std::string(system_path) + plugin::kConfigRelativePath)
+                               .value_or(std::string());
   const std::optional<std::string> value = plugin::config_value(text, "hud_scale");
   if (!value || value->empty()) {
     return kHudZoomDefault;
@@ -142,14 +132,12 @@ float read_hud_zoom() {
 
 void place() {
   const gui::ScreenRect screen = screen_bounds();
-  gui::HudPlacement placement =
-      g_hud->drag.active ? g_hud->drag.now : g_hud->session->placement();
-  const float layout_width = std::clamp(g_hud->view.content_width, 1.0f,
-                                        static_cast<float>(placement.width));
+  gui::HudPlacement placement = g_hud->drag.active ? g_hud->drag.now : g_hud->session->placement();
+  const float layout_width =
+      std::clamp(g_hud->view.content_width, 1.0f, static_cast<float>(placement.width));
   placement.width = static_cast<int>(std::ceil(layout_width * g_hud->zoom));
   const gui::ScreenRect rect = gui::hud_rect(
-      screen, static_cast<int>(std::ceil(g_hud->view.content_height * g_hud->zoom)),
-      placement);
+      screen, static_cast<int>(std::ceil(g_hud->view.content_height * g_hud->zoom)), placement);
   g_hud->window->set_geometry(rect.left, rect.top, rect.right, rect.bottom);
 }
 
@@ -171,8 +159,8 @@ void drag(std::uint64_t steady) {
     }
     int left = 0, top = 0, right = 0, bottom = 0;
     g_hud->window->geometry(&left, &top, &right, &bottom);
-    drag.now = gui::hud_dragged(drag.from, mx - drag.mouse_x, my - drag.mouse_y,
-                                screen_bounds(), right - left);
+    drag.now = gui::hud_dragged(drag.from, mx - drag.mouse_x, my - drag.mouse_y, screen_bounds(),
+                                right - left);
     return;
   }
   if (!drag.active) {
@@ -226,7 +214,7 @@ int menu_handler(XPLMCommandRef, XPLMCommandPhase phase, void *refcon) {
     if (phase == xplm_CommandBegin) {
       session.pick_open(steady_now());
     } else if (phase == xplm_CommandEnd) {
-      session.pick_select(steady_now(), wall_now());
+      session.pick_select(steady_now(), wall_clock_ms());
     }
   } else if (phase == xplm_CommandBegin) {
     session.pick_move(static_cast<int>(what), steady_now());
@@ -249,8 +237,8 @@ void create_menu_command(const char *name, const char *description, std::intptr_
 int hat_handler(XPLMCommandRef, XPLMCommandPhase phase, void *refcon) {
   Hud::HatTap &tap = *static_cast<Hud::HatTap *>(refcon);
   if (phase == xplm_CommandBegin) {
-    const bool menu_held = g_hud && g_hud->window->visible() &&
-                           g_hud->session->picking() && g_hud->session->pick_held();
+    const bool menu_held = g_hud && g_hud->window->visible() && g_hud->session->picking() &&
+                           g_hud->session->pick_held();
     tap.passed = !menu_held;
     if (menu_held && tap.step != 0) {
       g_hud->session->pick_move(tap.step, steady_now());
@@ -309,27 +297,12 @@ void tap_hat_commands() {
   }
 }
 
-std::filesystem::path plugin_fonts_dir() {
-  char binary[1024] = {};
-  XPLMGetPluginInfo(XPLMGetMyID(), nullptr, binary, nullptr, nullptr);
-  return std::filesystem::path(gui::plugin_root_from_binary_path(binary)) /
-         "fonts";
-}
-
-// Inter, shipped in the plugin's fonts/ folder; without it, X-Plane's own UI
-// face, Roboto, which every install has.
-void load_fonts() {
-  char system_path[1024] = {};
-  XPLMGetSystemPath(system_path);
-  g_hud->face = ui::load_typeface(
-      plugin_fonts_dir(),
-      std::filesystem::path(system_path) / "Resources" / "fonts", hud_log);
-}
+void load_fonts() { g_hud->face = load_plugin_typeface(hud_log); }
 
 } // namespace
 
-void start_hud(gui::GuiBridge &bridge,
-               std::function<std::uint64_t()> steady_ms, HudCockpit cockpit) {
+void start_hud(gui::GuiBridge &bridge, std::function<std::uint64_t()> steady_ms,
+               HudCockpit cockpit) {
   if (g_hud) {
     return;
   }
@@ -371,19 +344,16 @@ void start_hud(gui::GuiBridge &bridge,
   }
   g_hud->session->attach(steady_now());
 
-  g_hud->command =
-      XPLMCreateCommand(kHudCommandName, "zoal-atc: Toggle the radio HUD");
+  g_hud->command = XPLMCreateCommand(kHudCommandName, "zoal-atc: Toggle the radio HUD");
   XPLMRegisterCommandHandler(g_hud->command, toggle_handler, 1, nullptr);
-  create_menu_command(kHudMenuCommand, "zoal-atc: Call menu (hold, release to select)",
-                      kMenuHold);
+  create_menu_command(kHudMenuCommand, "zoal-atc: Call menu (hold, release to select)", kMenuHold);
   create_menu_command(kHudMenuUpCommand, "zoal-atc: Call menu, up", kMenuUp);
   create_menu_command(kHudMenuDownCommand, "zoal-atc: Call menu, down", kMenuDown);
   tap_hat_commands();
   // Up from the start: the HUD is how ATC is heard with the panel closed,
   // which is most of a flight.
   set_shown(true);
-  hud_log("up; toggle with Plugins > zoal-atc > Toggle HUD or " +
-          std::string(kHudCommandName));
+  hud_log("up; toggle with Plugins > zoal-atc > Toggle HUD or " + std::string(kHudCommandName));
 }
 
 void stop_hud() {
@@ -410,7 +380,7 @@ void tick_hud() {
     return;
   }
   const std::uint64_t steady = steady_now();
-  const std::int64_t wall = wall_now();
+  const std::int64_t wall = wall_clock_ms();
   HudSession &session = *g_hud->session;
   switch (std::exchange(g_hud->view.pressed, HudAction::none)) {
   case HudAction::reload_plan:
@@ -425,13 +395,13 @@ void tick_hud() {
   case HudAction::none:
     break;
   }
-  session.set_holds_until_spoken(g_hud->cockpit.speaks_replies &&
-                                 g_hud->cockpit.speaks_replies());
+  session.set_holds_until_spoken(g_hud->cockpit.speaks_replies && g_hud->cockpit.speaks_replies());
   if (g_hud->cockpit.radio) {
     const auto [com, active_hz] = g_hud->cockpit.radio();
     session.set_radio(com, active_hz, steady);
   }
-  if (const std::string key = std::exchange(g_hud->view.pressed_call, std::string()); !key.empty()) {
+  if (const std::string key = std::exchange(g_hud->view.pressed_call, std::string());
+      !key.empty()) {
     session.press_call(key, steady, wall);
   }
   if (std::exchange(g_hud->view.pressed_next, false)) {
@@ -449,10 +419,9 @@ void tick_hud() {
   // Minimized, the HUD is its bar until the pilot points at it or a
   // controller calls them; anything they are in the middle of keeps it open.
   const bool held = session.menu().open() || session.open_choice() != nullptr ||
-                    session.picking() || g_hud->view.typing_active ||
-                    g_hud->view.dragging;
-  g_hud->collapsed = !g_hud->reveal.open(session.mode(), wall, g_hud->view.hovered,
-                                         held, gui::hud_newest_call_ms(session.feed()));
+                    session.picking() || g_hud->view.typing_active || g_hud->view.dragging;
+  g_hud->collapsed = !g_hud->reveal.open(session.mode(), wall, g_hud->view.hovered, held,
+                                         gui::hud_newest_call_ms(session.feed()));
   // Text is rasterized for the screen's real density: X-Plane reports its UI
   // scale but not the display's (a Retina screen draws two pixels a boxel and
   // says 1:1), so twice the UI scale keeps it sharp on both kinds of screen.
@@ -476,13 +445,11 @@ void hud_settings_changed(const std::string &payload_json) {
   }
 }
 
-bool hud_awaiting_own_call() {
-  return g_hud && g_hud->session->awaiting_own_call();
-}
+bool hud_awaiting_own_call() { return g_hud && g_hud->session->awaiting_own_call(); }
 
 void hud_reply_spoken(const std::string &text) {
   if (g_hud) {
-    g_hud->session->reply_spoken(text, wall_now());
+    g_hud->session->reply_spoken(text, wall_clock_ms());
   }
 }
 
@@ -494,7 +461,7 @@ void hud_transmitting(bool on) {
 
 void hud_reply_heard(std::uint64_t frequency_hz) {
   if (g_hud) {
-    g_hud->session->reply_heard(frequency_hz, steady_now(), wall_now());
+    g_hud->session->reply_heard(frequency_hz, steady_now(), wall_clock_ms());
   }
 }
 

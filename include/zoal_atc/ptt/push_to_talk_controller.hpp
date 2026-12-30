@@ -21,13 +21,10 @@ struct PushToTalkConfig {
 
 class PushToTalkController {
 public:
-  PushToTalkController(AudioRecorder &recorder, PttEventSink &sink,
-                       PushToTalkConfig config = {});
+  PushToTalkController(AudioRecorder &recorder, PttEventSink &sink, PushToTalkConfig config = {});
 
   [[nodiscard]] PttState state() const { return state_; }
-  [[nodiscard]] std::uint64_t active_sequence() const {
-    return active_sequence_;
-  }
+  [[nodiscard]] std::uint64_t active_sequence() const { return active_sequence_; }
 
   void command_begin(std::uint64_t now_ms);
   void command_end(std::uint64_t now_ms);

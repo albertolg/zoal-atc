@@ -83,8 +83,8 @@ void draw_label(ImDrawList *draw, const Typeface &face, const Palette &p,
   }
 
   const float dot_w = kDot * 2.0f + 6.0f;
-  const float width =
-      kPadX * 2.0f + std::max(dot_w + runs_width(first), second.empty() ? 0.0f : runs_width(second));
+  const float width = kPadX * 2.0f + std::max(dot_w + runs_width(first),
+                                              second.empty() ? 0.0f : runs_width(second));
   const float height = kPadY * 2.0f + kLine * (second.empty() ? 1.0f : 2.0f);
   const ImVec2 anchor = placed.anchor;
   const ImVec2 min(anchor.x - width * 0.5f, anchor.y - kLeader - height);
@@ -129,14 +129,13 @@ void draw_traffic_labels(std::vector<PlacedLabel> labels, gui::HudTheme theme,
                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
   ImDrawList *draw = ImGui::GetWindowDrawList();
   const Palette &p = hud_style::palette(theme);
-  std::stable_sort(labels.begin(), labels.end(),
-                   [](const PlacedLabel &a, const PlacedLabel &b) {
-                     // Far first; the tracked one last of all, on top.
-                     if (a.label.tracked != b.label.tracked) {
-                       return !a.label.tracked;
-                     }
-                     return a.depth > b.depth;
-                   });
+  std::stable_sort(labels.begin(), labels.end(), [](const PlacedLabel &a, const PlacedLabel &b) {
+    // Far first; the tracked one last of all, on top.
+    if (a.label.tracked != b.label.tracked) {
+      return !a.label.tracked;
+    }
+    return a.depth > b.depth;
+  });
   for (const PlacedLabel &placed : labels) {
     draw_label(draw, face, p, placed);
   }

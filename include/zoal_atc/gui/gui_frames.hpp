@@ -40,8 +40,7 @@ std::string build_gui_request(const GuiRequest &request);
 // build_gui_subscribe asks the console for the initial snapshots and the event
 // stream. It is re-sent on every reconnect: the console holds no memory of a
 // socket that went away.
-std::string build_gui_subscribe(std::uint64_t request_id,
-                                const std::vector<std::string> &topics);
+std::string build_gui_subscribe(std::uint64_t request_id, const std::vector<std::string> &topics);
 
 // GuiResponse is the console's answer to one GuiRequest, correlated by id.
 struct GuiResponse {
@@ -93,8 +92,7 @@ std::string build_js_status(const GuiStatus &status);
 // build_request_ack is what a console.request call resolves to. It is only the
 // receipt: the answer arrives later on console.event, because a view runs on
 // the X-Plane main thread and must never wait on a socket.
-std::string build_request_ack(bool accepted, std::uint64_t request_id,
-                              const std::string &error);
+std::string build_request_ack(bool accepted, std::uint64_t request_id, const std::string &error);
 
 } // namespace zoal_atc::gui
 

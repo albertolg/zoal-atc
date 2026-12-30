@@ -18,8 +18,7 @@ class AsyncWebSocketPttSink final : public ptt::PttEventSink {
 public:
   using SendFailureHandler = std::function<void(const std::string &)>;
 
-  explicit AsyncWebSocketPttSink(TextMessageSink &sink,
-                                 std::string session_id = "xplane-user",
+  explicit AsyncWebSocketPttSink(TextMessageSink &sink, std::string session_id = "xplane-user",
                                  SendFailureHandler on_send_failure = {});
   ~AsyncWebSocketPttSink() override;
 
@@ -48,8 +47,7 @@ public:
   // and send the words. Both must outlive the sink. A turn the transcriber
   // cannot produce, or any turn without one, is cancelled: the recording
   // never leaves the aircraft.
-  void set_transcriber(stt::Transcriber *transcriber,
-                       const stt::PromptHolder *prompt);
+  void set_transcriber(stt::Transcriber *transcriber, const stt::PromptHolder *prompt);
 
   // How many messages have been dropped for want of queue space, so a caller
   // can say so rather than leaving the gap unexplained.

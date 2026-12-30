@@ -24,9 +24,7 @@ public:
   [[nodiscard]] bool synced() const { return synced_; }
 
   // Console time that corresponds to `local_time_s`.
-  [[nodiscard]] double server_time(double local_time_s) const {
-    return local_time_s - offset_;
-  }
+  [[nodiscard]] double server_time(double local_time_s) const { return local_time_s - offset_; }
   [[nodiscard]] double offset() const { return offset_; }
 
   void reset() { synced_ = false; }

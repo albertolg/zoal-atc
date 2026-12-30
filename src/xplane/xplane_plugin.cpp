@@ -47,8 +47,8 @@
 #include <utility>
 
 using zoal_atc::transport::AsyncWebSocketPttSink;
-using zoal_atc::transport::WebSocketClient;
 using zoal_atc::transport::host_header;
+using zoal_atc::transport::WebSocketClient;
 using namespace zoal_atc::xplane::plugin;
 
 namespace {
@@ -157,8 +157,8 @@ void start_windows() {
 
 // The radio log on the pilot's disk, beside the models.
 void start_logbook(const std::string &plugin_root) {
-  g_logbook = std::make_unique<zoal_atc::gui::Logbook>(
-      zoal_atc::gui::join_path(plugin_root, "logbook"));
+  g_logbook =
+      std::make_unique<zoal_atc::gui::Logbook>(zoal_atc::gui::join_path(plugin_root, "logbook"));
   if (const std::size_t removed = g_logbook->remove_daily_logs(); removed > 0) {
     log_line("logbook: removed " + std::to_string(removed) + " logs in the old one-a-day format");
   }
@@ -246,8 +246,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
   // the credential is for. Read-only there, and built before the move.
   g_console_label = "ws://" + host_header(endpoint) + endpoint.path;
   const std::string endpoint_description =
-      g_console_label +
-      (endpoint.auth_token.empty() ? " (no token)" : " (token set)");
+      g_console_label + (endpoint.auth_token.empty() ? " (no token)" : " (token set)");
   {
     // Both models ship in the plugin folder, beside the .xpl's own directory.
     char binary[1024] = {};
@@ -271,11 +270,9 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
   g_websocket = std::make_unique<WebSocketClient>(std::move(endpoint));
   // Installed once the socket exists, because saving a token re-dials it.
   g_gui_bridge.set_local_action(handle_local_gui_action);
-  g_transport_sink =
-      std::make_unique<AsyncWebSocketPttSink>(
-          *g_websocket, frame_session_id(), [](const std::string &reason) {
-            log_line("websocket send failed: " + reason);
-          });
+  g_transport_sink = std::make_unique<AsyncWebSocketPttSink>(
+      *g_websocket, frame_session_id(),
+      [](const std::string &reason) { log_line("websocket send failed: " + reason); });
   if (g_transcriber) {
     g_transport_sink->set_transcriber(g_transcriber.get(), &g_stt_prompt);
   }
@@ -320,7 +317,7 @@ PLUGIN_API void XPluginStop() {
   zoal_atc::xplane::traffic_layer::stop(); // after the receiver: nothing offers frames now
   zoal_atc::xplane::taxi_lights::stop();
   g_synthesis_for_replies.store(nullptr);
-  g_synthesis.reset(); // joins the synthesis thread
+  g_synthesis.reset();      // joins the synthesis thread
   g_transport_sink.reset(); // joins the transcription thread first
   g_whisper = nullptr;
   g_transcriber.reset();
@@ -340,8 +337,7 @@ PLUGIN_API int XPluginEnable() {
 
 PLUGIN_API void XPluginDisable() { zoal_atc::xplane::traffic_layer::disable(); }
 
-PLUGIN_API void XPluginReceiveMessage(XPLMPluginID in_from, int message,
-                                      void *param) {
+PLUGIN_API void XPluginReceiveMessage(XPLMPluginID in_from, int message, void *param) {
   if (in_from != XPLM_PLUGIN_XPLANE) {
     return;
   }
@@ -351,8 +347,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID in_from, int message,
       (message == XPLM_MSG_PLANE_LOADED && reinterpret_cast<std::intptr_t>(param) == 0)) {
     end_flight_log();
   }
-  if (message == XPLM_MSG_PLANE_LOADED &&
-      reinterpret_cast<std::intptr_t>(param) == 0) {
+  if (message == XPLM_MSG_PLANE_LOADED && reinterpret_cast<std::intptr_t>(param) == 0) {
     queue_auto_new_flight("XPLM_MSG_PLANE_LOADED", monotonic_ms());
   }
 }

@@ -21,8 +21,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
-#include <mutex>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -31,8 +31,7 @@ namespace {
 std::uint64_t now_ms() {
   using namespace std::chrono;
   return static_cast<std::uint64_t>(
-      duration_cast<milliseconds>(steady_clock::now().time_since_epoch())
-          .count());
+      duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
 int failures = 0;
@@ -93,8 +92,8 @@ struct Receiver {
 };
 
 // flush is the flight loop's half: whatever the bridge wants said, said.
-void flush(zoal_atc::transport::WebSocketClient &socket,
-           zoal_atc::gui::GuiBridge &bridge, Heard &heard) {
+void flush(zoal_atc::transport::WebSocketClient &socket, zoal_atc::gui::GuiBridge &bridge,
+           Heard &heard) {
   for (const auto &frame : bridge.take_socket_frames()) {
     (void)socket.send_text(frame);
   }
@@ -108,9 +107,8 @@ void flush(zoal_atc::transport::WebSocketClient &socket,
 }
 
 template <typename Predicate>
-bool waited(zoal_atc::transport::WebSocketClient &socket,
-            zoal_atc::gui::GuiBridge &bridge, Heard &heard, Predicate predicate,
-            std::chrono::milliseconds within) {
+bool waited(zoal_atc::transport::WebSocketClient &socket, zoal_atc::gui::GuiBridge &bridge,
+            Heard &heard, Predicate predicate, std::chrono::milliseconds within) {
   const auto deadline = std::chrono::steady_clock::now() + within;
   while (std::chrono::steady_clock::now() < deadline) {
     flush(socket, bridge, heard);
@@ -147,8 +145,8 @@ int main(int argc, char **argv) {
     std::cerr << "could not reach the console: " << connected.message << "\n";
     return 2;
   }
-  std::cout << "connected to " << endpoint.host << ":" << endpoint.port
-            << endpoint.path << std::endl;
+  std::cout << "connected to " << endpoint.host << ":" << endpoint.port << endpoint.path
+            << std::endl;
 
   zoal_atc::gui::GuiBridge bridge;
   Heard heard;
@@ -166,21 +164,17 @@ int main(int argc, char **argv) {
 
   std::cout << "\nthe console speaks first" << std::endl;
   (void)socket.send_text(telemetry);
-  const bool greeted = waited(
-      socket, bridge, heard, [&] { return bridge.connected(); },
-      std::chrono::seconds(10));
-  check(greeted,
-        "the bridge marked itself connected, so the panel would accept input "
-        "(without a frame from the console it refuses everything locally)");
+  const bool greeted =
+      waited(socket, bridge, heard, [&] { return bridge.connected(); }, std::chrono::seconds(10));
+  check(greeted, "the bridge marked itself connected, so the panel would accept input "
+                 "(without a frame from the console it refuses everything locally)");
 
   std::cout << "\nthe panel opens and subscribes" << std::endl;
   bridge.attach_panel(now_ms());
-  const bool subscribed = waited(
-      socket, bridge, heard, [&] { return bridge.subscribed(); },
-      std::chrono::seconds(10));
-  check(subscribed,
-        "the subscribe was answered once and affirmatively, so the panel is "
-        "reachable rather than every control on it deadened");
+  const bool subscribed =
+      waited(socket, bridge, heard, [&] { return bridge.subscribed(); }, std::chrono::seconds(10));
+  check(subscribed, "the subscribe was answered once and affirmatively, so the panel is "
+                    "reachable rather than every control on it deadened");
 
   for (int i = 0; i < 10; ++i) {
     (void)socket.send_text(telemetry);
@@ -196,8 +190,7 @@ int main(int argc, char **argv) {
         "the panel accepted the transmission for sending: " + submitted.ack_json);
 
   const bool settled = waited(
-      socket, bridge, heard, [&] { return heard.answered.load(); },
-      std::chrono::seconds(15));
+      socket, bridge, heard, [&] { return heard.answered.load(); }, std::chrono::seconds(15));
   check(settled, "the console took the typed turn and settled the panel's promise");
 
   std::cout << "\nand the radio answers" << std::endl;
@@ -215,8 +208,7 @@ int main(int argc, char **argv) {
   socket.close();
   receiving.join();
   std::cout << "\n"
-            << (failures == 0 ? std::string("all clear")
-                              : "failures: " + std::to_string(failures))
+            << (failures == 0 ? std::string("all clear") : "failures: " + std::to_string(failures))
             << std::endl;
   return failures == 0 ? 0 : 1;
 }

@@ -94,10 +94,10 @@ struct TelemetrySnapshot {
   double track_deg = 0;
   double pitch_deg = 0;
   double roll_deg = 0;
-  double gear = 0;       // 0 up .. 1 down
-  double flaps = 0;      // 0 .. 1
-  double speedbrake = 0; // 0 .. 1
-  double thrust = 0;     // 0 .. 1
+  double gear = 0;          // 0 up .. 1 down
+  double flaps = 0;         // 0 .. 1
+  double speedbrake = 0;    // 0 .. 1
+  double thrust = 0;        // 0 .. 1
   std::uint32_t lights = 0; // nav=1 beacon=2 strobe=4 taxi=8 landing=16
   std::string livery;
 
@@ -107,8 +107,7 @@ struct TelemetrySnapshot {
 };
 
 // build_telemetry_frame renders the snapshot as the `telemetry` WebSocket frame.
-std::string build_telemetry_frame(const TelemetrySnapshot &snapshot,
-                                  std::string_view session_id);
+std::string build_telemetry_frame(const TelemetrySnapshot &snapshot, std::string_view session_id);
 
 // TelemetryRatePolicy is the state-dependent sampling baseline: surface ops sample fast, terminal
 // slower, enroute slow. Values are tunable config, not design constants.
@@ -123,8 +122,7 @@ struct TelemetryRatePolicy {
 
   // due reports whether a new sample should be sent at now_secs given the last
   // send time (0 = never sent).
-  bool due(double now_secs, double last_sent_secs, bool on_ground,
-           double height_agl_ft) const;
+  bool due(double now_secs, double last_sent_secs, bool on_ground, double height_agl_ft) const;
 };
 
 // TelemetryControl is the console->plugin sampling command decoded from a
@@ -133,9 +131,9 @@ struct TelemetryRatePolicy {
 // command supersedes it or the connection drops. `interval_secs <= 0` means the
 // frame carried no usable interval (honor by profile/keep local policy).
 struct TelemetryControl {
-  std::string profile;         // "surface" | "terminal" | "enroute" | "alert"
-  double interval_secs = 0;    // commanded push interval; <= 0 = unset
-  bool valid = false;          // false when the payload was not a control frame
+  std::string profile;      // "surface" | "terminal" | "enroute" | "alert"
+  double interval_secs = 0; // commanded push interval; <= 0 = unset
+  bool valid = false;       // false when the payload was not a control frame
 };
 
 // parse_telemetry_control decodes a `telemetry_control` frame. A frame of any
@@ -147,8 +145,8 @@ TelemetryControl parse_telemetry_control(const std::string &json);
 // (no command yet, or cleared on disconnect) it falls back to the local
 // TelemetryRatePolicy so the feed never stalls (graceful degradation).
 struct TelemetryRateController {
-  TelemetryRatePolicy local;   // fallback baseline
-  double commanded_secs = 0;   // console-commanded interval; <= 0 = none
+  TelemetryRatePolicy local; // fallback baseline
+  double commanded_secs = 0; // console-commanded interval; <= 0 = none
 
   // apply adopts a decoded control command (ignores an invalid one).
   void apply(const TelemetryControl &control);
@@ -159,8 +157,7 @@ struct TelemetryRateController {
   // else the local policy for the current flight state.
   double interval_secs(bool on_ground, double height_agl_ft) const;
   // due reports whether a new sample is owed at now_secs.
-  bool due(double now_secs, double last_sent_secs, bool on_ground,
-           double height_agl_ft) const;
+  bool due(double now_secs, double last_sent_secs, bool on_ground, double height_agl_ft) const;
 };
 
 // TelemetryQuery is a console->plugin one-off pull request decoded from a
@@ -211,9 +208,8 @@ std::string build_panel_tune_answer(const RadioTuneCommand &command);
 // `telemetry_query_result` carrying the sampled value of each readable dataref.
 // Values are (dataref path, value) pairs; unreadable paths are simply omitted by
 // the caller (graceful degradation).
-std::string build_telemetry_query_result(
-    std::uint64_t query_id,
-    const std::vector<std::pair<std::string, double>> &values);
+std::string build_telemetry_query_result(std::uint64_t query_id,
+                                         const std::vector<std::pair<std::string, double>> &values);
 
 // Unit conversions from raw dataref units to wire units.
 double meters_to_feet(double meters);

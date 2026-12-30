@@ -8,16 +8,14 @@ using zoal_atc::transport::radio_text;
 
 namespace {
 
-void require_eq(const std::string &got, const std::string &want,
-                const std::string &message) {
+void require_eq(const std::string &got, const std::string &want, const std::string &message) {
   if (got != want) {
-    std::cerr << "FAIL: " << message << "\n  got:  `" << got << "`\n  want: `"
-              << want << "`\n";
+    std::cerr << "FAIL: " << message << "\n  got:  `" << got << "`\n  want: `" << want << "`\n";
     std::exit(1);
   }
 }
 
-}  // namespace
+} // namespace
 
 int main() {
   // Punctuation is kept: the neural voice pauses at a comma rather than
@@ -32,8 +30,7 @@ int main() {
   require_eq(radio_text("contact tower;next: 118.800,ready"),
              "contact tower; next: one one eight point eight, ready",
              "every pause kept, words still separated");
-  require_eq(radio_text(" , clear of runway"), "clear of runway",
-             "no leading pause");
+  require_eq(radio_text(" , clear of runway"), "clear of runway", "no leading pause");
   require_eq(radio_text(""), "", "empty stays empty");
 
   // The live "one hundred thirty-three" report: a frequency is said digit by
@@ -45,31 +42,27 @@ int main() {
              "contact tower on one one eight point three two five, so long.",
              "mid-sentence frequency expanded");
   require_eq(radio_text("contact approach on 119.000."),
-             "contact approach on one one niner point zero.",
-             "niner cadence and all-zero decimal");
+             "contact approach on one one niner point zero.", "niner cadence and all-zero decimal");
 
   // Other numbers are left to the voice's natural reading.
   require_eq(radio_text("climb and maintain 5000, expect 10000 in 10 minutes."),
-             "climb and maintain 5000, expect 10000 in 10 minutes.",
-             "plain numbers untouched");
+             "climb and maintain 5000, expect 10000 in 10 minutes.", "plain numbers untouched");
 
   // Assigned headings use ATC digit cadence, not "two hundred forty".
-  require_eq(radio_text("turn left heading 240."),
-             "turn left heading two four zero.",
+  require_eq(radio_text("turn left heading 240."), "turn left heading two four zero.",
              "heading spoken digit-by-digit");
   require_eq(radio_text("Delta 141, turn left heading 270, contact departure 125.350."),
-             "Delta 141, turn left heading two seven zero, contact departure one two five point three five.",
+             "Delta 141, turn left heading two seven zero, contact departure one two five point "
+             "three five.",
              "heading before a comma");
   require_eq(radio_text("fly heading 005, vector for spacing."),
-             "fly heading zero zero five, vector for spacing.",
-             "leading heading zeros spoken");
-  require_eq(radio_text("runway 240, maintain 2400."),
-             "runway 240, maintain 2400.",
+             "fly heading zero zero five, vector for spacing.", "leading heading zeros spoken");
+  require_eq(radio_text("runway 240, maintain 2400."), "runway 240, maintain 2400.",
              "non-heading integer groups remain natural");
 
   // A decimal that is not frequency-shaped is left alone.
-  require_eq(radio_text("visibility 2.5, altimeter 29.92."),
-             "visibility 2.5, altimeter 29.92.", "non-frequency decimals untouched");
+  require_eq(radio_text("visibility 2.5, altimeter 29.92."), "visibility 2.5, altimeter 29.92.",
+             "non-frequency decimals untouched");
 
   std::cout << "radio_text tests passed\n";
   return 0;

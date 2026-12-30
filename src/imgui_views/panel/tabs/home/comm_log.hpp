@@ -8,8 +8,8 @@
 
 namespace zoal_atc::ui::panel {
 
-void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state,
-              ImVec2 min, ImVec2 size);
+void comm_log(const Canvas &canvas, PanelSession &session, PanelViewState &state, ImVec2 min,
+              ImVec2 size);
 
 } // namespace zoal_atc::ui::panel
 

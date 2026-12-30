@@ -17,8 +17,7 @@ namespace zoal_atc::gui {
 // read rather than written down.
 //
 // nullopt for anything that is not a font with sane head and hhea tables.
-std::optional<float> font_line_to_em(const unsigned char *data,
-                                     std::size_t size);
+std::optional<float> font_line_to_em(const unsigned char *data, std::size_t size);
 std::optional<float> font_line_to_em(const std::string &bytes);
 
 } // namespace zoal_atc::gui

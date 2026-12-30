@@ -1,3 +1,5 @@
+#include "console_frames.hpp"
+#include "test_support.hpp"
 #include "zoal_atc/gui/hud_session.hpp"
 #include "zoal_atc/gui/i18n.hpp"
 
@@ -9,26 +11,14 @@
 #include <string>
 #include <vector>
 
+using test::expect_eq;
+using test::expect_true;
+using test::g_failures;
+using test::gui_event;
+using test::gui_ok;
+using test::gui_refused;
+
 namespace {
-
-int g_failures = 0;
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
-  ++g_failures;
-}
-
-void expect_str(const std::string &got, const std::string &want,
-                const char *label) {
-  if (got == want) {
-    return;
-  }
-  std::cerr << label << ": got \"" << got << "\", want \"" << want << "\"\n";
-  ++g_failures;
-}
 
 using namespace zoal_atc::gui;
 using zoal_atc::transport::json_raw_field;
@@ -39,24 +29,8 @@ using zoal_atc::transport::json_uint_field;
 constexpr std::int64_t kWall = 1'794'052'800'000;
 constexpr const char *kWallIso = "2026-11-07T12:00:00Z";
 
-std::string gui_event(const std::string &name, const std::string &payload) {
-  return R"({"type":"gui_event","event":")" + name + R"(","payload":)" +
-         payload + "}";
-}
-
-std::string gui_ok(std::uint64_t id, const std::string &payload = "{}") {
-  return R"({"type":"gui_response","request_id":)" + std::to_string(id) +
-         R"(,"ok":true,"payload":)" + payload + "}";
-}
-
-std::string gui_refused(std::uint64_t id, const std::string &error) {
-  return R"({"type":"gui_response","request_id":)" + std::to_string(id) +
-         R"(,"ok":false,"error":")" + error + R"("})";
-}
-
 std::string atc_line(const std::string &text) {
-  return R"({"kind":"atc","text":")" + text + R"(","at":")" + kWallIso +
-         R"(","spokenBy":"tower"})";
+  return R"({"kind":"atc","text":")" + text + R"(","at":")" + kWallIso + R"(","spokenBy":"tower"})";
 }
 
 // A bridge whose plugin answers the HUD's local actions the way
@@ -69,24 +43,23 @@ struct Rig {
   HudSession hud{bridge};
 
   Rig() {
-    bridge.set_local_action(
-        [this](const std::string &action,
-               const std::string &payload) -> std::optional<LocalAnswer> {
-          if (action == "settings") {
-            local_actions.push_back(action);
-            return LocalAnswer{true, R"({"theme":")" + theme + R"("})", ""};
-          }
-          if (action == "open_panel") {
-            local_actions.push_back(action);
-            return LocalAnswer{true, R"({"opened":true})", ""};
-          }
-          if (action == "tune_radio") {
-            local_actions.push_back(action);
-            tunes.push_back(payload);
-            return LocalAnswer{true, "{}", ""};
-          }
-          return std::nullopt;
-        });
+    bridge.set_local_action([this](const std::string &action,
+                                   const std::string &payload) -> std::optional<LocalAnswer> {
+      if (action == "settings") {
+        local_actions.push_back(action);
+        return LocalAnswer{true, R"({"theme":")" + theme + R"("})", ""};
+      }
+      if (action == "open_panel") {
+        local_actions.push_back(action);
+        return LocalAnswer{true, R"({"opened":true})", ""};
+      }
+      if (action == "tune_radio") {
+        local_actions.push_back(action);
+        tunes.push_back(payload);
+        return LocalAnswer{true, "{}", ""};
+      }
+      return std::nullopt;
+    });
   }
 
   // The frames the bridge has for the console, as {action or type, id}.
@@ -154,15 +127,14 @@ void says_the_console_is_reachable_once_subscribed() {
 void shows_what_atc_just_said() {
   Rig rig;
   rig.bring_up();
-  rig.bridge.on_socket_frame(gui_event("comm_log", atc_line("Cleared to land")),
-                             0);
+  rig.bridge.on_socket_frame(gui_event("comm_log", atc_line("Cleared to land")), 0);
   rig.hud.pump(0, kWall);
   expect_true(rig.hud.feed().lines().size() == 1, "one line");
   if (!rig.hud.feed().empty()) {
     const HudEntry &entry = rig.hud.feed().lines().front().entry;
-    expect_str(entry.text, "Cleared to land", "its words");
-    expect_str(entry.kind, "atc", "the entry's own kind, not the envelope's");
-    expect_str(entry.spoken_by, "tower", "the seat");
+    expect_eq(entry.text, "Cleared to land", "its words");
+    expect_eq(entry.kind, "atc", "the entry's own kind, not the envelope's");
+    expect_eq(entry.spoken_by, "tower", "the seat");
   }
 }
 
@@ -187,27 +159,24 @@ void reads_the_callsign_from_the_flight_snapshot() {
   Rig rig;
   rig.bring_up();
   rig.bridge.on_socket_frame(
-      gui_event("flight_snapshot",
-                R"({"hasSession":true,"callsign":"N123AB","lifecycle":"taxi"})"),
+      gui_event("flight_snapshot", R"({"hasSession":true,"callsign":"N123AB","lifecycle":"taxi"})"),
       0);
   rig.hud.pump(0, kWall);
-  expect_str(rig.hud.callsign(), "N123AB", "callsign");
+  expect_eq(rig.hud.callsign(), "N123AB", "callsign");
 }
 
 void wears_the_theme_the_plugin_names() {
   Rig rig;
   rig.theme = "night";
   rig.bring_up();
-  expect_true(rig.local_actions.size() == 1 &&
-                  rig.local_actions.front() == "settings",
+  expect_true(rig.local_actions.size() == 1 && rig.local_actions.front() == "settings",
               "asked for the settings on attach");
   expect_true(rig.hud.theme() == HudTheme::night, "night from the answer");
 
   rig.hud.on_settings_changed(R"({"theme":"daylight"})");
   expect_true(rig.hud.theme() == HudTheme::daylight, "changed in the panel");
   rig.hud.on_settings_changed(R"({"simbriefPilotId":"123"})");
-  expect_true(rig.hud.theme() == HudTheme::daylight,
-              "a save that names no theme leaves it");
+  expect_true(rig.hud.theme() == HudTheme::daylight, "a save that names no theme leaves it");
   rig.hud.on_settings_changed(R"({"theme":"neon"})");
   expect_true(rig.hud.theme() == HudTheme::graphite, "unknown is the default");
 }
@@ -219,8 +188,7 @@ void asks_for_the_theme_once_the_plugin_is_listening() {
   HudSession hud(bridge);
   hud.attach(0);
   bridge.set_local_action(
-      [](const std::string &action,
-         const std::string &) -> std::optional<LocalAnswer> {
+      [](const std::string &action, const std::string &) -> std::optional<LocalAnswer> {
         if (action == "settings") {
           return LocalAnswer{true, R"({"theme":"night"})", ""};
         }
@@ -242,8 +210,8 @@ void reloads_the_flight_plan_through_the_console() {
   if (sent.empty()) {
     return;
   }
-  expect_str(json_raw_field(sent.front().frame, "payload").value_or(""),
-             R"({"pilotId":""})", "the plugin's own pilot ID");
+  expect_eq(json_raw_field(sent.front().frame, "payload").value_or(""), R"({"pilotId":""})",
+            "the plugin's own pilot ID");
   expect_true(rig.hud.menu().busy(), "busy while it runs");
 
   rig.bridge.on_socket_frame(gui_ok(sent.front().id, R"({"hasPlan":true})"), 6);
@@ -260,7 +228,7 @@ void shows_the_consoles_refusal() {
   const std::uint64_t id = rig.last_request("refresh_flight_plan");
   rig.bridge.on_socket_frame(gui_refused(id, "no SimBrief pilot ID"), 6);
   rig.hud.pump(6, kWall);
-  expect_str(rig.hud.menu().error(), "no SimBrief pilot ID", "its words");
+  expect_eq(rig.hud.menu().error(), "no SimBrief pilot ID", "its words");
 }
 
 void says_so_when_the_console_is_down() {
@@ -268,8 +236,7 @@ void says_so_when_the_console_is_down() {
   rig.hud.attach(0);
   rig.hud.toggle_menu();
   rig.hud.press_reload(5, kWall);
-  expect_str(rig.hud.menu().error(), "console disconnected",
-             "refused at once, not after a timeout");
+  expect_eq(rig.hud.menu().error(), "console disconnected", "refused at once, not after a timeout");
   expect_true(!rig.hud.menu().busy(), "not left busy");
 }
 
@@ -280,7 +247,7 @@ void a_request_the_console_never_answers_times_out() {
   rig.hud.press_reload(5, kWall);
   rig.bridge.tick(5 + 60'000);
   rig.hud.pump(5 + 60'000, kWall + 60'000);
-  expect_str(rig.hud.menu().error(), "request timed out", "timed out");
+  expect_eq(rig.hud.menu().error(), "request timed out", "timed out");
   expect_true(!rig.hud.menu().busy(), "no longer busy");
 }
 
@@ -309,8 +276,7 @@ void opens_the_panel_without_the_console() {
   rig.hud.pump(0, kWall);
   rig.hud.toggle_menu();
   rig.hud.press_open_panel(5);
-  expect_true(rig.local_actions.size() == 2 &&
-                  rig.local_actions.back() == "open_panel",
+  expect_true(rig.local_actions.size() == 2 && rig.local_actions.back() == "open_panel",
               "the plugin opened the panel");
   rig.hud.pump(5, kWall);
   expect_true(!rig.hud.menu().busy(), "answered locally");
@@ -334,14 +300,13 @@ void reads_a_comm_log_entry() {
       R"("text":"Roger \"wilco\"","at":"2026-11-07T12:00:00Z","spokenBy":"DAL42"})");
   expect_true(entry.has_value(), "parsed");
   if (entry) {
-    expect_str(entry->kind, "pilot", "kind");
-    expect_str(entry->text, "Roger \"wilco\"", "escaped text");
-    expect_str(entry->addressed_to, "N1", "addressed to");
-    expect_str(entry->spoken_by, "DAL42", "spoken by");
+    expect_eq(entry->kind, "pilot", "kind");
+    expect_eq(entry->text, "Roger \"wilco\"", "escaped text");
+    expect_eq(entry->addressed_to, "N1", "addressed to");
+    expect_eq(entry->spoken_by, "DAL42", "spoken by");
     expect_true(entry->overheard, "overheard");
   }
-  expect_true(!parse_hud_entry(R"({"kind":"atc","text":""})").has_value(),
-              "nothing to show");
+  expect_true(!parse_hud_entry(R"({"kind":"atc","text":""})").has_value(), "nothing to show");
   expect_true(!parse_hud_entry("null").has_value(), "null payload");
 }
 
@@ -354,12 +319,12 @@ std::string ground_menu(std::uint64_t revision, bool readback) {
   std::string items =
       R"({"key":"taxi_departure","label":"Taxi for departure","sentence":"Ground, AC21, ready to taxi"})";
   if (readback) {
-    items = R"({"key":"readback:abc","label":"Read back","sentence":"taxi via A, AC21","readback":true},)" +
-            items;
+    items =
+        R"({"key":"readback:abc","label":"Read back","sentence":"taxi via A, AC21","readback":true},)" +
+        items;
   }
   return R"({"frequencyHz":121900000,"role":"ground","station":"CYOW_GND","revision":)" +
-         std::to_string(revision) +
-         R"(,"nextFrequencyHz":118800000,"items":[)" + items + "]}";
+         std::to_string(revision) + R"(,"nextFrequencyHz":118800000,"items":[)" + items + "]}";
 }
 
 void asks_the_position_on_a_new_channel_for_its_menu() {
@@ -395,16 +360,16 @@ void parses_a_menu() {
   expect_true(menu->next_frequency_hz == kTower, "the next channel");
   expect_true(menu->items.size() == 2, "two items");
   expect_true(menu->readback() != nullptr, "a readback");
-  expect_str(menu->items.at(1).sentence, "Ground, AC21, ready to taxi", "the sentence");
+  expect_eq(menu->items.at(1).sentence, "Ground, AC21, ready to taxi", "the sentence");
   expect_true(!parse_call_menu(R"({"items":[]})").has_value(), "no channel");
-  expect_str(format_mhz(126'575'000), "126.575", "an 8.33 channel");
+  expect_eq(format_mhz(126'575'000), "126.575", "an 8.33 channel");
 }
 
 void a_press_is_a_call_spoken_once_the_console_takes_it() {
   Rig rig;
   std::vector<std::string> spoken;
-  rig.hud.set_own_call_speaker(
-      [&spoken](const std::string &sentence, std::uint64_t, const std::string &) { spoken.push_back(sentence); });
+  rig.hud.set_own_call_speaker([&spoken](const std::string &sentence, std::uint64_t,
+                                         const std::string &) { spoken.push_back(sentence); });
   rig.bring_up();
   rig.hud.set_radio(1, kGround, 0);
   rig.bridge.on_socket_frame(gui_event("pilot_menu", ground_menu(1, false)), 0);
@@ -483,8 +448,8 @@ void a_press_in_another_language_is_said_in_it() {
 void a_refused_call_is_shown_and_not_spoken() {
   Rig rig;
   std::vector<std::string> spoken;
-  rig.hud.set_own_call_speaker(
-      [&spoken](const std::string &sentence, std::uint64_t, const std::string &) { spoken.push_back(sentence); });
+  rig.hud.set_own_call_speaker([&spoken](const std::string &sentence, std::uint64_t,
+                                         const std::string &) { spoken.push_back(sentence); });
   rig.bring_up();
   rig.hud.set_radio(1, kGround, 0);
   rig.bridge.on_socket_frame(gui_event("pilot_menu", ground_menu(1, false)), 0);
@@ -495,7 +460,7 @@ void a_refused_call_is_shown_and_not_spoken() {
   rig.bridge.on_socket_frame(gui_refused(id, "the console could not take your call"), 2);
   rig.hud.pump(2, kWall);
   expect_true(spoken.empty(), "a refused call was never made");
-  expect_str(rig.hud.call_error(), "the console could not take your call", "why");
+  expect_eq(rig.hud.call_error(), "the console could not take your call", "why");
 }
 
 void auto_readback_reads_back_what_was_heard() {
@@ -611,16 +576,18 @@ void a_shared_channel_shows_both_roles() {
   rig.bring_up();
   rig.hud.set_radio(1, kTower, 0);
   rig.bridge.on_socket_frame(
-      gui_event("pilot_menu",
-                R"({"frequencyHz":118800000,"role":"tower","station":"VVNB_TWR","revision":3,)"
-                R"("items":[{"key":"runway_vacated","label":"Clear of runway","sentence":"Tower, AC21, clear of the runway"},)"
-                R"({"key":"radio_check","label":"Radio check","sentence":"Tower, AC21, radio check"}]})"),
+      gui_event(
+          "pilot_menu",
+          R"({"frequencyHz":118800000,"role":"tower","station":"VVNB_TWR","revision":3,)"
+          R"("items":[{"key":"runway_vacated","label":"Clear of runway","sentence":"Tower, AC21, clear of the runway"},)"
+          R"({"key":"radio_check","label":"Radio check","sentence":"Tower, AC21, radio check"}]})"),
       0);
   rig.bridge.on_socket_frame(
-      gui_event("pilot_menu",
-                R"({"frequencyHz":118800000,"role":"ground","station":"VVNB_TWR_GND","revision":1,)"
-                R"("items":[{"key":"taxi_gate","label":"Taxi to the gate","sentence":"Ground, AC21, request taxi to the gate"},)"
-                R"({"key":"radio_check","label":"Radio check","sentence":"Ground, AC21, radio check"}]})"),
+      gui_event(
+          "pilot_menu",
+          R"({"frequencyHz":118800000,"role":"ground","station":"VVNB_TWR_GND","revision":1,)"
+          R"("items":[{"key":"taxi_gate","label":"Taxi to the gate","sentence":"Ground, AC21, request taxi to the gate"},)"
+          R"({"key":"radio_check","label":"Radio check","sentence":"Ground, AC21, radio check"}]})"),
       0);
   rig.hud.pump(0, kWall);
   const HudCallMenu *menu = rig.hud.calls();
@@ -629,7 +596,7 @@ void a_shared_channel_shows_both_roles() {
     return;
   }
   expect_true(menu->items.size() == 3, "both roles' calls, the radio check once");
-  expect_str(menu->items.front().key, "taxi_gate", "the role heard from last first");
+  expect_eq(menu->items.front().key, "taxi_gate", "the role heard from last first");
   expect_true(menu->find("runway_vacated") != nullptr, "and the other role's");
 
   rig.sent();
@@ -707,11 +674,12 @@ void a_choice_opens_and_its_option_is_the_call() {
   rig.bring_up();
   rig.hud.set_radio(1, kGround, 0);
   rig.bridge.on_socket_frame(
-      gui_event("pilot_menu",
-                R"({"frequencyHz":121900000,"role":"center","station":"CZUL","revision":1,)"
-                R"("items":[{"key":"level","label":"Altitude","options":[)"
-                R"({"key":"level:27000","label":"FL270","sentence":"Montreal, AC21, request FL270"},)"
-                R"({"key":"level:25000","label":"FL250","sentence":"Montreal, AC21, request FL250"}]}]})"),
+      gui_event(
+          "pilot_menu",
+          R"({"frequencyHz":121900000,"role":"center","station":"CZUL","revision":1,)"
+          R"("items":[{"key":"level","label":"Altitude","options":[)"
+          R"({"key":"level:27000","label":"FL270","sentence":"Montreal, AC21, request FL270"},)"
+          R"({"key":"level:25000","label":"FL250","sentence":"Montreal, AC21, request FL250"}]}]})"),
       0);
   rig.hud.pump(0, kWall);
   const HudCallMenu *menu = rig.hud.calls();
@@ -764,11 +732,12 @@ void on_center(Rig &rig) {
   rig.bring_up();
   rig.hud.set_radio(1, kGround, 0);
   rig.bridge.on_socket_frame(
-      gui_event("pilot_menu",
-                R"({"frequencyHz":121900000,"role":"center","station":"CZUL","revision":1,)"
-                R"("items":[{"key":"level","label":"Altitude","options":[)"
-                R"({"key":"level:27000","label":"FL270","sentence":"Montreal, AC21, request FL270"},)"
-                R"({"key":"level:25000","label":"FL250","sentence":"Montreal, AC21, request FL250"}]}]})"),
+      gui_event(
+          "pilot_menu",
+          R"({"frequencyHz":121900000,"role":"center","station":"CZUL","revision":1,)"
+          R"("items":[{"key":"level","label":"Altitude","options":[)"
+          R"({"key":"level:27000","label":"FL270","sentence":"Montreal, AC21, request FL270"},)"
+          R"({"key":"level:25000","label":"FL250","sentence":"Montreal, AC21, request FL250"}]}]})"),
       0);
   rig.hud.pump(0, kWall);
   rig.sent();
@@ -780,15 +749,15 @@ void the_call_menu_lists_the_strip_and_ends_with_no_action() {
   const std::vector<HudPick> entries = rig.hud.pick_entries();
   expect_true(entries.size() == 4, "four entries");
   if (entries.size() == 4) {
-    expect_str(entries[0].key, kHudPickNext, "the tuning shortcut first");
-    expect_str(entries[0].label, "118.800", "named by its frequency");
-    expect_str(entries[1].key, "readback:abc", "then the readback");
+    expect_eq(entries[0].key, kHudPickNext, "the tuning shortcut first");
+    expect_eq(entries[0].label, "118.800", "named by its frequency");
+    expect_eq(entries[1].key, "readback:abc", "then the readback");
     expect_true(entries[1].readback, "which is the readback");
-    expect_str(entries[2].key, "taxi_departure", "then the calls");
-    expect_str(entries[3].key, kHudPickNone, "and No action last");
+    expect_eq(entries[2].key, "taxi_departure", "then the calls");
+    expect_eq(entries[3].key, kHudPickNone, "and No action last");
   }
   expect_true(!rig.hud.picking(), "closed until opened");
-  expect_str(rig.hud.pick_lit(), "", "nothing lit while closed");
+  expect_eq(rig.hud.pick_lit(), "", "nothing lit while closed");
 }
 
 void the_menu_opens_on_no_action_and_the_light_walks_round() {
@@ -797,21 +766,21 @@ void the_menu_opens_on_no_action_and_the_light_walks_round() {
   rig.hud.pick_open(1'000);
   expect_true(rig.hud.picking(), "opens");
   expect_true(rig.hud.pick_held(), "while the button is down");
-  expect_str(rig.hud.pick_lit(), kHudPickNone, "on No action, whatever is offered");
+  expect_eq(rig.hud.pick_lit(), kHudPickNone, "on No action, whatever is offered");
   rig.hud.pick_move(1, 1'100);
-  expect_str(rig.hud.pick_lit(), kHudPickNext, "down round to the first entry");
+  expect_eq(rig.hud.pick_lit(), kHudPickNext, "down round to the first entry");
   rig.hud.pick_move(1, 1'200);
-  expect_str(rig.hud.pick_lit(), "readback:abc", "down");
+  expect_eq(rig.hud.pick_lit(), "readback:abc", "down");
   rig.hud.pick_move(1, 1'300);
-  expect_str(rig.hud.pick_lit(), "taxi_departure", "down");
+  expect_eq(rig.hud.pick_lit(), "taxi_departure", "down");
   rig.hud.pick_move(1, 1'400);
-  expect_str(rig.hud.pick_lit(), kHudPickNone, "down to No action");
+  expect_eq(rig.hud.pick_lit(), kHudPickNone, "down to No action");
   rig.hud.pick_move(-1, 1'500);
-  expect_str(rig.hud.pick_lit(), "taxi_departure", "up round to the last call");
+  expect_eq(rig.hud.pick_lit(), "taxi_departure", "up round to the last call");
   rig.hud.pick_select(1'600, kWall);
   rig.sent();
   rig.hud.pick_open(2'000);
-  expect_str(rig.hud.pick_lit(), kHudPickNone, "every press starts on No action");
+  expect_eq(rig.hud.pick_lit(), kHudPickNone, "every press starts on No action");
 }
 
 void letting_go_on_no_action_does_nothing() {
@@ -829,10 +798,11 @@ void letting_go_on_a_call_makes_it() {
   on_ground(rig);
   rig.hud.pick_open(1'000);
   rig.hud.pick_move(-1, 1'100);
-  expect_str(rig.hud.pick_lit(), "taxi_departure", "up from No action is the last call");
+  expect_eq(rig.hud.pick_lit(), "taxi_departure", "up from No action is the last call");
   rig.hud.pick_select(1'200, kWall);
   const std::string frame = sent_call(rig);
-  expect_true(frame.find("taxi_departure") != std::string::npos, "the lit call went to the console");
+  expect_true(frame.find("taxi_departure") != std::string::npos,
+              "the lit call went to the console");
   expect_true(!rig.hud.picking(), "and the menu shut");
   expect_true(rig.hud.call_in_flight("taxi_departure"), "as a press does");
 }
@@ -842,7 +812,7 @@ void letting_go_on_the_tuning_shortcut_tunes_the_radio() {
   on_ground(rig);
   rig.hud.pick_open(1'000);
   rig.hud.pick_move(1, 1'100);
-  expect_str(rig.hud.pick_lit(), kHudPickNext, "the shortcut is lit");
+  expect_eq(rig.hud.pick_lit(), kHudPickNext, "the shortcut is lit");
   rig.hud.pick_select(1'200, kWall);
   expect_true(rig.tunes.size() == 1, "tuned once");
   if (!rig.tunes.empty()) {
@@ -856,17 +826,18 @@ void a_choice_opens_its_options_and_the_next_press_carries_on() {
   on_center(rig);
   rig.hud.pick_open(1'000);
   rig.hud.pick_move(-1, 1'100);
-  expect_str(rig.hud.pick_lit(), "level", "the choice is lit");
+  expect_eq(rig.hud.pick_lit(), "level", "the choice is lit");
   rig.hud.pick_select(1'200, kWall);
   expect_true(sent_call(rig).empty(), "a choice is not a call");
   expect_true(rig.hud.open_choice() != nullptr, "its options open");
   expect_true(rig.hud.picking() && !rig.hud.pick_held(), "the menu waits, button up");
   const std::vector<HudPick> entries = rig.hud.pick_entries();
-  expect_true(entries.size() == 3 && entries.back().key == kHudPickNone, "two options and No action");
+  expect_true(entries.size() == 3 && entries.back().key == kHudPickNone,
+              "two options and No action");
   rig.hud.pick_open(1'300);
-  expect_str(rig.hud.pick_lit(), kHudPickNone, "the next press starts on No action again");
+  expect_eq(rig.hud.pick_lit(), kHudPickNone, "the next press starts on No action again");
   rig.hud.pick_move(-1, 1'400);
-  expect_str(rig.hud.pick_lit(), "level:25000", "up is the last option");
+  expect_eq(rig.hud.pick_lit(), "level:25000", "up is the last option");
   rig.hud.pick_select(1'500, kWall);
   expect_true(sent_call(rig).find("level:25000") != std::string::npos, "the option is the call");
   expect_true(rig.hud.open_choice() == nullptr, "the choice closes");
@@ -893,16 +864,16 @@ void the_light_skips_calls_that_are_shut() {
   rig.sent();
   rig.hud.pick_open(1'000);
   rig.hud.pick_move(-1, 1'100);
-  expect_str(rig.hud.pick_lit(), "readback:abc", "up skips the call in flight");
+  expect_eq(rig.hud.pick_lit(), "readback:abc", "up skips the call in flight");
 
   Rig busy;
   on_ground(busy);
   busy.hud.set_may_key_up([] { return false; });
   busy.hud.pick_open(1'000);
   busy.hud.pick_move(1, 1'100);
-  expect_str(busy.hud.pick_lit(), kHudPickNext, "over a voice the tuning shortcut is open");
+  expect_eq(busy.hud.pick_lit(), kHudPickNext, "over a voice the tuning shortcut is open");
   busy.hud.pick_move(1, 1'200);
-  expect_str(busy.hud.pick_lit(), kHudPickNone, "and then No action, the calls being shut");
+  expect_eq(busy.hud.pick_lit(), kHudPickNone, "and then No action, the calls being shut");
 }
 
 void a_held_menu_stays_and_a_waiting_one_times_out() {
@@ -963,8 +934,8 @@ void a_mouse_press_shuts_the_call_menu() {
 void a_typed_call_is_sent_and_spoken() {
   Rig rig;
   std::vector<std::string> spoken;
-  rig.hud.set_own_call_speaker(
-      [&spoken](const std::string &sentence, std::uint64_t, const std::string &) { spoken.push_back(sentence); });
+  rig.hud.set_own_call_speaker([&spoken](const std::string &sentence, std::uint64_t,
+                                         const std::string &) { spoken.push_back(sentence); });
   rig.bring_up();
   rig.sent();
   rig.hud.submit_text("  request higher  ", 1);
@@ -980,7 +951,8 @@ void a_typed_call_is_sent_and_spoken() {
   expect_true(frame.find(R"("text":"request higher")") != std::string::npos, "trimmed");
   rig.bridge.on_socket_frame(gui_ok(id), 2);
   rig.hud.pump(2, kWall);
-  expect_true(spoken.size() == 1 && spoken.front() == "request higher", "spoken in the pilot's voice");
+  expect_true(spoken.size() == 1 && spoken.front() == "request higher",
+              "spoken in the pilot's voice");
 
   rig.hud.submit_text("   ", 3);
   expect_true(rig.last_request("submit_text") == 0, "nothing to send is not sent");
@@ -1047,12 +1019,10 @@ void the_mode_and_the_corner_are_settings() {
               "in the top right corner by default");
   rig.hud.on_settings_changed(R"({"hudMode":"minimized","hudRight":300,"hudTop":220})");
   expect_true(rig.hud.mode() == HudMode::minimized, "minimized when chosen");
-  expect_true(rig.hud.placement().margin_right == 300 &&
-                  rig.hud.placement().margin_top == 220,
+  expect_true(rig.hud.placement().margin_right == 300 && rig.hud.placement().margin_top == 220,
               "where it was dragged to");
   rig.hud.on_settings_changed(R"({"hudRight":-5,"hudTop":"x"})");
-  expect_true(rig.hud.placement().margin_right == 300 &&
-                  rig.hud.placement().margin_top == 220,
+  expect_true(rig.hud.placement().margin_right == 300 && rig.hud.placement().margin_top == 220,
               "a margin that makes no sense is ignored");
   rig.hud.on_settings_changed(R"({"theme":"night"})");
   expect_true(rig.hud.mode() == HudMode::minimized, "another setting leaves it alone");
@@ -1071,12 +1041,10 @@ void the_layout_is_a_setting() {
   // The two settings are independent: each is left alone when the other changes.
   rig.hud.on_settings_changed(R"({"hudLayout":"horizontal"})");
   rig.hud.on_settings_changed(R"({"hudMode":"minimized"})");
-  expect_true(rig.hud.mode() == HudMode::minimized &&
-                  rig.hud.layout() == HudLayout::horizontal,
+  expect_true(rig.hud.mode() == HudMode::minimized && rig.hud.layout() == HudLayout::horizontal,
               "changing the mode leaves the layout alone");
   rig.hud.on_settings_changed(R"({"hudLayout":"vertical"})");
-  expect_true(rig.hud.mode() == HudMode::minimized &&
-                  rig.hud.layout() == HudLayout::vertical,
+  expect_true(rig.hud.mode() == HudMode::minimized && rig.hud.layout() == HudLayout::vertical,
               "changing the layout leaves the mode alone");
 }
 
@@ -1101,10 +1069,10 @@ void says_where_the_filed_plan_goes() {
     return;
   }
   expect_true(notice->kind == HudPlanNotice::Kind::filed, "filed");
-  expect_str(notice->origin, "CYUL", "from");
-  expect_str(notice->destination, "KJFK", "to");
-  expect_str(notice->detail, "ACA401  \xC2\xB7  FL350  \xC2\xB7  A20N", "callsign, level, type");
-  expect_str(notice->route, "HABBS7 YUL J555", "route");
+  expect_eq(notice->origin, "CYUL", "from");
+  expect_eq(notice->destination, "KJFK", "to");
+  expect_eq(notice->detail, "ACA401  \xC2\xB7  FL350  \xC2\xB7  A20N", "callsign, level, type");
+  expect_eq(notice->route, "HABBS7 YUL J555", "route");
 
   rig.hud.pump(2, kWall + 500 + kHudPlanNoticeMs);
   expect_true(rig.hud.plan_notice() == nullptr, "and it goes");
@@ -1120,10 +1088,9 @@ void says_a_new_flight_started_and_feet_below_flight_levels() {
       1);
   rig.hud.pump(1, kWall);
   const HudPlanNotice *notice = rig.hud.plan_notice();
-  expect_true(notice != nullptr && notice->kind == HudPlanNotice::Kind::new_flight,
-              "a new flight");
+  expect_true(notice != nullptr && notice->kind == HudPlanNotice::Kind::new_flight, "a new flight");
   if (notice != nullptr) {
-    expect_str(notice->detail, "9000 ft", "feet below FL180");
+    expect_eq(notice->detail, "9000 ft", "feet below FL180");
   }
 }
 
@@ -1132,14 +1099,14 @@ void says_why_no_plan_arrived() {
   rig.bring_up();
   rig.bridge.on_socket_frame(
       gui_event("flight_plan_failed",
-                std::string(R"({"error":"no flight plan: SimBrief has none","at":")") +
-                    kWallIso + R"("})"),
+                std::string(R"({"error":"no flight plan: SimBrief has none","at":")") + kWallIso +
+                    R"("})"),
       1);
   rig.hud.pump(1, kWall);
   const HudPlanNotice *notice = rig.hud.plan_notice();
   expect_true(notice != nullptr && notice->kind == HudPlanNotice::Kind::failed, "failed");
   if (notice != nullptr) {
-    expect_str(notice->error, "no flight plan: SimBrief has none", "the console's reason");
+    expect_eq(notice->error, "no flight plan: SimBrief has none", "the console's reason");
   }
   rig.hud.dismiss_plan_notice();
   expect_true(rig.hud.plan_notice() == nullptr, "dismissed");

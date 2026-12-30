@@ -1,27 +1,20 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/panel_theme.hpp"
 
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
+using test::expect_true;
+using test::g_failures;
+
 namespace {
 
-int g_failures = 0;
-
-void expect_eq(const std::string &got, const std::string &want,
-               const char *label) {
+void expect_eq(const std::string &got, const std::string &want, const char *label) {
   if (got == want) {
     return;
   }
   std::cerr << label << ": got '" << got << "', want '" << want << "'\n";
-  ++g_failures;
-}
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
   ++g_failures;
 }
 

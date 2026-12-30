@@ -9,7 +9,58 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same branch or pull request replaces the run in flight.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
+  # Formatting, clang-tidy, the shell scripts, the workflows and the Go mock
+  # console: `make lint`, the same target a contributor runs. The tools are the
+  # distribution's own; clang-format and clang-tidy come from apt.llvm.org at
+  # the major version the Makefile names, because clang-format's output moves
+  # between versions.
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/mockconsole/go.mod
+          cache-dependency-path: tools/mockconsole/go.sum
+
+      - name: Install clang-format, clang-tidy and shellcheck
+        run: |
+          llvm=$(sed -n 's/^LLVM_VERSION := //p' Makefile)
+          codename=$(lsb_release -cs)
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/$codename/ llvm-toolchain-$codename-$llvm main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y "clang-format-$llvm" "clang-tidy-$llvm" shellcheck
+
+      - name: Lint
+        run: make lint
+
+      # The off-screen renderer the guide's screenshots are drawn with. Nothing
+      # else in CI compiles tools/panel_preview.cpp.
+      - name: Build the panel preview
+        run: make preview WERROR=ON
+
+  # The core tests again under AddressSanitizer and UndefinedBehaviorSanitizer.
+  sanitize:
+    name: C++ core, sanitized
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: make test-sanitize
+
   build-test:
     name: C++ core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -31,8 +82,10 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install make -y
 
+      # WERROR: a warning in our own code fails here. MSVC, which builds the
+      # tests on Windows, is not given it.
       - name: Test
-        run: make test
+        run: make test WERROR=ON
 
   plugin-build:
     name: X-Plane plugin (${{ matrix.os }})

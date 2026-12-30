@@ -83,7 +83,6 @@ void hud_reply_spoken(const std::string &text);
 // The microphone opened or closed: the HUD's TX annunciator.
 void hud_transmitting(bool on);
 
-
 } // namespace zoal_atc::xplane
 
 #endif

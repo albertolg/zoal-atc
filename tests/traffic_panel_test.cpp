@@ -1,15 +1,15 @@
 #include "test_support.hpp"
-#include "zoal_atc/gui/traffic_panel.hpp"
 #include "zoal_atc/gui/i18n.hpp"
+#include "zoal_atc/gui/traffic_panel.hpp"
 
 #include <iostream>
 #include <string>
 #include <vector>
 
 using namespace zoal_atc::gui;
+using test::require;
 using zoal_atc::traffic::Nearby;
 using zoal_atc::traffic::TrafficKind;
-using test::require;
 
 void eq(const std::string &got, const std::string &want, const std::string &what) {
   require(got == want, what + ": got '" + got + "', want '" + want + "'");
@@ -41,15 +41,24 @@ int main() {
 
   // Test relative altitude formatting
   eq(format_relative_altitude(1234), "+1,200", "relative 1234");
-  eq(format_relative_altitude(-449), "\xE2\x88\x92" "400", "relative -449");
+  eq(format_relative_altitude(-449),
+     "\xE2\x88\x92"
+     "400",
+     "relative -449");
   eq(format_relative_altitude(30), "0", "relative 30");
-  eq(format_relative_altitude(-60), "\xE2\x88\x92" "100", "relative -60");
+  eq(format_relative_altitude(-60),
+     "\xE2\x88\x92"
+     "100",
+     "relative -60");
 
   // Test vertical speed formatting
   eq(format_vertical_speed(150), "level", "vertical 150");
   eq(format_vertical_speed(-199), "level", "vertical -199");
   eq(format_vertical_speed(1520), "+1,500", "vertical 1520");
-  eq(format_vertical_speed(-800), "\xE2\x88\x92" "800", "vertical -800");
+  eq(format_vertical_speed(-800),
+     "\xE2\x88\x92"
+     "800",
+     "vertical -800");
 
   // Test vertical trend
   require(vertical_trend(250) == 1, "vertical_trend(250) == 1");
@@ -104,7 +113,7 @@ int main() {
   require(result.tracked == "ai:WJA1", "tracked ai:WJA1");
   require(result.followed == "ai:ACA451", "followed ai:ACA451");
 
-  const auto& row0 = result.rows[0];
+  const auto &row0 = result.rows[0];
   eq(row0.callsign, "ACA451", "row0 callsign");
   eq(row0.type, "A320 \xE2\x86\x92 CYYZ", "row0 type");
   eq(row0.distance, "12.4 nm", "row0 distance");
@@ -118,7 +127,7 @@ int main() {
   require(!row0.tracked, "row0 not tracked");
   require(!row0.pilot, "row0 not pilot");
 
-  const auto& row1 = result.rows[1];
+  const auto &row1 = result.rows[1];
   eq(row1.callsign, "participant:x", "row1 callsign");
   eq(row1.type, "C172", "row1 type");
   eq(row1.altitude, "GND", "row1 altitude");
@@ -129,7 +138,7 @@ int main() {
   require(row1.pilot, "row1 pilot");
   eq(row1.speed, "12 kt", "row1 speed");
 
-  const auto& row2 = result.rows[2];
+  const auto &row2 = result.rows[2];
   eq(row2.type, "—", "row2 type");
   eq(row2.distance, "—", "row2 distance");
   eq(row2.bearing, "—", "row2 bearing");

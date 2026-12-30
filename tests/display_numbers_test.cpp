@@ -13,13 +13,13 @@ int failures = 0;
 void expect(const std::string &in, const std::string &want) {
   const std::string got = display_numbers(in);
   if (got != want) {
-    std::cerr << "FAIL\n  in:   `" << in << "`\n  got:  `" << got
-              << "`\n  want: `" << want << "`\n";
+    std::cerr << "FAIL\n  in:   `" << in << "`\n  got:  `" << got << "`\n  want: `" << want
+              << "`\n";
     ++failures;
   }
 }
 
-}  // namespace
+} // namespace
 
 int main() {
   // Digit runs, with the punctuation after them kept.
@@ -36,10 +36,8 @@ int main() {
   expect("tree fife", "35");
 
   // Thousands and hundreds are their value.
-  expect("Climb and maintain five thousand. Squawk 4521.",
-         "Climb and maintain 5000. Squawk 4521.");
-  expect("climb and maintain three thousand five hundred",
-         "climb and maintain 3500");
+  expect("Climb and maintain five thousand. Squawk 4521.", "Climb and maintain 5000. Squawk 4521.");
+  expect("climb and maintain three thousand five hundred", "climb and maintain 3500");
   expect("descend to one zero thousand", "descend to 10000");
   expect("five hundred feet", "500 feet");
   expect("one one thousand five hundred", "11500");
@@ -57,8 +55,7 @@ int main() {
   // French.
   expect("montez cinq mille pieds", "montez 5000 pieds");
   expect("trois mille cinq cents", "3500");
-  expect("piste deux sept, contactez un un huit virgule sept",
-         "piste 27, contactez 118.7");
+  expect("piste deux sept, contactez un un huit virgule sept", "piste 27, contactez 118.7");
   expect("Zéro neuf", "09");
 
   // Italian: digits one at a time, an altitude's thousands as one word.
@@ -124,7 +121,10 @@ int main() {
   expect("Boxum five arrival", "Boxum 5 arrival");
   expect("llegada BOXUM cinco, pista dos tres", "llegada BOXUM5, pista 23");
   expect("salida CYOW cuatro", "salida CYOW4");
-  expect("arriv\xc3\xa9" "e BOXUM cinq", "arriv\xc3\xa9" "e BOXUM5");
+  expect("arriv\xc3\xa9"
+         "e BOXUM cinq",
+         "arriv\xc3\xa9"
+         "e BOXUM5");
   expect("after departure two", "after departure two");
   expect("CYOW four, departure", "CYOW four, departure");
 

@@ -49,8 +49,7 @@ Typeface load_typeface(const std::filesystem::path &inter_dir,
 
 // --- text ----------------------------------------------------------------------
 
-ImVec2 measure(ImFont *font, float size, const std::string &text,
-               float wrap = 0.0f);
+ImVec2 measure(ImFont *font, float size, const std::string &text, float wrap = 0.0f);
 
 // Draws `value`; with a `shadow` colour, a copy one pixel down first, for text
 // with no glass behind it.
@@ -58,29 +57,26 @@ void text(ImDrawList *draw, ImFont *font, float size, ImVec2 pos, ImU32 colour,
           const std::string &value, ImU32 shadow = 0, float wrap = 0.0f);
 
 // Cuts `value` to fit `width`, ending it with an ellipsis.
-std::string fit(ImFont *font, float size, const std::string &value,
-                float width);
+std::string fit(ImFont *font, float size, const std::string &value, float width);
 
 // Text with CSS letter-spacing: `tracking` em added after every glyph.
-float tracked_width(const Typeface &face, ImFont *font, float size,
-                    const std::string &value, float tracking);
-void tracked_text(ImDrawList *draw, const Typeface &face, ImFont *font,
-                  float size, ImVec2 pos, ImU32 colour,
-                  const std::string &value, float tracking, ImU32 shadow = 0);
+float tracked_width(const Typeface &face, ImFont *font, float size, const std::string &value,
+                    float tracking);
+void tracked_text(ImDrawList *draw, const Typeface &face, ImFont *font, float size, ImVec2 pos,
+                  ImU32 colour, const std::string &value, float tracking, ImU32 shadow = 0);
 
 // Word-wraps `value` to `width`, a line per entry, so each can be set on a
 // CSS line height rather than the font's own.
-std::vector<std::string> wrap_lines(ImFont *font, float size,
-                                    const std::string &value, float width);
+std::vector<std::string> wrap_lines(ImFont *font, float size, const std::string &value,
+                                    float width);
 
 std::string upper(std::string text);
 
 // --- shapes ----------------------------------------------------------------------
 
 // A rounded rectangle's outline in dashes, as CSS's border-style: dashed.
-void dashed_rect(ImDrawList *draw, ImVec2 min, ImVec2 max, ImU32 colour,
-                 float rounding, ImDrawFlags corners, float dash = 4.0f,
-                 float gap = 3.0f);
+void dashed_rect(ImDrawList *draw, ImVec2 min, ImVec2 max, ImU32 colour, float rounding,
+                 ImDrawFlags corners, float dash = 4.0f, float gap = 3.0f);
 
 // --- icons: Material Symbols' shapes, drawn in a box -------------------------
 

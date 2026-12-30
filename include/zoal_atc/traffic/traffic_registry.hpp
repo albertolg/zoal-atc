@@ -36,8 +36,7 @@ public:
     std::vector<Identity> relabelled; // callsign changed only
     std::vector<std::string> removed;
     [[nodiscard]] bool empty() const {
-      return added.empty() && remodelled.empty() && relabelled.empty() &&
-             removed.empty();
+      return added.empty() && remodelled.empty() && relabelled.empty() && removed.empty();
     }
   };
 
@@ -55,8 +54,7 @@ public:
   // track that named no delay of its own.
   [[nodiscard]] double render_time(double local_time_s) const;
 
-  [[nodiscard]] std::optional<Sample> state(const std::string &id,
-                                            double local_time_s) const;
+  [[nodiscard]] std::optional<Sample> state(const std::string &id, double local_time_s) const;
 
   void for_each(const std::function<void(const Identity &)> &fn) const;
 
@@ -75,8 +73,7 @@ private:
     std::optional<double> render_delay_s;
   };
 
-  [[nodiscard]] double render_time(const Track &track,
-                                   double local_time_s) const;
+  [[nodiscard]] double render_time(const Track &track, double local_time_s) const;
 
   Config config_;
   ClockSync clock_;

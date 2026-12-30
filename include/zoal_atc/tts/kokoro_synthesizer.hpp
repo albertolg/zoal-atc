@@ -47,8 +47,7 @@ public:
   KokoroSynthesizer(const KokoroSynthesizer &) = delete;
   KokoroSynthesizer &operator=(const KokoroSynthesizer &) = delete;
 
-  Audio synthesize(const std::string &text, int speaker,
-                   const std::string &language) override;
+  Audio synthesize(const std::string &text, int speaker, const std::string &language) override;
   int speakers() const override { return speakers_; }
   void warm() override;
 
@@ -90,6 +89,6 @@ private:
   Engine &engine_for(const std::string &language, const CatalogueVoice &voice);
 };
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts
 
-#endif  // ZOAL_ATC_TTS_KOKORO_SYNTHESIZER_HPP
+#endif // ZOAL_ATC_TTS_KOKORO_SYNTHESIZER_HPP

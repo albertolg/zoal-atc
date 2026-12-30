@@ -2,8 +2,7 @@
 
 namespace zoal_atc::traffic {
 
-TrafficRegistry::Changes TrafficRegistry::apply(const TrafficFrame &frame,
-                                                double local_time_s) {
+TrafficRegistry::Changes TrafficRegistry::apply(const TrafficFrame &frame, double local_time_s) {
   Changes changes;
   if (frame.server_time_s > 0.0) {
     clock_.observe(frame.server_time_s, local_time_s);
@@ -16,8 +15,7 @@ TrafficRegistry::Changes TrafficRegistry::apply(const TrafficFrame &frame,
     }
     auto found = tracks_.find(who.id);
     if (found == tracks_.end()) {
-      Track track{who, TrackSmoother(config_.smoother), local_time_s,
-                  target.render_delay_s};
+      Track track{who, TrackSmoother(config_.smoother), local_time_s, target.render_delay_s};
       track.smoother.add(target.sample);
       tracks_.emplace(who.id, std::move(track));
       changes.added.push_back(who);
@@ -63,24 +61,20 @@ double TrafficRegistry::render_time(double local_time_s) const {
   return clock_.server_time(local_time_s) - config_.interpolation_delay_s;
 }
 
-double TrafficRegistry::render_time(const Track &track,
-                                    double local_time_s) const {
+double TrafficRegistry::render_time(const Track &track, double local_time_s) const {
   return clock_.server_time(local_time_s) -
          track.render_delay_s.value_or(config_.interpolation_delay_s);
 }
 
-std::optional<Sample> TrafficRegistry::state(const std::string &id,
-                                             double local_time_s) const {
+std::optional<Sample> TrafficRegistry::state(const std::string &id, double local_time_s) const {
   auto found = tracks_.find(id);
   if (found == tracks_.end() || !clock_.synced()) {
     return std::nullopt;
   }
-  return found->second.smoother.evaluate(
-      render_time(found->second, local_time_s));
+  return found->second.smoother.evaluate(render_time(found->second, local_time_s));
 }
 
-void TrafficRegistry::for_each(
-    const std::function<void(const Identity &)> &fn) const {
+void TrafficRegistry::for_each(const std::function<void(const Identity &)> &fn) const {
   for (const auto &[id, track] : tracks_) {
     fn(track.identity);
   }

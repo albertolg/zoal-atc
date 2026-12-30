@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/transport/bounded_queue.hpp"
 
 #include <cstdlib>
@@ -5,16 +6,11 @@
 #include <iostream>
 #include <string>
 
+using test::require;
+
 using zoal_atc::transport::push_bounded;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
-    std::exit(1);
-  }
-}
 
 void under_the_cap_nothing_is_discarded() {
   std::deque<int> queue;

@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/weather/metar.hpp"
 
 #include <cstdlib>
@@ -6,23 +7,17 @@
 #include <iostream>
 #include <string>
 
+using test::require;
+
 using namespace zoal_atc::weather;
 namespace fs = std::filesystem;
 
 namespace {
 
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
-
 void require_contains(const std::string &haystack, const std::string &needle,
                       const std::string &message) {
   require(haystack.find(needle) != std::string::npos,
-          message + " (missing `" + needle + "` in `" +
-              haystack.substr(0, 200) + "`)");
+          message + " (missing `" + needle + "` in `" + haystack.substr(0, 200) + "`)");
 }
 
 struct TempRoot {
@@ -45,10 +40,8 @@ struct TempRoot {
 
 void root_resolves_from_plugin_subdirectory() {
   TempRoot tmp;
-  tmp.write(fs::path("Output") / "real weather" / "metar-2026-07-03-11.txt",
-            "KPAO 031100Z\n");
-  const fs::path plugin_dir =
-      tmp.root / "Resources" / "plugins" / "zoal-atc" / "mac_x64";
+  tmp.write(fs::path("Output") / "real weather" / "metar-2026-07-03-11.txt", "KPAO 031100Z\n");
+  const fs::path plugin_dir = tmp.root / "Resources" / "plugins" / "zoal-atc" / "mac_x64";
   fs::create_directories(plugin_dir);
 
   require(resolve_xplane_root(plugin_dir.string()) == tmp.root.string(),

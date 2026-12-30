@@ -17,13 +17,13 @@ extern const char *const kFlightsColumns;
 
 // LoggedFlight is one row of flights.csv.
 struct LoggedFlight {
-  std::string date;  // "YYYY-MM-DD", UTC
+  std::string date; // "YYYY-MM-DD", UTC
   std::string callsign;
   std::string aircraft_type;
   std::string registration;
   std::string from;
   std::string to;
-  std::string out;  // "HH:MMZ", as are the rest; empty when it never happened
+  std::string out; // "HH:MMZ", as are the rest; empty when it never happened
   std::string off;
   std::string on;
   std::string in;
@@ -35,8 +35,8 @@ struct LoggedFlight {
   double distance_nm = 0.0;
   double fuel_used_kg = 0.0;
   double max_altitude_ft = 0.0;
-  std::string log;        // its radio log's file name; empty when it has none
-  bool log_kept = false;  // whether that file is still there (gui::Logbook)
+  std::string log;       // its radio log's file name; empty when it has none
+  bool log_kept = false; // whether that file is still there (gui::Logbook)
   // Days since 1970-01-01, or nullopt for a date this cannot read: a pilot may
   // have edited the file.
   std::optional<std::int64_t> day;
@@ -99,9 +99,9 @@ struct LogbookStats {
   // Days for 30 days, months for a year, and months or, past two years, years
   // for all of it.
   std::vector<FlightBar> bars;
-  std::vector<FlightShare> aircraft;  // most time first
-  std::vector<FlightShare> airports;  // most flights first, left or landed at
-  std::vector<LoggedFlight> flights;  // newest first
+  std::vector<FlightShare> aircraft; // most time first
+  std::vector<FlightShare> airports; // most flights first, left or landed at
+  std::vector<LoggedFlight> flights; // newest first
 };
 
 // logbook_stats adds up flights as of `today`, a day since 1970-01-01.

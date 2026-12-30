@@ -34,7 +34,8 @@ console-side work.
 
 ## Working
 
-- `make gate` must pass before you call work done (core tests).
+- `make gate` must pass before you call work done (lint, then the core tests).
+  `make format` fixes formatting.
 - `make plugin` must still build after any change to `src/xplane`.
 - **Use qwen offload for implementation.** Claude designs: interfaces,
   skeletons, and per-file specs in `.qwen-offload/specs/`. The local qwen3

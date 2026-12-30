@@ -4,13 +4,13 @@
 #include "zoal_atc/transport/reconnect_gate.hpp"
 
 #include <atomic>
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <mutex>
 #include <string>
-#include <vector>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace zoal_atc::transport {
 
@@ -63,9 +63,7 @@ struct WebSocketStatus {
   std::string message;
 
   static WebSocketStatus success() { return {true, {}}; }
-  static WebSocketStatus failure(std::string reason) {
-    return {false, std::move(reason)};
-  }
+  static WebSocketStatus failure(std::string reason) { return {false, std::move(reason)}; }
 };
 
 class TextMessageSink {
@@ -78,7 +76,7 @@ public:
 class WebSocketClient : public TextMessageSink {
 public:
   explicit WebSocketClient(WebSocketEndpoint endpoint = {});
-  ~WebSocketClient();
+  ~WebSocketClient() override;
 
   WebSocketClient(const WebSocketClient &) = delete;
   WebSocketClient &operator=(const WebSocketClient &) = delete;
@@ -111,9 +109,7 @@ public:
   // it used to take is held across a blocking dial — so with the console away,
   // X-Plane's frame loop stalled for as long as the OS took to give up on the
   // connect. Reported as "massive lag" in flight on 2026-08-17.
-  [[nodiscard]] bool connected() const {
-    return connected_.load(std::memory_order_acquire);
-  }
+  [[nodiscard]] bool connected() const { return connected_.load(std::memory_order_acquire); }
   // Counts successful connects. A socket that drops and is re-dialled between
   // two looks at connected() still reads as up both times, but it is a new
   // connection: the console has forgotten everything the old one asked for.
@@ -126,10 +122,8 @@ public:
 
 private:
   [[nodiscard]] WebSocketStatus connect_locked();
-  [[nodiscard]] WebSocketStatus recv_exact(std::uint8_t *data,
-                                           std::size_t size);
-  [[nodiscard]] WebSocketStatus send_all_locked(const std::uint8_t *data,
-                                                std::size_t size);
+  [[nodiscard]] WebSocketStatus recv_exact(std::uint8_t *data, std::size_t size);
+  [[nodiscard]] WebSocketStatus send_all_locked(const std::uint8_t *data, std::size_t size);
   [[nodiscard]] WebSocketStatus send_text_locked(std::string_view payload);
   // Introduces this installation to the console as the first frame of every
   // connection, so a reconnect re-attributes the socket too (phase22 M1).

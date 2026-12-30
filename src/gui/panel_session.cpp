@@ -16,29 +16,13 @@ namespace {
 using transport::json_array_elements;
 using transport::json_escape;
 using transport::json_raw_field;
-using transport::json_unquote;
+using transport::json_top_bool;
+using transport::json_top_string;
 
 // Messages drained per frame. The bridge caps the queue; this caps the work.
 constexpr std::size_t kMaxMessagesPerPump = 64;
 
-// Top-level fields only: an envelope wraps a console payload with keys of its
-// own ("kind" in a comm_log entry), which must not answer for the envelope.
-std::optional<std::string> top_string(const std::string &json,
-                                      std::string_view key) {
-  const auto raw = json_raw_field(json, key);
-  if (!raw.has_value()) {
-    return std::nullopt;
-  }
-  return json_unquote(*raw);
-}
-
-bool top_bool(const std::string &json, std::string_view key) {
-  const auto raw = json_raw_field(json, key);
-  return raw.has_value() && *raw == "true";
-}
-
-std::optional<double> top_number(const std::string &json,
-                                 std::string_view key) {
+std::optional<double> top_number(const std::string &json, std::string_view key) {
   const auto raw = json_raw_field(json, key);
   if (!raw.has_value() || raw->empty()) {
     return std::nullopt;
@@ -53,9 +37,7 @@ std::optional<double> top_number(const std::string &json,
 
 std::uint64_t top_uint(const std::string &json, std::string_view key) {
   const auto value = top_number(json, key);
-  return value.has_value() && *value > 0.0
-             ? static_cast<std::uint64_t>(std::llround(*value))
-             : 0U;
+  return value.has_value() && *value > 0.0 ? static_cast<std::uint64_t>(std::llround(*value)) : 0U;
 }
 
 bool is_object(const std::string &json) {
@@ -68,8 +50,7 @@ bool is_object(const std::string &json) {
   return false;
 }
 
-std::string request_json(const std::string &action,
-                         const std::string &payload_json) {
+std::string request_json(const std::string &action, const std::string &payload_json) {
   std::string out = R"({"action":")" + json_escape(action) + "\"";
   if (!payload_json.empty()) {
     out += R"(,"payload":)" + payload_json;
@@ -77,9 +58,7 @@ std::string request_json(const std::string &action,
   return out + "}";
 }
 
-std::string quoted(const std::string &value) {
-  return "\"" + json_escape(value) + "\"";
-}
+std::string quoted(const std::string &value) { return "\"" + json_escape(value) + "\""; }
 
 // Only a line stamped with when it was said can be recognised again: two
 // unstamped lines with the same words may genuinely be two transmissions.
@@ -88,8 +67,7 @@ bool holds(const std::vector<HudEntry> &log, const HudEntry &entry) {
     return false;
   }
   for (const HudEntry &held : log) {
-    if (held.at == entry.at && held.kind == entry.kind &&
-        held.text == entry.text) {
+    if (held.at == entry.at && held.kind == entry.kind && held.text == entry.text) {
       return true;
     }
   }
@@ -122,23 +100,16 @@ std::string fixed3(double value) {
 
 } // namespace
 
-std::string format_frequency(double mhz) {
-  return mhz != 0.0 ? fixed3(mhz) : kUnknown;
-}
+std::string format_frequency(double mhz) { return mhz != 0.0 ? fixed3(mhz) : kUnknown; }
 
-std::string format_standby(double mhz) {
-  return mhz != 0.0 ? tr("sby ") + fixed3(mhz) : "";
-}
+std::string format_standby(double mhz) { return mhz != 0.0 ? tr("sby ") + fixed3(mhz) : ""; }
 
 std::string format_altitude(const PanelTelemetry &telemetry) {
-  return telemetry.on_ground
-             ? tr("on ground")
-             : format_thousands(telemetry.altitude_ft_msl) + " ft";
+  return telemetry.on_ground ? tr("on ground")
+                             : format_thousands(telemetry.altitude_ft_msl) + " ft";
 }
 
-std::string format_groundspeed(double knots) {
-  return std::to_string(std::llround(knots)) + " kt";
-}
+std::string format_groundspeed(double knots) { return std::to_string(std::llround(knots)) + " kt"; }
 
 // An absent or stale feed is neither occupied nor clear: a bare count when
 // surveillance is not current would read as "no traffic", which is the one
@@ -147,8 +118,7 @@ std::string format_traffic(const PanelTelemetry &telemetry) {
   if (telemetry.surveillance == "current") {
     return std::to_string(telemetry.traffic_count) + tr(" contacts");
   }
-  return telemetry.surveillance.empty() ? tr("unavailable")
-                                        : telemetry.surveillance;
+  return telemetry.surveillance.empty() ? tr("unavailable") : telemetry.surveillance;
 }
 
 std::string format_facility_count(std::int64_t count) {
@@ -161,8 +131,7 @@ std::string format_plan_route(const std::optional<PanelFlightPlan> &plan) {
   }
   std::string route = plan->origin;
   if (!plan->destination.empty()) {
-    route += route.empty() ? plan->destination
-                           : " \xE2\x86\x92 " + plan->destination; // an arrow
+    route += route.empty() ? plan->destination : " \xE2\x86\x92 " + plan->destination; // an arrow
   }
   return route.empty() ? tr("filed") : route;
 }
@@ -202,9 +171,8 @@ std::string describe_link(const PanelLink &link) {
   if (!link.subscribed) {
     return tr("subscribing");
   }
-  return link.pending > 0
-             ? tr("connected (") + std::to_string(link.pending) + tr(" in flight)")
-             : tr("connected");
+  return link.pending > 0 ? tr("connected (") + std::to_string(link.pending) + tr(" in flight)")
+                          : tr("connected");
 }
 
 std::optional<double> parse_frequency(const std::string &text) {
@@ -229,12 +197,12 @@ std::optional<PanelTelemetry> parse_panel_telemetry(const std::string &json) {
   t.standby_mhz = top_number(json, "standbyMhz").value_or(0.0);
   t.altitude_ft_msl = top_number(json, "altitudeFtMsl").value_or(0.0);
   t.groundspeed_kts = top_number(json, "groundspeedKts").value_or(0.0);
-  t.on_ground = top_bool(json, "onGround");
-  t.paused = top_bool(json, "paused");
-  t.airport = top_string(json, "airport").value_or("");
-  t.surveillance = top_string(json, "surveillance").value_or("");
-  t.traffic_count = static_cast<std::int64_t>(
-      std::llround(top_number(json, "trafficCount").value_or(0.0)));
+  t.on_ground = json_top_bool(json, "onGround");
+  t.paused = json_top_bool(json, "paused");
+  t.airport = json_top_string(json, "airport").value_or("");
+  t.surveillance = json_top_string(json, "surveillance").value_or("");
+  t.traffic_count =
+      static_cast<std::int64_t>(std::llround(top_number(json, "trafficCount").value_or(0.0)));
   return t;
 }
 
@@ -243,12 +211,12 @@ std::optional<PanelFlightPlan> parse_panel_flight_plan(const std::string &json) 
     return std::nullopt;
   }
   PanelFlightPlan plan;
-  plan.has_plan = top_bool(json, "hasPlan");
-  plan.origin = top_string(json, "origin").value_or("");
-  plan.destination = top_string(json, "destination").value_or("");
-  plan.aircraft_icao = top_string(json, "aircraftIcao").value_or("");
-  plan.route = top_string(json, "route").value_or("");
-  plan.first_fix = top_string(json, "firstFix").value_or("");
+  plan.has_plan = json_top_bool(json, "hasPlan");
+  plan.origin = json_top_string(json, "origin").value_or("");
+  plan.destination = json_top_string(json, "destination").value_or("");
+  plan.aircraft_icao = json_top_string(json, "aircraftIcao").value_or("");
+  plan.route = json_top_string(json, "route").value_or("");
+  plan.first_fix = json_top_string(json, "firstFix").value_or("");
   plan.cruise_alt_ft = top_number(json, "cruiseAltFt").value_or(0.0);
   return plan;
 }
@@ -297,11 +265,9 @@ void PanelSession::pump(std::uint64_t steady_ms, std::int64_t wall_ms) {
     // the handler that answers is installed.
     settings_asked_ = true;
     send("settings", "", Pending{Request::settings_read, &local_}, steady_ms);
-    send("connection_settings", "", Pending{Request::connection_read, &local_},
-         steady_ms);
+    send("connection_settings", "", Pending{Request::connection_read, &local_}, steady_ms);
   }
-  for (const JsMessage &message :
-       bridge_.take_js_messages(kMaxMessagesPerPump, GuiView::panel)) {
+  for (const JsMessage &message : bridge_.take_js_messages(kMaxMessagesPerPump, GuiView::panel)) {
     handle(message.payload, wall_ms, steady_ms);
   }
   if (armed_ && wall_ms - armed_at_ms_ >= kPanelArmedMs) {
@@ -311,7 +277,7 @@ void PanelSession::pump(std::uint64_t steady_ms, std::int64_t wall_ms) {
 }
 
 void PanelSession::on_settings_changed(const std::string &payload_json) {
-  if (const auto theme = top_string(payload_json, "theme")) {
+  if (const auto theme = json_top_string(payload_json, "theme")) {
     theme_ = hud_theme_from_name(*theme);
   }
 }
@@ -357,9 +323,7 @@ void PanelSession::tune(const std::string &text, std::uint64_t steady_ms) {
     return;
   }
   // Answered by the plugin, which writes COM1's active frequency dataref.
-  send("tune_radio",
-       R"({"mhz":)" + transport::json_number(*mhz) +
-           R"(,"com":1,"target":"active"})",
+  send("tune_radio", R"({"mhz":)" + transport::json_number(*mhz) + R"(,"com":1,"target":"active"})",
        Pending{Request::tune, &home_}, steady_ms);
 }
 
@@ -368,38 +332,34 @@ void PanelSession::transmit(const std::string &text, std::uint64_t steady_ms) {
     // Send is shut while the channel is busy, and the line is kept.
     return;
   }
-  send("submit_text", R"({"text":)" + quoted(text) + "}",
-       Pending{Request::transmit, &home_}, steady_ms);
+  send("submit_text", R"({"text":)" + quoted(text) + "}", Pending{Request::transmit, &home_},
+       steady_ms);
 }
 
 void PanelSession::import_plan(std::uint64_t steady_ms) {
   // One press, no typing: the console already remembers this aircraft's pilot
   // ID, and a pilot who wants their plan on the panel should not have to visit
   // Settings to say so.
-  send("refresh_flight_plan", R"({"pilotId":""})",
-       Pending{Request::import_plan, &home_}, steady_ms);
+  send("refresh_flight_plan", R"({"pilotId":""})", Pending{Request::import_plan, &home_},
+       steady_ms);
 }
 
-void PanelSession::press_new_flight(std::uint64_t steady_ms,
-                                    std::int64_t wall_ms) {
+void PanelSession::press_new_flight(std::uint64_t steady_ms, std::int64_t wall_ms) {
   if (!armed_) {
     armed_ = true;
     armed_at_ms_ = wall_ms;
     return;
   }
   armed_ = false;
-  send("end_flight_session", "", Pending{Request::end_flight, &home_},
-       steady_ms);
+  send("end_flight_session", "", Pending{Request::end_flight, &home_}, steady_ms);
 }
 
-void PanelSession::save_token(const std::string &token,
-                              std::uint64_t steady_ms) {
+void PanelSession::save_token(const std::string &token, std::uint64_t steady_ms) {
   send("save_connection_settings", R"({"token":)" + quoted(token) + "}",
        Pending{Request::save_token, &local_}, steady_ms);
 }
 
-void PanelSession::save_pilot_id(const std::string &pilot_id,
-                                 std::uint64_t steady_ms) {
+void PanelSession::save_pilot_id(const std::string &pilot_id, std::uint64_t steady_ms) {
   send("save_settings", R"({"simbriefPilotId":)" + quoted(pilot_id) + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
@@ -407,9 +367,8 @@ void PanelSession::save_pilot_id(const std::string &pilot_id,
 void PanelSession::pick_theme(HudTheme theme, std::uint64_t steady_ms) {
   Pending pending{Request::save_theme, &local_, theme_};
   theme_ = theme;
-  send("save_settings",
-       R"({"theme":")" + std::string(hud_theme_name(theme)) + R"("})",
-       pending, steady_ms);
+  send("save_settings", R"({"theme":")" + std::string(hud_theme_name(theme)) + R"("})", pending,
+       steady_ms);
 }
 
 void PanelSession::pick_voice(std::uint64_t voice, std::uint64_t steady_ms) {
@@ -442,64 +401,54 @@ void PanelSession::set_fuel_in_lb(bool in_lb, std::uint64_t steady_ms) {
 }
 
 void PanelSession::set_auto_readback(bool on, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"autoReadback":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"autoReadback":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_hud_typing(bool on, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"hudTyping":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"hudTyping":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_hud_transcript(bool on, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"hudTranscript":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"hudTranscript":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_hud_overheard(bool on, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"hudOverheard":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"hudOverheard":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_radio_own_only(bool on, std::uint64_t steady_ms) {
   radio_own_only_ = on; // at once: the log is redrawn before the plugin answers
-  send("save_settings",
-       std::string(R"({"radioOwnOnly":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"radioOwnOnly":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_group_flight(bool on, std::uint64_t steady_ms) {
   group_flight_ = on; // at once: the pill is redrawn before the plugin answers
-  send("save_settings",
-       std::string(R"({"groupFlight":)") + (on ? "true" : "false") + "}",
+  send("save_settings", std::string(R"({"groupFlight":)") + (on ? "true" : "false") + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
-void PanelSession::save_own_callsign(const std::string &callsign,
-                                     std::uint64_t steady_ms) {
+void PanelSession::save_own_callsign(const std::string &callsign, std::uint64_t steady_ms) {
   send("save_settings", R"({"ownCallsign":)" + quoted(callsign) + "}",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_hud_mode(HudMode mode, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"hudMode":")") + hud_mode_name(mode) + R"("})",
+  send("save_settings", std::string(R"({"hudMode":")") + hud_mode_name(mode) + R"("})",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_hud_layout(HudLayout layout, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"hudLayout":")") + hud_layout_name(layout) + R"("})",
+  send("save_settings", std::string(R"({"hudLayout":")") + hud_layout_name(layout) + R"("})",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
 void PanelSession::set_label_mode(LabelMode mode, std::uint64_t steady_ms) {
-  send("save_settings",
-       std::string(R"({"labelMode":")") + label_mode_name(mode) + R"("})",
+  send("save_settings", std::string(R"({"labelMode":")") + label_mode_name(mode) + R"("})",
        Pending{Request::save_settings, &local_}, steady_ms);
 }
 
@@ -544,15 +493,13 @@ void PanelSession::import_now(std::uint64_t steady_ms) {
   // Named rather than left to the console: a console only learns a changed ID
   // on the next connection, and sending it means an import works the moment
   // it is saved.
-  send("refresh_flight_plan",
-       R"({"pilotId":)" + quoted(simbrief_pilot_id_) + "}",
+  send("refresh_flight_plan", R"({"pilotId":)" + quoted(simbrief_pilot_id_) + "}",
        Pending{Request::import_plan, &settings_}, steady_ms);
 }
 
 // --- the bridge -------------------------------------------------------------------
 
-void PanelSession::send(const std::string &action,
-                        const std::string &payload_json, Pending pending,
+void PanelSession::send(const std::string &action, const std::string &payload_json, Pending pending,
                         std::uint64_t steady_ms) {
   PanelRunner *runner = pending.runner;
   if (runner != nullptr) {
@@ -564,11 +511,11 @@ void PanelSession::send(const std::string &action,
     }
     return;
   }
-  const SubmitResult result = bridge_.submit(request_json(action, payload_json),
-                                             steady_ms, GuiView::panel);
+  const SubmitResult result =
+      bridge_.submit(request_json(action, payload_json), steady_ms, GuiView::panel);
   if (!result.accepted) {
     if (runner != nullptr) {
-      runner->error = top_string(result.ack_json, "error").value_or("refused");
+      runner->error = json_top_string(result.ack_json, "error").value_or("refused");
     }
     if (pending.kind == Request::save_theme) {
       theme_ = pending.previous_theme;
@@ -588,7 +535,7 @@ void PanelSession::send(const std::string &action,
 
 void PanelSession::handle(const std::string &envelope, std::int64_t wall_ms,
                           std::uint64_t steady_ms) {
-  const auto kind = top_string(envelope, "kind");
+  const auto kind = json_top_string(envelope, "kind");
   if (!kind.has_value()) {
     return;
   }
@@ -601,11 +548,10 @@ void PanelSession::handle(const std::string &envelope, std::int64_t wall_ms,
   }
 }
 
-void PanelSession::handle_status(const std::string &envelope,
-                                 std::uint64_t steady_ms) {
+void PanelSession::handle_status(const std::string &envelope, std::uint64_t steady_ms) {
   const PanelLink previous = link_;
-  link_.connected = top_bool(envelope, "connected");
-  link_.subscribed = top_bool(envelope, "subscribed");
+  link_.connected = json_top_bool(envelope, "connected");
+  link_.subscribed = json_top_bool(envelope, "subscribed");
   link_.pending = top_uint(envelope, "pending");
   link_.dropped_events = top_uint(envelope, "dropped_events");
 
@@ -630,9 +576,8 @@ void PanelSession::handle_status(const std::string &envelope,
   }
 }
 
-void PanelSession::handle_event(const std::string &envelope,
-                                std::int64_t wall_ms) {
-  const auto event = top_string(envelope, "event");
+void PanelSession::handle_event(const std::string &envelope, std::int64_t wall_ms) {
+  const auto event = json_top_string(envelope, "event");
   const auto payload = json_raw_field(envelope, "payload");
   if (!event.has_value() || !payload.has_value()) {
     return;
@@ -648,14 +593,14 @@ void PanelSession::handle_event(const std::string &envelope,
     }
   } else if (*event == "flight_snapshot") {
     if (is_object(*payload)) {
-      has_flight_ = top_bool(*payload, "hasSession");
-      callsign_ = top_string(*payload, "callsign").value_or("");
-      lifecycle_ = top_string(*payload, "lifecycle").value_or("");
+      has_flight_ = json_top_bool(*payload, "hasSession");
+      callsign_ = json_top_string(*payload, "callsign").value_or("");
+      lifecycle_ = json_top_string(*payload, "lifecycle").value_or("");
     }
   } else if (*event == "facility_snapshot") {
     if (is_object(*payload)) {
-      facility_count_ = static_cast<std::int64_t>(
-          std::llround(top_number(*payload, "count").value_or(0.0)));
+      facility_count_ =
+          static_cast<std::int64_t>(std::llround(top_number(*payload, "count").value_or(0.0)));
     }
   } else if (*event == "flight_plan") {
     if (auto plan = parse_panel_flight_plan(*payload)) {
@@ -672,13 +617,12 @@ void PanelSession::handle_response(const std::string &envelope) {
   }
   const Pending pending = found->second;
   pending_.erase(found);
-  const bool ok = top_bool(envelope, "ok");
+  const bool ok = json_top_bool(envelope, "ok");
   const std::string payload = json_raw_field(envelope, "payload").value_or("null");
   if (pending.runner != nullptr) {
-    pending.runner->in_flight =
-        pending.runner->in_flight > 0 ? pending.runner->in_flight - 1 : 0;
+    pending.runner->in_flight = pending.runner->in_flight > 0 ? pending.runner->in_flight - 1 : 0;
     if (!ok) {
-      pending.runner->error = top_string(envelope, "error").value_or("");
+      pending.runner->error = json_top_string(envelope, "error").value_or("");
       if (pending.runner->error.empty()) {
         pending.runner->error = tr("the request was refused");
       }
@@ -740,18 +684,18 @@ void PanelSession::apply_settings(const std::string &payload_json) {
     return;
   }
   settings_loaded_ = true;
-  simbrief_pilot_id_ = top_string(payload_json, "simbriefPilotId").value_or("");
+  simbrief_pilot_id_ = json_top_string(payload_json, "simbriefPilotId").value_or("");
   if (const auto voice = json_raw_field(payload_json, "myVoice")) {
     my_voice_ = std::strtoull(voice->c_str(), nullptr, 10);
   }
-  if (const auto language = top_string(payload_json, "language")) {
+  if (const auto language = json_top_string(payload_json, "language")) {
     language_ = *language == "es" || *language == "fr" || *language == "it" ? *language : "en";
     set_ui_language(language_);
   }
   if (const auto keep = json_raw_field(payload_json, "logbookKeep")) {
     logbook_keep_ = std::strtoull(keep->c_str(), nullptr, 10);
   }
-  if (const auto unit = top_string(payload_json, "fuelUnit")) {
+  if (const auto unit = json_top_string(payload_json, "fuelUnit")) {
     fuel_in_lb_ = *unit == "lb";
   }
   if (const auto on = json_raw_field(payload_json, "autoReadback")) {
@@ -772,34 +716,34 @@ void PanelSession::apply_settings(const std::string &payload_json) {
   if (const auto on = json_raw_field(payload_json, "groupFlight")) {
     group_flight_ = *on == "true";
   }
-  if (const auto own = top_string(payload_json, "ownCallsign")) {
+  if (const auto own = json_top_string(payload_json, "ownCallsign")) {
     own_callsign_ = *own;
   }
-  if (const auto mode = top_string(payload_json, "hudMode")) {
+  if (const auto mode = json_top_string(payload_json, "hudMode")) {
     hud_mode_ = hud_mode_from_name(*mode);
   }
-  if (const auto layout = top_string(payload_json, "hudLayout")) {
+  if (const auto layout = json_top_string(payload_json, "hudLayout")) {
     hud_layout_ = hud_layout_from_name(*layout);
   }
-  if (const auto mode = top_string(payload_json, "labelMode")) {
+  if (const auto mode = json_top_string(payload_json, "labelMode")) {
     label_mode_ = label_mode_from_name(*mode);
   }
   const auto size = [](const std::string &value) {
     return value == "medium" || value == "large" ? value : std::string("small");
   };
-  if (const auto model = top_string(payload_json, "sttModel")) {
+  if (const auto model = json_top_string(payload_json, "sttModel")) {
     stt_model_ = size(*model);
   }
-  if (const auto model = top_string(payload_json, "sttModelInUse")) {
+  if (const auto model = json_top_string(payload_json, "sttModelInUse")) {
     stt_model_in_use_ = size(*model);
   }
-  if (const auto device = top_string(payload_json, "sttDevice")) {
+  if (const auto device = json_top_string(payload_json, "sttDevice")) {
     stt_device_ = *device == "cpu" ? "cpu" : "gpu";
   }
   if (const auto gpu = json_raw_field(payload_json, "sttGpu")) {
     stt_gpu_ = *gpu == "true";
   }
-  if (const auto theme = top_string(payload_json, "theme")) {
+  if (const auto theme = json_top_string(payload_json, "theme")) {
     theme_ = hud_theme_from_name(*theme);
   }
   // The four that were only in the file. Each is clamped here as well as in the
@@ -811,7 +755,7 @@ void PanelSession::apply_settings(const std::string &payload_json) {
       hud_scale_ = std::clamp(parsed, 0.5, 3.0);
     }
   }
-  if (const auto lights = top_string(payload_json, "taxiLights")) {
+  if (const auto lights = json_top_string(payload_json, "taxiLights")) {
     taxi_lights_ = *lights == "matching" || *lights == "off" ? *lights : "always";
   }
   if (const auto pulse = json_raw_field(payload_json, "taxiPulse")) {
@@ -820,7 +764,7 @@ void PanelSession::apply_settings(const std::string &payload_json) {
       taxi_pulse_ = parsed == 0.0 ? 0.0 : std::clamp(parsed, 0.5, 60.0);
     }
   }
-  if (const auto id = top_string(payload_json, "clientId")) {
+  if (const auto id = json_top_string(payload_json, "clientId")) {
     client_id_ = *id;
   }
   ++settings_revision_;
@@ -831,8 +775,8 @@ void PanelSession::apply_connection(const std::string &payload_json) {
     return;
   }
   connection_loaded_ = true;
-  token_ = top_string(payload_json, "token").value_or("");
-  console_url_ = top_string(payload_json, "url").value_or("");
+  token_ = json_top_string(payload_json, "token").value_or("");
+  console_url_ = json_top_string(payload_json, "url").value_or("");
   ++connection_revision_;
 }
 
@@ -851,8 +795,7 @@ void PanelSession::append_comm(const HudEntry &entry) {
 }
 
 void PanelSession::finish_comm_sync(const std::string &payload_json) {
-  std::vector<HudEntry> since =
-      arrived_during_sync_.value_or(std::vector<HudEntry>{});
+  std::vector<HudEntry> since = arrived_during_sync_.value_or(std::vector<HudEntry>{});
   arrived_during_sync_.reset();
   const auto elements = json_array_elements(payload_json);
   if (!elements.has_value()) {
@@ -877,8 +820,7 @@ void PanelSession::finish_comm_sync(const std::string &payload_json) {
 
 void PanelSession::set_comm(std::vector<HudEntry> entries) {
   if (entries.size() > kPanelCommLimit) {
-    entries.erase(entries.begin(),
-                  entries.end() - static_cast<std::ptrdiff_t>(kPanelCommLimit));
+    entries.erase(entries.begin(), entries.end() - static_cast<std::ptrdiff_t>(kPanelCommLimit));
   }
   if (entries.empty() && comm_.empty()) {
     return;

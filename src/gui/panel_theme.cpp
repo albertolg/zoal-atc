@@ -6,8 +6,7 @@ namespace zoal_atc::gui {
 
 namespace {
 
-constexpr std::array<std::string_view, 3> kThemes = {"graphite", "daylight",
-                                                     "night"};
+constexpr std::array<std::string_view, 3> kThemes = {"graphite", "daylight", "night"};
 
 } // namespace
 

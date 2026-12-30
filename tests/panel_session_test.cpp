@@ -1,3 +1,5 @@
+#include "console_frames.hpp"
+#include "test_support.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
 
 #include "zoal_atc/transport/json_util.hpp"
@@ -8,26 +10,14 @@
 #include <string>
 #include <vector>
 
+using test::expect_eq;
+using test::expect_true;
+using test::g_failures;
+using test::gui_event;
+using test::gui_ok;
+using test::gui_refused;
+
 namespace {
-
-int g_failures = 0;
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
-  ++g_failures;
-}
-
-void expect_str(const std::string &got, const std::string &want,
-                const char *label) {
-  if (got == want) {
-    return;
-  }
-  std::cerr << label << ": got \"" << got << "\", want \"" << want << "\"\n";
-  ++g_failures;
-}
 
 using namespace zoal_atc::gui;
 using zoal_atc::transport::json_string_field;
@@ -35,25 +25,8 @@ using zoal_atc::transport::json_uint_field;
 
 constexpr std::int64_t kWall = 1'794'052'800'000;
 
-std::string gui_event(const std::string &name, const std::string &payload) {
-  return R"({"type":"gui_event","event":")" + name + R"(","payload":)" +
-         payload + "}";
-}
-
-std::string gui_ok(std::uint64_t id, const std::string &payload = "{}") {
-  return R"({"type":"gui_response","request_id":)" + std::to_string(id) +
-         R"(,"ok":true,"payload":)" + payload + "}";
-}
-
-std::string gui_refused(std::uint64_t id, const std::string &error) {
-  return R"({"type":"gui_response","request_id":)" + std::to_string(id) +
-         R"(,"ok":false,"error":")" + error + R"("})";
-}
-
-std::string line(const std::string &kind, const std::string &text,
-                 const std::string &at) {
-  return R"({"kind":")" + kind + R"(","text":")" + text + R"(","at":")" + at +
-         R"("})";
+std::string line(const std::string &kind, const std::string &text, const std::string &at) {
+  return R"({"kind":")" + kind + R"(","text":")" + text + R"(","at":")" + at + R"("})";
 }
 
 // A bridge whose plugin answers the local actions the way xplane_plugin.cpp
@@ -80,77 +53,71 @@ struct Rig {
   PanelSession panel{bridge};
 
   Rig() {
-    bridge.set_local_action(
-        [this](const std::string &action,
-               const std::string &payload) -> std::optional<LocalAnswer> {
-          auto settings = [this] {
-            return R"({"simbriefPilotId":")" + pilot_id + R"(","theme":")" +
-                   theme + R"(","myVoice":)" + std::to_string(my_voice) +
-                   R"(,"autoReadback":)" + (auto_readback ? "true" : "false") +
-                   R"(,"sttModel":")" + stt_model + R"(","sttModelInUse":"small","sttDevice":")" +
-                   stt_device + R"(","sttGpu":true)" +
-                   R"(,"groupFlight":)" + (group_flight ? "true" : "false") +
-                   R"(,"ownCallsign":")" + own_callsign +
-                   R"(","labelMode":")" + label_mode + R"("})";
-          };
-          if (action == "settings") {
-            local.push_back({action, payload});
-            return LocalAnswer{true, settings(), ""};
+    bridge.set_local_action([this](const std::string &action,
+                                   const std::string &payload) -> std::optional<LocalAnswer> {
+      auto settings = [this] {
+        return R"({"simbriefPilotId":")" + pilot_id + R"(","theme":")" + theme + R"(","myVoice":)" +
+               std::to_string(my_voice) + R"(,"autoReadback":)" +
+               (auto_readback ? "true" : "false") + R"(,"sttModel":")" + stt_model +
+               R"(","sttModelInUse":"small","sttDevice":")" + stt_device + R"(","sttGpu":true)" +
+               R"(,"groupFlight":)" + (group_flight ? "true" : "false") + R"(,"ownCallsign":")" +
+               own_callsign + R"(","labelMode":")" + label_mode + R"("})";
+      };
+      if (action == "settings") {
+        local.push_back({action, payload});
+        return LocalAnswer{true, settings(), ""};
+      }
+      if (action == "save_settings") {
+        local.push_back({action, payload});
+        if (const auto t = json_string_field(payload, "theme")) {
+          if (refuse_theme) {
+            return LocalAnswer{false, "null", "could not write"};
           }
-          if (action == "save_settings") {
-            local.push_back({action, payload});
-            if (const auto t = json_string_field(payload, "theme")) {
-              if (refuse_theme) {
-                return LocalAnswer{false, "null", "could not write"};
-              }
-              theme = *t;
-            }
-            if (const auto id = json_string_field(payload, "simbriefPilotId")) {
-              pilot_id = *id;
-            }
-            if (const auto voice = zoal_atc::transport::json_uint_field(payload, "myVoice")) {
-              my_voice = *voice;
-            }
-            if (const auto on = zoal_atc::transport::json_bool_field(payload, "autoReadback")) {
-              auto_readback = *on;
-            }
-            if (const auto model = json_string_field(payload, "sttModel")) {
-              stt_model = *model;
-            }
-            if (const auto device = json_string_field(payload, "sttDevice")) {
-              stt_device = *device;
-            }
-            if (const auto on = zoal_atc::transport::json_bool_field(payload, "groupFlight")) {
-              group_flight = *on;
-            }
-            if (const auto own = json_string_field(payload, "ownCallsign")) {
-              if (refuse_callsign) {
-                return LocalAnswer{false, "null", "could not write"};
-              }
-              own_callsign = *own;
-            }
-            if (const auto mode = json_string_field(payload, "labelMode")) {
-              label_mode = *mode;
-            }
-            return LocalAnswer{true, settings(), ""};
+          theme = *t;
+        }
+        if (const auto id = json_string_field(payload, "simbriefPilotId")) {
+          pilot_id = *id;
+        }
+        if (const auto voice = zoal_atc::transport::json_uint_field(payload, "myVoice")) {
+          my_voice = *voice;
+        }
+        if (const auto on = zoal_atc::transport::json_bool_field(payload, "autoReadback")) {
+          auto_readback = *on;
+        }
+        if (const auto model = json_string_field(payload, "sttModel")) {
+          stt_model = *model;
+        }
+        if (const auto device = json_string_field(payload, "sttDevice")) {
+          stt_device = *device;
+        }
+        if (const auto on = zoal_atc::transport::json_bool_field(payload, "groupFlight")) {
+          group_flight = *on;
+        }
+        if (const auto own = json_string_field(payload, "ownCallsign")) {
+          if (refuse_callsign) {
+            return LocalAnswer{false, "null", "could not write"};
           }
-          if (action == "connection_settings" ||
-              action == "save_connection_settings") {
-            local.push_back({action, payload});
-            if (const auto t = json_string_field(payload, "token")) {
-              token = *t;
-            }
-            return LocalAnswer{true,
-                               R"({"token":")" + token +
-                                   R"(","url":"wss://atc.zoal.app/plugin"})",
-                               ""};
-          }
-          if (action == "tune_radio") {
-            local.push_back({action, payload});
-            return LocalAnswer{true, "{}", ""};
-          }
-          return std::nullopt;
-        });
+          own_callsign = *own;
+        }
+        if (const auto mode = json_string_field(payload, "labelMode")) {
+          label_mode = *mode;
+        }
+        return LocalAnswer{true, settings(), ""};
+      }
+      if (action == "connection_settings" || action == "save_connection_settings") {
+        local.push_back({action, payload});
+        if (const auto t = json_string_field(payload, "token")) {
+          token = *t;
+        }
+        return LocalAnswer{true,
+                           R"({"token":")" + token + R"(","url":"wss://atc.zoal.app/plugin"})", ""};
+      }
+      if (action == "tune_radio") {
+        local.push_back({action, payload});
+        return LocalAnswer{true, "{}", ""};
+      }
+      return std::nullopt;
+    });
   }
 
   struct Sent {
@@ -185,8 +152,7 @@ struct Rig {
     return sent();
   }
 
-  static std::uint64_t id_of(const std::vector<Sent> &items,
-                             const std::string &action) {
+  static std::uint64_t id_of(const std::vector<Sent> &items, const std::string &action) {
     std::uint64_t id = 0;
     for (const Sent &item : items) {
       if (item.what == action) {
@@ -200,38 +166,38 @@ struct Rig {
 void formats_the_readouts() {
   PanelTelemetry t;
   t.altitude_ft_msl = 12345.4;
-  expect_str(format_altitude(t), "12,345 ft", "grouped altitude");
+  expect_eq(format_altitude(t), "12,345 ft", "grouped altitude");
   t.on_ground = true;
-  expect_str(format_altitude(t), "on ground", "on the ground");
-  expect_str(format_thousands(999), "999", "no separator under a thousand");
-  expect_str(format_thousands(1000000), "1,000,000", "two separators");
-  expect_str(format_frequency(118.8), "118.800", "three decimals");
-  expect_str(format_frequency(0.0), kUnknown, "no frequency yet");
-  expect_str(format_standby(121.9), "sby 121.900", "standby");
-  expect_str(format_groundspeed(141.6), "142 kt", "rounded groundspeed");
+  expect_eq(format_altitude(t), "on ground", "on the ground");
+  expect_eq(format_thousands(999), "999", "no separator under a thousand");
+  expect_eq(format_thousands(1000000), "1,000,000", "two separators");
+  expect_eq(format_frequency(118.8), "118.800", "three decimals");
+  expect_eq(format_frequency(0.0), kUnknown, "no frequency yet");
+  expect_eq(format_standby(121.9), "sby 121.900", "standby");
+  expect_eq(format_groundspeed(141.6), "142 kt", "rounded groundspeed");
   t.surveillance = "current";
   t.traffic_count = 3;
-  expect_str(format_traffic(t), "3 contacts", "current traffic");
+  expect_eq(format_traffic(t), "3 contacts", "current traffic");
   t.surveillance = "";
-  expect_str(format_traffic(t), "unavailable", "no feed is not no traffic");
-  expect_str(format_facility_count(1), "1 aircraft", "one");
-  expect_str(format_facility_count(4), "4 aircraft", "several");
-  expect_str(format_plan_route(std::nullopt), kUnknown, "no plan");
+  expect_eq(format_traffic(t), "unavailable", "no feed is not no traffic");
+  expect_eq(format_facility_count(1), "1 aircraft", "one");
+  expect_eq(format_facility_count(4), "4 aircraft", "several");
+  expect_eq(format_plan_route(std::nullopt), kUnknown, "no plan");
   PanelFlightPlan plan;
   plan.has_plan = true;
   plan.origin = "CYQT";
   plan.destination = "CYYZ";
   plan.cruise_alt_ft = 24000;
   plan.aircraft_icao = "DH8D";
-  expect_str(format_plan_route(plan), "CYQT \xE2\x86\x92 CYYZ", "route");
-  expect_str(format_plan_detail(plan), "DH8D \xC2\xB7 24,000 ft", "detail");
+  expect_eq(format_plan_route(plan), "CYQT \xE2\x86\x92 CYYZ", "route");
+  expect_eq(format_plan_detail(plan), "DH8D \xC2\xB7 24,000 ft", "detail");
   PanelLink link;
-  expect_str(describe_link(link), "disconnected", "down");
+  expect_eq(describe_link(link), "disconnected", "down");
   link.connected = true;
-  expect_str(describe_link(link), "subscribing", "not yet listening");
+  expect_eq(describe_link(link), "subscribing", "not yet listening");
   link.subscribed = true;
   link.pending = 2;
-  expect_str(describe_link(link), "connected (2 in flight)", "busy");
+  expect_eq(describe_link(link), "connected (2 in flight)", "busy");
   expect_true(parse_frequency(" 118.8").value_or(0) == 118.8, "a frequency");
   expect_true(!parse_frequency("tower").has_value(), "not a frequency");
 }
@@ -243,11 +209,11 @@ void reads_the_stored_settings_on_the_way_up() {
   rig.bring_up();
   rig.panel.pump(0, kWall);
   expect_true(rig.panel.settings_loaded(), "settings read");
-  expect_str(rig.panel.simbrief_pilot_id(), "123456", "the stored pilot ID");
+  expect_eq(rig.panel.simbrief_pilot_id(), "123456", "the stored pilot ID");
   expect_true(rig.panel.theme() == HudTheme::night, "the stored theme");
   expect_true(rig.panel.connection_loaded(), "connection read");
-  expect_str(rig.panel.token(), "secret", "the stored token");
-  expect_str(rig.panel.console_url(), "wss://atc.zoal.app/plugin", "the url");
+  expect_eq(rig.panel.token(), "secret", "the stored token");
+  expect_eq(rig.panel.console_url(), "wss://atc.zoal.app/plugin", "the url");
 }
 
 void follows_the_console() {
@@ -255,33 +221,29 @@ void follows_the_console() {
   rig.bring_up();
   expect_true(rig.panel.reachable(), "reachable once subscribed");
   rig.bridge.on_socket_frame(
-      gui_event("telemetry",
-                R"({"frequencyMhz":118.8,"altitudeFtMsl":3500,"groundspeedKts":120,"onGround":false,"airport":"CYQT","surveillance":"current","trafficCount":2})"),
+      gui_event(
+          "telemetry",
+          R"({"frequencyMhz":118.8,"altitudeFtMsl":3500,"groundspeedKts":120,"onGround":false,"airport":"CYQT","surveillance":"current","trafficCount":2})"),
       0);
   rig.bridge.on_socket_frame(
-      gui_event("flight_snapshot",
-                R"({"hasSession":true,"callsign":"ACA21","lifecycle":"taxi"})"),
+      gui_event("flight_snapshot", R"({"hasSession":true,"callsign":"ACA21","lifecycle":"taxi"})"),
       0);
   rig.bridge.on_socket_frame(
-      gui_event("facility_snapshot", R"({"count":3,"flights":[{"count":9}]})"),
-      0);
+      gui_event("facility_snapshot", R"({"count":3,"flights":[{"count":9}]})"), 0);
   rig.panel.pump(0, kWall);
   expect_true(rig.panel.telemetry().has_value(), "telemetry");
   if (rig.panel.telemetry()) {
-    expect_str(rig.panel.telemetry()->airport, "CYQT", "airport");
-    expect_str(format_traffic(*rig.panel.telemetry()), "2 contacts", "traffic");
+    expect_eq(rig.panel.telemetry()->airport, "CYQT", "airport");
+    expect_eq(format_traffic(*rig.panel.telemetry()), "2 contacts", "traffic");
   }
-  expect_str(rig.panel.callsign(), "ACA21", "callsign");
-  expect_str(rig.panel.lifecycle(), "taxi", "lifecycle");
-  expect_true(rig.panel.facility_count().value_or(0) == 3,
-              "the top-level count, not a nested one");
+  expect_eq(rig.panel.callsign(), "ACA21", "callsign");
+  expect_eq(rig.panel.lifecycle(), "taxi", "lifecycle");
+  expect_true(rig.panel.facility_count().value_or(0) == 3, "the top-level count, not a nested one");
 
-  expect_true(rig.panel.freshness(kWall + 1000) == PanelFreshness::fresh,
-              "fresh");
+  expect_true(rig.panel.freshness(kWall + 1000) == PanelFreshness::fresh, "fresh");
   expect_true(rig.panel.freshness(kWall + 5000) == PanelFreshness::stale,
               "stale after four seconds of silence");
-  expect_str(rig.panel.freshness_message(kWall + 9000), "No telemetry for 9s",
-             "says how stale");
+  expect_eq(rig.panel.freshness_message(kWall + 9000), "No telemetry for 9s", "says how stale");
   rig.bridge.set_connected(false, 10);
   rig.panel.pump(10, kWall);
   expect_true(rig.panel.freshness(kWall) == PanelFreshness::unreachable,
@@ -297,40 +259,37 @@ void keeps_the_radio_log() {
 
   // A line pushed while the resync is in flight...
   rig.bridge.on_socket_frame(
-      gui_event("comm_log", line("atc", "taxi via alpha", "2026-11-07T12:00:02Z")),
-      0);
+      gui_event("comm_log", line("atc", "taxi via alpha", "2026-11-07T12:00:02Z")), 0);
   rig.panel.pump(0, kWall);
   expect_true(rig.panel.comm().size() == 1, "shown at once");
 
   // ...is kept when the record that comes back does not have it.
   rig.bridge.on_socket_frame(
-      gui_ok(sync, "[" + line("pilot", "request taxi", "2026-11-07T12:00:00Z") +
-                       "," + line("atc", "hold short", "2026-11-07T12:00:01Z") +
-                       "]"),
+      gui_ok(sync, "[" + line("pilot", "request taxi", "2026-11-07T12:00:00Z") + "," +
+                       line("atc", "hold short", "2026-11-07T12:00:01Z") + "]"),
       0);
   rig.panel.pump(0, kWall);
   expect_true(rig.panel.comm().size() == 3, "record plus the line since");
   if (rig.panel.comm().size() == 3) {
-    expect_str(rig.panel.comm()[0].text, "request taxi", "oldest first");
-    expect_str(rig.panel.comm()[2].text, "taxi via alpha", "newest last");
+    expect_eq(rig.panel.comm()[0].text, "request taxi", "oldest first");
+    expect_eq(rig.panel.comm()[2].text, "taxi via alpha", "newest last");
   }
 
   // A replayed line is not a second transmission.
   const std::uint64_t revision = rig.panel.comm_revision();
   rig.bridge.on_socket_frame(
-      gui_event("comm_log", line("atc", "taxi via alpha", "2026-11-07T12:00:02Z")),
-      0);
+      gui_event("comm_log", line("atc", "taxi via alpha", "2026-11-07T12:00:02Z")), 0);
   rig.panel.pump(0, kWall);
   expect_true(rig.panel.comm().size() == 3, "replay ignored");
   expect_true(rig.panel.comm_revision() == revision, "nothing changed");
 
   for (int i = 0; i < 120; ++i) {
-    rig.bridge.on_socket_frame(
-        gui_event("comm_log", line("atc", "line " + std::to_string(i), "")), 0);
+    rig.bridge.on_socket_frame(gui_event("comm_log", line("atc", "line " + std::to_string(i), "")),
+                               0);
     rig.panel.pump(0, kWall);
   }
   expect_true(rig.panel.comm().size() == kPanelCommLimit, "capped");
-  expect_str(rig.panel.comm().back().text, "line 119", "keeps the newest");
+  expect_eq(rig.panel.comm().back().text, "line 119", "keeps the newest");
 }
 
 void tunes_through_the_plugin() {
@@ -340,11 +299,9 @@ void tunes_through_the_plugin() {
   expect_true(!rig.panel.home().error.empty(), "not a frequency is said");
   rig.panel.tune("118.8", 0);
   expect_true(rig.panel.home().error.empty(), "a new try clears it");
-  expect_true(!rig.local.empty() && rig.local.back().action == "tune_radio",
-              "the plugin is asked");
+  expect_true(!rig.local.empty() && rig.local.back().action == "tune_radio", "the plugin is asked");
   if (!rig.local.empty()) {
-    expect_true(rig.local.back().payload.find("\"mhz\":118.8") !=
-                    std::string::npos,
+    expect_true(rig.local.back().payload.find("\"mhz\":118.8") != std::string::npos,
                 "with the frequency");
   }
 }
@@ -359,35 +316,32 @@ void transmits_and_shows_a_refusal() {
   expect_true(id != 0, "sent to the console");
   for (const auto &item : items) {
     if (item.what == "submit_text") {
-      expect_true(item.frame.find(R"(ACA21 \"ready\")") != std::string::npos,
-                  "escaped");
+      expect_true(item.frame.find(R"(ACA21 \"ready\")") != std::string::npos, "escaped");
     }
   }
   rig.bridge.on_socket_frame(gui_refused(id, "no session"), 0);
   rig.panel.pump(0, kWall);
   expect_true(!rig.panel.home().busy(), "settled");
-  expect_str(rig.panel.home().error, "no session", "the console's own words");
+  expect_eq(rig.panel.home().error, "no session", "the console's own words");
 
   rig.bridge.set_connected(false, 0);
   rig.panel.pump(0, kWall);
   rig.panel.transmit("anyone", 0);
-  expect_str(rig.panel.home().error, "console disconnected",
-             "refused at once while the socket is down");
+  expect_eq(rig.panel.home().error, "console disconnected",
+            "refused at once while the socket is down");
 }
 
 void ends_the_flight_on_the_second_press() {
   Rig rig;
   rig.bring_up();
   rig.bridge.on_socket_frame(
-      gui_event("comm_log", line("atc", "cleared to CYYZ", "2026-11-07T12:00:00Z")),
-      0);
+      gui_event("comm_log", line("atc", "cleared to CYYZ", "2026-11-07T12:00:00Z")), 0);
   rig.panel.pump(0, kWall);
   rig.sent();
 
   rig.panel.press_new_flight(0, kWall);
   expect_true(rig.panel.armed(), "the first press arms");
-  expect_true(Rig::id_of(rig.sent(), "end_flight_session") == 0,
-              "and sends nothing");
+  expect_true(Rig::id_of(rig.sent(), "end_flight_session") == 0, "and sends nothing");
   rig.panel.pump(0, kWall + kPanelArmedMs);
   expect_true(!rig.panel.armed(), "arming lapses");
 
@@ -411,16 +365,14 @@ void imports_the_plan() {
   expect_true(id != 0, "asked");
   for (const auto &item : items) {
     if (item.what == "refresh_flight_plan") {
-      expect_true(item.frame.find("123456") != std::string::npos,
-                  "naming the stored pilot ID");
+      expect_true(item.frame.find("123456") != std::string::npos, "naming the stored pilot ID");
     }
   }
-  rig.bridge.on_socket_frame(
-      gui_ok(id, R"({"hasPlan":true,"origin":"CYQT","destination":"CYYZ"})"),
-      0);
+  rig.bridge.on_socket_frame(gui_ok(id, R"({"hasPlan":true,"origin":"CYQT","destination":"CYYZ"})"),
+                             0);
   rig.panel.pump(0, kWall);
-  expect_str(format_plan_route(rig.panel.plan()), "CYQT \xE2\x86\x92 CYYZ",
-             "the answer is the plan");
+  expect_eq(format_plan_route(rig.panel.plan()), "CYQT \xE2\x86\x92 CYYZ",
+            "the answer is the plan");
 }
 
 // The voice a pressed call is spoken in, and auto readback, are the plugin's
@@ -447,18 +399,18 @@ void saves_the_speech_settings_locally() {
   Rig rig;
   rig.bring_up();
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.stt_model(), "small", "small by default");
-  expect_str(rig.panel.stt_device(), "gpu", "on the GPU by default");
+  expect_eq(rig.panel.stt_model(), "small", "small by default");
+  expect_eq(rig.panel.stt_device(), "gpu", "on the GPU by default");
   expect_true(rig.panel.stt_gpu(), "the plugin says it has one");
   rig.panel.set_stt_model("large", 0);
-  expect_str(rig.panel.stt_model(), "large", "shown at once");
+  expect_eq(rig.panel.stt_model(), "large", "shown at once");
   rig.panel.set_stt_device("cpu", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.stt_model, "large", "the size is stored");
-  expect_str(rig.stt_device, "cpu", "the device is stored");
-  expect_str(rig.panel.stt_model(), "large", "and shown");
-  expect_str(rig.panel.stt_model_in_use(), "small", "while small still hears the pilot");
-  expect_str(rig.panel.stt_device(), "cpu", "and the CPU shown");
+  expect_eq(rig.stt_model, "large", "the size is stored");
+  expect_eq(rig.stt_device, "cpu", "the device is stored");
+  expect_eq(rig.panel.stt_model(), "large", "and shown");
+  expect_eq(rig.panel.stt_model_in_use(), "small", "while small still hears the pilot");
+  expect_eq(rig.panel.stt_device(), "cpu", "and the CPU shown");
 }
 
 void saves_settings_locally() {
@@ -468,27 +420,26 @@ void saves_settings_locally() {
   const std::uint64_t revision = rig.panel.settings_revision();
   rig.panel.save_pilot_id("777", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.simbrief_pilot_id(), "777", "saved");
+  expect_eq(rig.panel.simbrief_pilot_id(), "777", "saved");
   expect_true(rig.panel.settings_revision() != revision, "the field reloads");
 
   rig.panel.pick_theme(HudTheme::daylight, 0);
   expect_true(rig.panel.theme() == HudTheme::daylight, "shown at once");
   rig.panel.pump(0, kWall);
-  expect_str(rig.theme, "daylight", "stored");
+  expect_eq(rig.theme, "daylight", "stored");
 
   rig.refuse_theme = true;
   rig.panel.pick_theme(HudTheme::night, 0);
   rig.panel.pump(0, kWall);
-  expect_true(rig.panel.theme() == HudTheme::daylight,
-              "a refused save puts the old one back");
-  expect_str(rig.panel.local().error, "could not write", "and says why");
+  expect_true(rig.panel.theme() == HudTheme::daylight, "a refused save puts the old one back");
+  expect_eq(rig.panel.local().error, "could not write", "and says why");
 
   // Local settings work while the console is down: they repair it.
   rig.bridge.set_connected(false, 0);
   rig.panel.pump(0, kWall);
   rig.panel.save_token("fresh", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.token(), "fresh", "token saved with no console");
+  expect_eq(rig.panel.token(), "fresh", "token saved with no console");
 
   rig.panel.on_settings_changed(R"({"theme":"night"})");
   expect_true(rig.panel.theme() == HudTheme::night, "follows a save elsewhere");
@@ -501,12 +452,12 @@ void saves_group_flight_locally() {
   rig.bring_up();
   rig.panel.pump(0, kWall);
   expect_true(!rig.panel.group_flight(), "off to begin with");
-  expect_str(rig.panel.own_callsign(), "", "no callsign typed yet");
+  expect_eq(rig.panel.own_callsign(), "", "no callsign typed yet");
 
   rig.panel.save_own_callsign("FLYING1", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.own_callsign, "FLYING1", "stored");
-  expect_str(rig.panel.own_callsign(), "FLYING1", "and shown back");
+  expect_eq(rig.own_callsign, "FLYING1", "stored");
+  expect_eq(rig.panel.own_callsign(), "FLYING1", "and shown back");
   expect_true(!rig.panel.group_flight(), "typing one does not turn the mode on");
 
   rig.panel.set_group_flight(true, 0);
@@ -517,7 +468,7 @@ void saves_group_flight_locally() {
   // Clearing it goes back to whatever the simulator reports.
   rig.panel.save_own_callsign("", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.own_callsign(), "", "cleared");
+  expect_eq(rig.panel.own_callsign(), "", "cleared");
 
   // The mode is a local setting: it saves while the console is down, which is
   // when a pilot is most likely to be fiddling with it.
@@ -525,14 +476,14 @@ void saves_group_flight_locally() {
   rig.panel.pump(0, kWall);
   rig.panel.save_own_callsign("FLYING2", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.own_callsign(), "FLYING2", "saved with no console");
+  expect_eq(rig.panel.own_callsign(), "FLYING2", "saved with no console");
 
   // A refused save leaves the stored one alone and says why.
   rig.refuse_callsign = true;
   rig.panel.save_own_callsign("NOPE", 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.panel.own_callsign(), "FLYING2", "the stored one survives");
-  expect_str(rig.panel.local().error, "could not write", "and the pilot is told");
+  expect_eq(rig.panel.own_callsign(), "FLYING2", "the stored one survives");
+  expect_eq(rig.panel.local().error, "could not write", "and the pilot is told");
 }
 
 // When the tags over the traffic are drawn. A config from before the setting
@@ -545,11 +496,11 @@ void saves_the_label_mode_locally() {
 
   rig.panel.set_label_mode(LabelMode::no_cockpit, 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.label_mode, "no_cockpit", "written to the config");
+  expect_eq(rig.label_mode, "no_cockpit", "written to the config");
 
   rig.panel.set_label_mode(LabelMode::off, 0);
   rig.panel.pump(0, kWall);
-  expect_str(rig.label_mode, "off", "and off");
+  expect_eq(rig.label_mode, "off", "and off");
   expect_true(rig.panel.label_mode() == LabelMode::off, "and shown at once");
 
   // The settings read back on the way up are what the panel draws from, so a
@@ -565,12 +516,10 @@ void splits_a_json_array() {
   const auto three = json_array_elements(R"( [1, {"a":[2,3]}, "x,y"] )");
   expect_true(three.has_value() && three->size() == 3, "three elements");
   if (three && three->size() == 3) {
-    expect_str((*three)[1], R"({"a":[2,3]})", "nested kept whole");
-    expect_str((*three)[2], R"("x,y")", "a comma in a string");
+    expect_eq((*three)[1], R"({"a":[2,3]})", "nested kept whole");
+    expect_eq((*three)[2], R"("x,y")", "a comma in a string");
   }
-  expect_true(json_array_elements("[]").value_or(std::vector<std::string>{1})
-                  .empty(),
-              "empty");
+  expect_true(json_array_elements("[]").value_or(std::vector<std::string>{1}).empty(), "empty");
   expect_true(!json_array_elements("{}").has_value(), "not an array");
   expect_true(!json_array_elements("[1,").has_value(), "truncated");
 }

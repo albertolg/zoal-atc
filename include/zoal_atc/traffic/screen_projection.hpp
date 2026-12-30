@@ -19,10 +19,8 @@ struct ScreenPoint {
 // depth range: [0, 1] when `zero_to_one_depth` (Vulkan/Metal), else [-1, 1]
 // (OpenGL). A point off the sides is still returned, with x or y outside
 // [0, 1]: the caller decides how far off-screen is too far.
-std::optional<ScreenPoint> project_to_screen(const float world[16],
-                                             const float projection[16],
-                                             double x, double y, double z,
-                                             bool zero_to_one_depth);
+std::optional<ScreenPoint> project_to_screen(const float world[16], const float projection[16],
+                                             double x, double y, double z, bool zero_to_one_depth);
 
 } // namespace zoal_atc::traffic
 

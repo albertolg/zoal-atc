@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/gui_frames.hpp"
 
 #include <cstdlib>
@@ -5,28 +6,9 @@
 #include <string>
 #include <vector>
 
-namespace {
-
-int g_failures = 0;
-
-void expect_eq(const std::string &got, const std::string &want,
-               const char *label) {
-  if (got == want) {
-    return;
-  }
-  std::cerr << label << ": got [" << got << "], want [" << want << "]\n";
-  ++g_failures;
-}
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
-  ++g_failures;
-}
-
-} // namespace
+using test::expect_eq;
+using test::expect_true;
+using test::g_failures;
 
 int main() {
   using namespace zoal_atc::gui;
@@ -65,15 +47,13 @@ int main() {
             R"({"type":"gui_subscribe","request_id":3,)"
             R"("topics":["flight","facility"]})",
             "build_gui_subscribe");
-  expect_eq(build_gui_subscribe(4, {}),
-            R"({"type":"gui_subscribe","request_id":4,"topics":[]})",
+  expect_eq(build_gui_subscribe(4, {}), R"({"type":"gui_subscribe","request_id":4,"topics":[]})",
             "build_gui_subscribe with no topics");
 
   // --- console -> plugin ----------------------------------------------------
 
-  auto ok_response = parse_gui_response(
-      R"({"type":"gui_response","request_id":7,"ok":true,)"
-      R"("payload":{"tuned":true,"mhz":118.8}})");
+  auto ok_response = parse_gui_response(R"({"type":"gui_response","request_id":7,"ok":true,)"
+                                        R"("payload":{"tuned":true,"mhz":118.8}})");
   expect_true(ok_response.has_value(), "parse ok gui_response");
   if (ok_response.has_value()) {
     expect_eq(std::to_string(ok_response->request_id), "7", "response id");
@@ -83,9 +63,8 @@ int main() {
     expect_eq(ok_response->error, "", "response error empty");
   }
 
-  auto failed = parse_gui_response(
-      R"({"type":"gui_response","request_id":9,"ok":false,)"
-      R"("error":"unknown action"})");
+  auto failed = parse_gui_response(R"({"type":"gui_response","request_id":9,"ok":false,)"
+                                   R"("error":"unknown action"})");
   expect_true(failed.has_value(), "parse failed gui_response");
   if (failed.has_value()) {
     expect_true(!failed->ok, "failed response ok flag");
@@ -93,28 +72,23 @@ int main() {
     expect_eq(failed->payload_json, "", "failed response has no payload");
   }
 
-  expect_true(!parse_gui_response(R"({"type":"atc_reply","text":"roger"})")
-                   .has_value(),
+  expect_true(!parse_gui_response(R"({"type":"atc_reply","text":"roger"})").has_value(),
               "atc_reply is not a gui_response");
-  expect_true(!parse_gui_response(R"({"type":"gui_response","ok":true})")
-                   .has_value(),
+  expect_true(!parse_gui_response(R"({"type":"gui_response","ok":true})").has_value(),
               "gui_response without a request id is unmatched");
 
-  auto event = parse_gui_event(
-      R"({"type":"gui_event","event":"flight_snapshot",)"
-      R"("payload":{"callsign":"GABC","phase":"taxi_out"}})");
+  auto event = parse_gui_event(R"({"type":"gui_event","event":"flight_snapshot",)"
+                               R"("payload":{"callsign":"GABC","phase":"taxi_out"}})");
   expect_true(event.has_value(), "parse gui_event");
   if (event.has_value()) {
     expect_eq(event->event, "flight_snapshot", "event name");
     expect_eq(event->payload_json, R"({"callsign":"GABC","phase":"taxi_out"})",
               "event payload survives verbatim");
   }
-  expect_true(!parse_gui_event(R"({"type":"gui_event","payload":{}})")
-                   .has_value(),
+  expect_true(!parse_gui_event(R"({"type":"gui_event","payload":{}})").has_value(),
               "gui_event without a name is not routable");
 
-  expect_true(is_gui_frame(R"({"type":"gui_event","event":"x"})"),
-              "gui_event is a gui frame");
+  expect_true(is_gui_frame(R"({"type":"gui_event","event":"x"})"), "gui_event is a gui frame");
   expect_true(is_gui_frame(R"({"type":"gui_response"})"),
               "a malformed gui_response is still the GUI's to drop");
   expect_true(!is_gui_frame(R"({"type":"telemetry_control"})"),
@@ -123,18 +97,17 @@ int main() {
 
   // --- browser -> plugin ----------------------------------------------------
 
-  auto panel = parse_panel_request(
-      R"({"action":"submit_text","payload":{"text":"ready to taxi"}})");
+  auto panel =
+      parse_panel_request(R"({"action":"submit_text","payload":{"text":"ready to taxi"}})");
   expect_true(panel.has_value(), "parse panel request");
   if (panel.has_value()) {
     expect_eq(panel->action, "submit_text", "panel action");
-    expect_eq(panel->payload_json, R"({"text":"ready to taxi"})",
-              "panel payload");
+    expect_eq(panel->payload_json, R"({"text":"ready to taxi"})", "panel payload");
   }
 
   // A payload naming its own "action" must not be read as the request's.
-  auto shadowed = parse_panel_request(
-      R"({"payload":{"action":"other_flight"},"action":"flight_snapshot"})");
+  auto shadowed =
+      parse_panel_request(R"({"payload":{"action":"other_flight"},"action":"flight_snapshot"})");
   expect_true(shadowed.has_value(), "parse panel request with nested action");
   if (shadowed.has_value()) {
     expect_eq(shadowed->action, "flight_snapshot", "top-level action wins");
@@ -142,8 +115,7 @@ int main() {
 
   expect_true(!parse_panel_request(R"({"payload":{}})").has_value(),
               "panel request without an action is rejected");
-  expect_true(!parse_panel_request("garbage").has_value(),
-              "non-JSON panel request is rejected");
+  expect_true(!parse_panel_request("garbage").has_value(), "non-JSON panel request is rejected");
 
   // --- plugin -> browser ----------------------------------------------------
 
@@ -182,8 +154,7 @@ int main() {
             R"("pending":2,"dropped_events":5})",
             "build_js_status");
 
-  expect_eq(build_request_ack(true, 12, ""),
-            R"({"accepted":true,"request_id":12,"error":""})",
+  expect_eq(build_request_ack(true, 12, ""), R"({"accepted":true,"request_id":12,"error":""})",
             "build_request_ack accepted");
   expect_eq(build_request_ack(false, 0, "console disconnected"),
             R"({"accepted":false,"request_id":0,)"

@@ -99,7 +99,8 @@ Sample pitched(double t, double pitch) {
 // The rate an angle is drawn changing at time t, by a small central step.
 double pitch_rate(const Sample *before, const Sample &a, const Sample &b, double t) {
   const double h = 1e-4;
-  return (interpolate(before, a, b, t + h).pitch_deg - interpolate(before, a, b, t - h).pitch_deg) / (2 * h);
+  return (interpolate(before, a, b, t + h).pitch_deg - interpolate(before, a, b, t - h).pitch_deg) /
+         (2 * h);
 }
 
 // A nose rotating at a 1 Hz feed (#52): blended in a straight line, its rate
@@ -122,7 +123,8 @@ void a_stop_or_reversal_keeps_its_rate_across_the_report() {
   const double arriving = pitch_rate(&s0, s0, s1, 1.0 - 1e-3);
   for (const double next : {1.0, 3.0, 3.2}) { // reversing, stopping, stopping hard
     const Sample s2 = pitched(2, next);
-    near(pitch_rate(&s0, s1, s2, 1.0 + 1e-3), arriving, 0.05, "the pitch rate stepped at the report");
+    near(pitch_rate(&s0, s1, s2, 1.0 + 1e-3), arriving, 0.05,
+         "the pitch rate stepped at the report");
     near(interpolate(&s0, s1, s2, 2.0).pitch_deg, next, 1e-9, "and still meets the next report");
   }
 }
@@ -134,7 +136,8 @@ void an_angle_overshoots_by_no_more_than_its_rate_carries_it() {
   const double bound = (8.0 - 0.5) * 1.0 * 4.0 / 27.0;
   for (int i = 0; i <= 100; ++i) {
     const double p = interpolate(&s0, s1, s2, 1.0 + i / 100.0).pitch_deg;
-    require(p >= 8.0 - 1e-9 && p <= 8.5 + bound + 1e-9, "the pitch swung past what its rate carries it");
+    require(p >= 8.0 - 1e-9 && p <= 8.5 + bound + 1e-9,
+            "the pitch swung past what its rate carries it");
   }
 }
 
@@ -147,7 +150,8 @@ void a_later_report_does_not_change_the_curve() {
   smoother.add(pitched(2, 6));
   const double before = smoother.evaluate(1.5)->pitch_deg;
   smoother.add(pitched(3, -4));
-  near(smoother.evaluate(1.5)->pitch_deg, before, 1e-12, "a later report moved the curve being drawn");
+  near(smoother.evaluate(1.5)->pitch_deg, before, 1e-12,
+       "a later report moved the curve being drawn");
 }
 
 // The smoother draws [a, b] with the report before a, after pruning too.

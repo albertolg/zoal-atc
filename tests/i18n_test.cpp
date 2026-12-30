@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/i18n.hpp"
 
 #include <cstdlib>
@@ -5,16 +6,7 @@
 #include <iostream>
 #include <string>
 
-namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
-    std::exit(1);
-  }
-}
-
-}  // namespace
+using test::require;
 
 int main() {
   using namespace zoal_atc::gui;

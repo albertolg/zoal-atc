@@ -92,14 +92,14 @@ void join(Audio &out, const Audio &part, const std::string &gap) {
     pause_ms = 160;
   }
   out.pcm.insert(out.pcm.end(), static_cast<std::size_t>(rate * pause_ms / 1000), 0);
-  out.pcm.insert(out.pcm.end(), part.pcm.begin() + static_cast<std::ptrdiff_t>(begin), part.pcm.end());
+  out.pcm.insert(out.pcm.end(), part.pcm.begin() + static_cast<std::ptrdiff_t>(begin),
+                 part.pcm.end());
 }
 
-}  // namespace
+} // namespace
 
 KokoroSynthesizer::KokoroSynthesizer(std::string model_dir, bool catalogue)
-    : model_dir_(std::move(model_dir)),
-      catalogue_(catalogue),
+    : model_dir_(std::move(model_dir)), catalogue_(catalogue),
       speakers_(catalogue ? static_cast<int>(voice_catalogue().size()) : kEnglishSpeakers) {}
 
 KokoroSynthesizer::~KokoroSynthesizer() {
@@ -112,9 +112,9 @@ KokoroSynthesizer::~KokoroSynthesizer() {
 
 bool KokoroSynthesizer::installed(const std::string &model_dir) {
   const std::filesystem::path dir(model_dir);
-  return file(dir / "model.onnx") && file(dir / "voices.bin") &&
-         file(dir / "tokens.txt") && file(dir / "espeak-ng-data") &&
-         file(dir / "lexicon-us-en.txt") && file(dir / "lexicon-gb-en.txt");
+  return file(dir / "model.onnx") && file(dir / "voices.bin") && file(dir / "tokens.txt") &&
+         file(dir / "espeak-ng-data") && file(dir / "lexicon-us-en.txt") &&
+         file(dir / "lexicon-gb-en.txt");
 }
 
 const SherpaOnnxOfflineTts *KokoroSynthesizer::load_locked(Engine &engine) {
@@ -133,15 +133,15 @@ const SherpaOnnxOfflineTts *KokoroSynthesizer::load_locked(Engine &engine) {
     return nullptr;
   }
   const std::string model = (dir / "model.onnx").string();
-  const std::string voices =
-      (dir / (catalogue_ ? kCatalogueVoicesFile : "voices.bin")).string();
+  const std::string voices = (dir / (catalogue_ ? kCatalogueVoicesFile : "voices.bin")).string();
   const std::string tokens = (dir / "tokens.txt").string();
   const std::string data = (dir / "espeak-ng-data").string();
   // Kokoro's own lexicon, and the controller's words it lacks where they were
   // written: a word in neither is left out of the speech.
   std::string lexicon = (dir / engine.lexicon).string();
   const std::filesystem::path aviation =
-      dir / aviation_lexicon_file(engine.lang == std::string("en") ? Lexicon::British : Lexicon::American);
+      dir / aviation_lexicon_file(engine.lang == std::string("en") ? Lexicon::British
+                                                                   : Lexicon::American);
   // The aviation lexicon is English's words, and only an English engine reads it.
   const bool english = std::string(engine.lang).rfind("en", 0) == 0;
   if (english && file(aviation)) {
@@ -177,8 +177,8 @@ void KokoroSynthesizer::warm() {
   gen.sid = kDefaultSpeaker;
   gen.speed = voice_catalogue()[kDefaultSpeaker].speed;
   gen.silence_scale = kSilenceScale;
-  if (const auto *audio = SherpaOnnxOfflineTtsGenerateWithConfig(
-          tts, "Roger.", &gen, nullptr, nullptr)) {
+  if (const auto *audio =
+          SherpaOnnxOfflineTtsGenerateWithConfig(tts, "Roger.", &gen, nullptr, nullptr)) {
     SherpaOnnxDestroyOfflineTtsGeneratedAudio(audio);
   }
 }
@@ -242,8 +242,8 @@ Audio KokoroSynthesizer::generate_locked(Engine &engine, const std::string &text
   gen.sid = sid;
   gen.speed = speed;
   gen.silence_scale = kSilenceScale;
-  const SherpaOnnxGeneratedAudio *audio = SherpaOnnxOfflineTtsGenerateWithConfig(
-      tts, text.c_str(), &gen, nullptr, nullptr);
+  const SherpaOnnxGeneratedAudio *audio =
+      SherpaOnnxOfflineTtsGenerateWithConfig(tts, text.c_str(), &gen, nullptr, nullptr);
   if (audio == nullptr) {
     return out;
   }
@@ -259,4 +259,4 @@ Audio KokoroSynthesizer::generate_locked(Engine &engine, const std::string &text
   return out;
 }
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts

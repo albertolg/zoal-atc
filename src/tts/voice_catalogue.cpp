@@ -82,7 +82,7 @@ bool model_ends_with(const std::filesystem::path &model, const std::string &suff
   return in && tail == suffix;
 }
 
-}  // namespace
+} // namespace
 
 const std::vector<CatalogueVoice> &voice_catalogue() { return kCatalogue; }
 
@@ -96,14 +96,22 @@ std::string voice_language(const CatalogueVoice &voice) {
     return "en";
   }
   switch (kCatalogue[static_cast<std::size_t>(speaker)].name[0]) {
-  case 'e': return "es";
-  case 'f': return "fr";
-  case 'h': return "hi";
-  case 'i': return "it";
-  case 'j': return "ja";
-  case 'p': return "pt";
-  case 'z': return "zh";
-  default: return "en";
+  case 'e':
+    return "es";
+  case 'f':
+    return "fr";
+  case 'h':
+    return "hi";
+  case 'i':
+    return "it";
+  case 'j':
+    return "ja";
+  case 'p':
+    return "pt";
+  case 'z':
+    return "zh";
+  default:
+    return "en";
   }
 }
 
@@ -171,13 +179,15 @@ bool prepare_catalogue(const std::string &model_dir, std::string *error) {
 
   std::string stock_bytes;
   if (!read_file(dir / "voices.bin", &stock_bytes) ||
-      stock_bytes.size() != static_cast<std::size_t>(kStockSpeakers) * kStyleFloats * sizeof(float)) {
+      stock_bytes.size() !=
+          static_cast<std::size_t>(kStockSpeakers) * kStyleFloats * sizeof(float)) {
     return fail("voices.bin is not Kokoro v1.0's stock table");
   }
   std::vector<float> stock(stock_bytes.size() / sizeof(float));
   std::copy(stock_bytes.begin(), stock_bytes.end(), reinterpret_cast<char *>(stock.data()));
   const std::vector<float> table = blend_catalogue(stock);
-  const std::string table_bytes(reinterpret_cast<const char *>(table.data()), table.size() * sizeof(float));
+  const std::string table_bytes(reinterpret_cast<const char *>(table.data()),
+                                table.size() * sizeof(float));
   if (!write_if_different(dir / kCatalogueVoicesFile, table_bytes)) {
     return fail(std::string("cannot write ") + kCatalogueVoicesFile);
   }
@@ -196,4 +206,4 @@ bool prepare_catalogue(const std::string &model_dir, std::string *error) {
   return true;
 }
 
-}  // namespace zoal_atc::tts
+} // namespace zoal_atc::tts

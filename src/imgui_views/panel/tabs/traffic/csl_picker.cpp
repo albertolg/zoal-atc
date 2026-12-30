@@ -1,14 +1,10 @@
-#include "panel/canvas.hpp"
 #include "panel/tabs/traffic/csl_picker.hpp"
+#include "panel/canvas.hpp"
 #include "panel/widgets.hpp"
 
 #include <algorithm>
 
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
 // The CSL folder: where the models come from, and the pilot's way to choose
@@ -58,9 +54,9 @@ void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficP
     label_text(inner, ImVec2(x + 2.0f, centred(y, 16.0f, inner.css(11.0f))), tr("In use"),
                p.text_dim);
     y += 18.0f;
-    const std::string models =
-        csl.folder + "  \xC2\xB7  " + gui::format_thousands(static_cast<double>(csl.models)) +
-        tr(" models");
+    const std::string models = csl.folder + "  \xC2\xB7  " +
+                               gui::format_thousands(static_cast<double>(csl.models)) +
+                               tr(" models");
     inner.draw->AddText(inner.face.regular, inner.css(14.0f), ImVec2(x + 2.0f, y), p.text,
                         fit(inner.face.regular, inner.css(14.0f), models, width - 4.0f).c_str());
     y += 22.0f;
@@ -84,11 +80,11 @@ void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficP
     const ImVec2 rmax(x + width, y + 38.0f);
     const bool current = !csl.missing && offer.path == csl.folder;
     inner.draw->AddRectFilled(rmin, rmax, current ? p.accent_container : p.glass_well, 10.0f);
-    inner.draw->AddText(inner.face.semibold, inner.css(14.0f),
-                        ImVec2(x + 12.0f, centred(y, 38.0f, inner.css(14.0f))),
-                        current ? p.on_accent_container : p.text,
-                        fit(inner.face.semibold, inner.css(14.0f), offer.label,
-                            width - uw - 36.0f).c_str());
+    inner.draw->AddText(
+        inner.face.semibold, inner.css(14.0f),
+        ImVec2(x + 12.0f, centred(y, 38.0f, inner.css(14.0f))),
+        current ? p.on_accent_container : p.text,
+        fit(inner.face.semibold, inner.css(14.0f), offer.label, width - uw - 36.0f).c_str());
     ImGui::PushID(index++);
     if (button(inner, "csl_use", ImVec2(x + width - uw - 6.0f, y + 4.0f), ImVec2(uw, 30.0f),
                current ? tr("In use") : use, Variant::tonal, can && !current, 13.0f)) {
@@ -101,8 +97,8 @@ void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficP
 
   // ---- anywhere else ----
   y += 12.0f;
-  label_text(inner, ImVec2(x + 2.0f, centred(y, 16.0f, inner.css(11.0f))),
-             tr("Another folder"), p.text_dim);
+  label_text(inner, ImVec2(x + 2.0f, centred(y, 16.0f, inner.css(11.0f))), tr("Another folder"),
+             p.text_dim);
   y += 20.0f;
   const std::string browse = csl.browsing ? tr("Choosing\xE2\x80\xA6") : tr("Browse\xE2\x80\xA6");
   const float bw = button_width(inner, browse);
@@ -112,8 +108,8 @@ void csl_picker(const Canvas &canvas, PanelViewState &state, const gui::TrafficP
       field(inner, "csl_path", ImVec2(x, y), ImVec2(field_w, kInputHeight), state.csl_path,
             sizeof(state.csl_path), {tr("Path to a CSL folder"), false, false, can});
   const float by = y + (kInputHeight - kButtonHeight) * 0.5f;
-  if (button(inner, "csl_browse", ImVec2(x + field_w + 8.0f, by), ImVec2(bw, kButtonHeight),
-             browse, Variant::outlined, can && !csl.browsing)) {
+  if (button(inner, "csl_browse", ImVec2(x + field_w + 8.0f, by), ImVec2(bw, kButtonHeight), browse,
+             Variant::outlined, can && !csl.browsing)) {
     canvas.later([actions] { actions->browse_csl(); });
   }
   const bool pressed = button(inner, "csl_use_typed", ImVec2(x + field_w + 8.0f + bw + 8.0f, by),

@@ -22,8 +22,8 @@
 
 #include <algorithm>
 #include <atomic>
-#include <cstdlib>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <filesystem>
@@ -125,8 +125,9 @@ std::vector<traffic_labels::Target> label_targets() {
   const gui::LabelRange range;
   for (const auto &anchor : anchors) {
     const auto found =
-        std::find_if(picture.begin(), picture.end(),
-                     [&](const zoal_atc::traffic::Nearby &n) { return n.identity.id == anchor.id; });
+        std::find_if(picture.begin(), picture.end(), [&](const zoal_atc::traffic::Nearby &n) {
+          return n.identity.id == anchor.id;
+        });
     if (found == picture.end()) {
       continue;
     }
@@ -194,8 +195,7 @@ int chase_camera(XPLMCameraPosition_t *position, int losing_control, void *) {
     return 0;
   }
   double x = 0, y = 0, z = 0;
-  XPLMWorldToLocal(state->lat_deg, state->lon_deg, state->alt_ft_msl / kFeetPerMetre, &x, &y,
-                   &z);
+  XPLMWorldToLocal(state->lat_deg, state->lon_deg, state->alt_ft_msl / kFeetPerMetre, &x, &y, &z);
   const auto pose = zoal_atc::traffic::chase_pose(x, y, z, state->heading_deg, g_chase);
   position->x = static_cast<float>(pose.x);
   position->y = static_cast<float>(pose.y);
@@ -237,8 +237,8 @@ void find_refs() {
 bool bring_up(const fs::path &csl) {
   const fs::path resources = resource_dir(g_plugin_root, csl);
   if (!g_xpmp_ready) {
-    if (const char *err = XPMPMultiplayerInit("zoal-atc", resources.string().c_str(),
-                                              xpmp_prefs, "A320", "ZATC");
+    if (const char *err =
+            XPMPMultiplayerInit("zoal-atc", resources.string().c_str(), xpmp_prefs, "A320", "ZATC");
         err && *err) {
       log(std::string("XPMP2 init failed: ") + err);
       g_unavailable = std::string("Traffic could not start: ") + err;
@@ -292,7 +292,8 @@ bool start(const std::string &plugin_root, const std::string &system_path,
     g_csl_found = zoal_atc::traffic::discover_csl_folders(g_plugins_dir);
     log("no CSL models found (looked in " + (g_plugin_root / "Resources" / "CSL").string() +
         " and other traffic plugins' folders); traffic is off until one is chosen in the "
-        "panel's Traffic tab (" + std::to_string(g_csl_found.size()) + " found to offer)");
+        "panel's Traffic tab (" +
+        std::to_string(g_csl_found.size()) + " found to offer)");
     g_unavailable = "No CSL models found, so traffic is off. Choose the folder that holds "
                     "your CSL models below.";
     return false;
@@ -420,7 +421,8 @@ void planes_available(void *) {
 void take_tcas() {
   if (const char *err = XPMPMultiplayerEnable(planes_available, nullptr); err && *err) {
     log(std::string("could not take the AI/TCAS aircraft, so console traffic is not on TCAS "
-                    "until that plugin lets go: ") + err);
+                    "until that plugin lets go: ") +
+        err);
     return;
   }
   log("took the AI/TCAS aircraft: console traffic is on TCAS");

@@ -250,7 +250,7 @@ jobs:
           # abandoned attempt would otherwise slip through a plain count of 3.
           missing=()
           for platform in linux macos windows; do
-            printf '%s\n' "${assets[@]}" | grep -q "^zoal-atc-${platform}-" \
+            grep -q "^zoal-atc-${platform}-" < <(printf '%s\n' "${assets[@]}") \
               || missing+=("${platform}")
           done
 
@@ -345,7 +345,7 @@ jobs:
           fi
 
           for platform in linux macos windows; do
-            if ! printf '%s\n' "${assets[@]}" | grep -q "^zoal-atc-${platform}-"; then
+            if ! grep -q "^zoal-atc-${platform}-" < <(printf '%s\n' "${assets[@]}"); then
               echo "::warning::No ${platform} package - re-run the failed Package (${platform}) job, then this release publishes itself"
             fi
           done

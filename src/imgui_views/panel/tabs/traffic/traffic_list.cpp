@@ -7,14 +7,9 @@
 // The Traffic tab's list: its column headings, every aircraft under them,
 // and what to say when there are none.
 namespace zoal_atc::ui::panel {
-using gui::HudEntry;
-using gui::HudTheme;
-using gui::HudTone;
-using gui::PanelSession;
 using zoal_atc::gui::tr;
 
-void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic,
-                  ImVec2 min, ImVec2 max) {
+void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic, ImVec2 min, ImVec2 max) {
   const Palette &p = canvas.p;
   const ImVec2 lmin = min;
   const ImVec2 lmax = max;
@@ -29,14 +24,14 @@ void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic,
     const char *label;
     float at;
   };
-  const Column columns[] = {{tr("Callsign"), 0.0f},  {tr("Type"), 0.19f},
-                            {tr("Dist"), 0.36f},     {tr("Brg"), 0.46f},
-                            {tr("Alt"), 0.55f},      {tr("Rel"), 0.67f},
-                            {tr("GS"), 0.77f},       {tr("VS"), 0.87f}};
+  const Column columns[] = {{tr("Callsign"), 0.0f}, {tr("Type"), 0.19f}, {tr("Dist"), 0.36f},
+                            {tr("Brg"), 0.46f},     {tr("Alt"), 0.55f},  {tr("Rel"), 0.67f},
+                            {tr("GS"), 0.77f},      {tr("VS"), 0.87f}};
   float hy = lmin.y + 8.0f;
   for (const Column &c : columns) {
-    label_text(canvas, ImVec2(ix + 18.0f * (c.at == 0.0f ? 1.0f : 0.0f) + c.at * iw,
-                          centred(hy, kTrafficHead, canvas.css(10.0f))),
+    label_text(canvas,
+               ImVec2(ix + 18.0f * (c.at == 0.0f ? 1.0f : 0.0f) + c.at * iw,
+                      centred(hy, kTrafficHead, canvas.css(10.0f))),
                c.label, p.text_dim, 10.0f);
   }
   hy += kTrafficHead;
@@ -49,7 +44,8 @@ void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic,
     const float px = canvas.css(15.0f);
     const float tw = measure(canvas.face.semibold, px, title).x;
     const float cy = hy + std::max(20.0f, (lmax.y - hy) * 0.35f);
-    canvas.draw->AddText(canvas.face.semibold, px, ImVec2(ix + (iw - tw) * 0.5f, cy), p.text, title.c_str());
+    canvas.draw->AddText(canvas.face.semibold, px, ImVec2(ix + (iw - tw) * 0.5f, cy), p.text,
+                         title.c_str());
     const std::string hint = tr("Aircraft the console sends appear here, nearest first.");
     const float hw = measure(canvas.face.regular, canvas.css(13.0f), hint).x;
     canvas.draw->AddText(canvas.face.regular, canvas.css(13.0f),
@@ -119,8 +115,7 @@ void traffic_list(const Canvas &canvas, const gui::TrafficPanel *traffic,
       const float lead = v.at == 0.0f ? 18.0f : 0.0f;
       const float vx = origin.x + lead + v.at * rw;
       const float room = (v.next - v.at) * rw - lead - 8.0f;
-      draw->AddText(v.font, px, ImVec2(vx, ty), v.colour,
-                    fit(v.font, px, *v.text, room).c_str());
+      draw->AddText(v.font, px, ImVec2(vx, ty), v.colour, fit(v.font, px, *v.text, room).c_str());
     }
     ry += kTrafficRow + 2.0f;
   }

@@ -17,9 +17,7 @@ constexpr double kStoppedKts = 1.0;
 // two consecutive reports can be apart.
 constexpr double kMetresPerDegLat = 111132.0;
 
-double metres_per_deg_lon(double lat_deg) {
-  return 111320.0 * std::cos(lat_deg * kDegToRad);
-}
+double metres_per_deg_lon(double lat_deg) { return 111320.0 * std::cos(lat_deg * kDegToRad); }
 
 double wrap_360(double deg) {
   double wrapped = std::fmod(deg, 360.0);
@@ -30,8 +28,7 @@ double lerp(double a, double b, double f) { return a + (b - a) * f; }
 
 // Cubic Hermite on one axis: positions p0, p1, velocities v0, v1 (per second),
 // over an interval of dt seconds, at fraction f.
-double hermite(double p0, double v0, double p1, double v1, double dt,
-               double f) {
+double hermite(double p0, double v0, double p1, double v1, double dt, double f) {
   const double f2 = f * f;
   const double f3 = f2 * f;
   const double h00 = 2 * f3 - 3 * f2 + 1;
@@ -82,9 +79,7 @@ void monotone_tangents(double rise_ft, double dt_s, double *v0, double *v1) {
 }
 
 // The shortest signed turn from one angle to another, in (-180, 180].
-double turn_deg(double from, double to) {
-  return std::fmod(to - from + 540.0, 360.0) - 180.0;
-}
+double turn_deg(double from, double to) { return std::fmod(to - from + 540.0, 360.0) - 180.0; }
 
 // An angle drawn between two reports as a curve rather than a straight line.
 // Blended in a straight line, a nose rotating or a bank rolling in changes its
@@ -105,7 +100,8 @@ double turn_deg(double from, double to) {
 // the next report and comes back, as a nose does: by at most that rate times
 // the interval times 4/27, which measured as 0.2 degrees more heading error at
 // worst. Returns the change from a's value at fraction f.
-double angle_curve(double before_delta, double before_dt, double delta, double dt, double f, bool stopping) {
+double angle_curve(double before_delta, double before_dt, double delta, double dt, double f,
+                   bool stopping) {
   double v0 = before_dt > 0.0 ? before_delta / before_dt : delta / dt;
   const double v1 = delta / dt;
   if (stopping) {
@@ -182,11 +178,14 @@ Sample interpolate(const Sample *before, const Sample &a, const Sample &b, doubl
   auto curve = [&](double before_delta, double delta) {
     return angle_curve(before_delta, before_dt, delta, dt, f, stopping);
   };
-  out.heading_deg = wrap_360(a.heading_deg + curve(before ? turn_deg(before->heading_deg, a.heading_deg) : 0.0,
-                                                   turn_deg(a.heading_deg, b.heading_deg)));
+  out.heading_deg =
+      wrap_360(a.heading_deg + curve(before ? turn_deg(before->heading_deg, a.heading_deg) : 0.0,
+                                     turn_deg(a.heading_deg, b.heading_deg)));
   out.track_deg = blend_angle_deg(a.track_deg, b.track_deg, f);
-  out.pitch_deg = a.pitch_deg + curve(before ? a.pitch_deg - before->pitch_deg : 0.0, b.pitch_deg - a.pitch_deg);
-  out.roll_deg = a.roll_deg + curve(before ? a.roll_deg - before->roll_deg : 0.0, b.roll_deg - a.roll_deg);
+  out.pitch_deg = a.pitch_deg +
+                  curve(before ? a.pitch_deg - before->pitch_deg : 0.0, b.pitch_deg - a.pitch_deg);
+  out.roll_deg =
+      a.roll_deg + curve(before ? a.roll_deg - before->roll_deg : 0.0, b.roll_deg - a.roll_deg);
   out.groundspeed_kts = lerp(a.groundspeed_kts, b.groundspeed_kts, f);
   out.vertical_speed_fpm = lerp(a.vertical_speed_fpm, b.vertical_speed_fpm, f);
   out.gear = lerp(a.gear, b.gear, f);
@@ -221,9 +220,8 @@ bool TrackSmoother::add(const Sample &sample) {
   if (!std::isfinite(sample.t_s)) {
     return false;
   }
-  auto pos = std::upper_bound(
-      samples_.begin(), samples_.end(), sample.t_s,
-      [](double t, const Sample &s) { return t < s.t_s; });
+  auto pos = std::upper_bound(samples_.begin(), samples_.end(), sample.t_s,
+                              [](double t, const Sample &s) { return t < s.t_s; });
   if (pos != samples_.begin() && std::prev(pos)->t_s == sample.t_s) {
     return false; // duplicate
   }
@@ -251,9 +249,8 @@ std::optional<Sample> TrackSmoother::evaluate(double t_s) const {
     const double ahead = std::min(t_s - last.t_s, config_.max_extrapolation_s);
     return extrapolate(last, last.t_s + ahead);
   }
-  auto after = std::upper_bound(
-      samples_.begin(), samples_.end(), t_s,
-      [](double t, const Sample &s) { return t < s.t_s; });
+  auto after = std::upper_bound(samples_.begin(), samples_.end(), t_s,
+                                [](double t, const Sample &s) { return t < s.t_s; });
   const Sample &b = *after;
   const Sample &a = *std::prev(after);
   const double gap = config_.max_interpolation_gap_s;

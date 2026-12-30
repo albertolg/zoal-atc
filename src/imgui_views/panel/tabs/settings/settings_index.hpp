@@ -42,8 +42,7 @@ const std::vector<Section> &settings_sections();
 // Whether `setting` matches `query`. Case and accent insensitive, over the
 // title, the keywords, the help and the section's own title, each in English
 // and in the language the panel is drawn in. An empty query matches everything.
-bool setting_matches(const Setting &setting, const Section &section,
-                     const std::string &query);
+bool setting_matches(const Setting &setting, const Section &section, const std::string &query);
 
 // Whether any setting of `section` matches `query`: what dims a sidebar entry
 // when nothing under it is what the pilot typed.

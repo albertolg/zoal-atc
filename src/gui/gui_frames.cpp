@@ -15,12 +15,9 @@ using zoal_atc::transport::json_unquote;
 // json_value returns a payload that is safe to inline as a JSON value. An empty
 // payload becomes `null` rather than nothing, so a frame or an envelope is
 // never malformed.
-std::string json_value(const std::string &raw) {
-  return raw.empty() ? "null" : raw;
-}
+std::string json_value(const std::string &raw) { return raw.empty() ? "null" : raw; }
 
-std::optional<std::string> string_field(const std::string &json,
-                                        const char *key) {
+std::optional<std::string> string_field(const std::string &json, const char *key) {
   const auto raw = json_raw_field(json, key);
   if (!raw.has_value()) {
     return std::nullopt;
@@ -33,8 +30,7 @@ bool frame_is(const std::string &json, const char *type) {
   return found.has_value() && *found == type;
 }
 
-std::optional<std::uint64_t> uint_field(const std::string &json,
-                                        const char *key) {
+std::optional<std::uint64_t> uint_field(const std::string &json, const char *key) {
   const auto raw = json_raw_field(json, key);
   if (!raw.has_value() || raw->empty()) {
     return std::nullopt;
@@ -58,17 +54,15 @@ bool bool_field(const std::string &json, const char *key) {
 
 std::string build_gui_request(const GuiRequest &request) {
   std::ostringstream frame;
-  frame << R"({"type":"gui_request","request_id":)" << request.request_id
-        << R"(,"action":")" << json_escape(request.action) << R"(","payload":)"
-        << json_value(request.payload_json) << "}";
+  frame << R"({"type":"gui_request","request_id":)" << request.request_id << R"(,"action":")"
+        << json_escape(request.action) << R"(","payload":)" << json_value(request.payload_json)
+        << "}";
   return frame.str();
 }
 
-std::string build_gui_subscribe(std::uint64_t request_id,
-                                const std::vector<std::string> &topics) {
+std::string build_gui_subscribe(std::uint64_t request_id, const std::vector<std::string> &topics) {
   std::ostringstream frame;
-  frame << R"({"type":"gui_subscribe","request_id":)" << request_id
-        << R"(,"topics":[)";
+  frame << R"({"type":"gui_subscribe","request_id":)" << request_id << R"(,"topics":[)";
   for (std::size_t i = 0; i < topics.size(); ++i) {
     if (i > 0) {
       frame << ",";
@@ -139,36 +133,32 @@ std::optional<PanelRequest> parse_panel_request(const std::string &message) {
 
 std::string build_js_response(const GuiResponse &response) {
   std::ostringstream envelope;
-  envelope << R"({"kind":"response","request_id":)" << response.request_id
-           << R"(,"ok":)" << (response.ok ? "true" : "false")
-           << R"(,"payload":)" << json_value(response.payload_json)
-           << R"(,"error":")" << json_escape(response.error) << "\"}";
+  envelope << R"({"kind":"response","request_id":)" << response.request_id << R"(,"ok":)"
+           << (response.ok ? "true" : "false") << R"(,"payload":)"
+           << json_value(response.payload_json) << R"(,"error":")" << json_escape(response.error)
+           << "\"}";
   return envelope.str();
 }
 
 std::string build_js_event(const GuiEvent &event) {
   std::ostringstream envelope;
-  envelope << R"({"kind":"event","event":")" << json_escape(event.event)
-           << R"(","payload":)" << json_value(event.payload_json) << "}";
+  envelope << R"({"kind":"event","event":")" << json_escape(event.event) << R"(","payload":)"
+           << json_value(event.payload_json) << "}";
   return envelope.str();
 }
 
 std::string build_js_status(const GuiStatus &status) {
   std::ostringstream envelope;
-  envelope << R"({"kind":"status","connected":)"
-           << (status.connected ? "true" : "false") << R"(,"subscribed":)"
-           << (status.subscribed ? "true" : "false") << R"(,"pending":)"
-           << status.pending << R"(,"dropped_events":)"
-           << status.dropped_events << "}";
+  envelope << R"({"kind":"status","connected":)" << (status.connected ? "true" : "false")
+           << R"(,"subscribed":)" << (status.subscribed ? "true" : "false") << R"(,"pending":)"
+           << status.pending << R"(,"dropped_events":)" << status.dropped_events << "}";
   return envelope.str();
 }
 
-std::string build_request_ack(bool accepted, std::uint64_t request_id,
-                              const std::string &error) {
+std::string build_request_ack(bool accepted, std::uint64_t request_id, const std::string &error) {
   std::ostringstream ack;
-  ack << R"({"accepted":)" << (accepted ? "true" : "false")
-      << R"(,"request_id":)" << request_id << R"(,"error":")"
-      << json_escape(error) << "\"}";
+  ack << R"({"accepted":)" << (accepted ? "true" : "false") << R"(,"request_id":)" << request_id
+      << R"(,"error":")" << json_escape(error) << "\"}";
   return ack.str();
 }
 

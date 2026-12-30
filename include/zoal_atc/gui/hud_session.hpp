@@ -123,8 +123,7 @@ public:
   std::uint64_t active_hz() const { return active_hz_; }
   // Presses the item with this key on the tuned channel's menu: the call goes
   // to the console, and is spoken in the pilot's own voice once it is taken.
-  void press_call(const std::string &key, std::uint64_t steady_ms,
-                  std::int64_t wall_ms);
+  void press_call(const std::string &key, std::uint64_t steady_ms, std::int64_t wall_ms);
   // A choice the pilot opened (the level, the runway): its options are shown
   // under the strip until one is pressed or it is pressed again. Null when
   // none is open, or the menu no longer offers it.
@@ -170,8 +169,7 @@ public:
   void press_next_frequency(std::uint64_t steady_ms);
   // A controller's transmission on this channel finished playing in the
   // cockpit. With auto readback on, a readback the menu offers is pressed.
-  void reply_heard(std::uint64_t frequency_hz, std::uint64_t steady_ms,
-                   std::int64_t wall_ms);
+  void reply_heard(std::uint64_t frequency_hz, std::uint64_t steady_ms, std::int64_t wall_ms);
   bool auto_readback() const { return auto_readback_; }
   // Whether the HUD shows its line to type a call in: on unless the pilot
   // turned it off in the panel's settings.
@@ -196,9 +194,7 @@ public:
   bool transmitting() const { return transmitting_; }
   bool receiving() const { return !may_key_up(); }
   // A key pressed and not yet answered, so a button is not sent twice.
-  bool call_in_flight(const std::string &key) const {
-    return in_flight_.count(key) > 0;
-  }
+  bool call_in_flight(const std::string &key) const { return in_flight_.count(key) > 0; }
   // A controller's line is shown when its voice starts, not when its text
   // arrives: the reply is queued behind the pilot's own call, and words on the
   // HUD before anybody has said them read as the answer arriving before the
@@ -273,18 +269,16 @@ private:
     std::string language;
   };
 
-  void handle(const std::string &envelope, std::uint64_t steady_ms,
-              std::int64_t wall_ms);
+  void handle(const std::string &envelope, std::uint64_t steady_ms, std::int64_t wall_ms);
   void handle_status(const std::string &envelope);
-  void handle_event(const std::string &envelope, std::uint64_t steady_ms,
-                    std::int64_t wall_ms);
+  void handle_event(const std::string &envelope, std::uint64_t steady_ms, std::int64_t wall_ms);
   void handle_response(const std::string &envelope, std::int64_t wall_ms);
   // Sends one request. Returns false, with the refusal in `error`, when the
   // bridge would not take it.
   bool send(const std::string &action, Pending pending, std::uint64_t steady_ms,
             std::string &error);
-  bool send_json(const std::string &request, Pending pending,
-                 std::uint64_t steady_ms, std::string &error);
+  bool send_json(const std::string &request, Pending pending, std::uint64_t steady_ms,
+                 std::string &error);
   void ask_for_menu(std::uint64_t steady_ms);
   std::string radio_fields() const;
   void maybe_read_back(std::uint64_t steady_ms, std::int64_t wall_ms);

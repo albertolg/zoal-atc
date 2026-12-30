@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/telemetry/flight_timer.hpp"
 
 #include <cmath>
@@ -6,18 +7,13 @@
 #include <optional>
 #include <string>
 
+using test::require;
+
 namespace {
 
 using zoal_atc::telemetry::FlightRecord;
 using zoal_atc::telemetry::FlightSample;
 using zoal_atc::telemetry::FlightTimer;
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << "\n";
-    std::exit(1);
-  }
-}
 
 constexpr std::int64_t kWall = 1'000'000'000;
 
@@ -46,14 +42,26 @@ struct Sim {
     }
     return ended;
   }
-  void taxi() { s.on_ground = true; s.groundspeed_kts = 15; s.engine_running = true; }
-  void fly() { s.on_ground = false; s.groundspeed_kts = 100; s.engine_running = true; }
-  void stop(bool engines) { s.on_ground = true; s.groundspeed_kts = 0; s.engine_running = engines; }
+  void taxi() {
+    s.on_ground = true;
+    s.groundspeed_kts = 15;
+    s.engine_running = true;
+  }
+  void fly() {
+    s.on_ground = false;
+    s.groundspeed_kts = 100;
+    s.engine_running = true;
+  }
+  void stop(bool engines) {
+    s.on_ground = true;
+    s.groundspeed_kts = 0;
+    s.engine_running = engines;
+  }
 };
 
 void expect_time(std::int64_t got, std::int64_t seconds, const std::string &what) {
-  require(got == kWall + seconds * 1000,
-          what + ": " + std::to_string((got - kWall) / 1000) + " s, not " + std::to_string(seconds));
+  require(got == kWall + seconds * 1000, what + ": " + std::to_string((got - kWall) / 1000) +
+                                             " s, not " + std::to_string(seconds));
 }
 
 void test_flight() {
@@ -61,20 +69,20 @@ void test_flight() {
   sim.stop(false);
   sim.run(60);
   sim.taxi();
-  sim.run(300);  // out at 61
+  sim.run(300); // out at 61
   sim.fly();
   sim.s.altitude_ft_msl = 5500;
-  sim.run(1000);  // off at 361
+  sim.run(1000); // off at 361
   sim.s.fuel_kg = 80;
   sim.run(1);
-  sim.s.fuel_kg = 95;  // refuelled in the sim's menu: nothing is given back
+  sim.s.fuel_kg = 95; // refuelled in the sim's menu: nothing is given back
   sim.s.night = true;
   sim.s.airport = "CYOW";
-  sim.run(799);  // night from 1362
+  sim.run(799); // night from 1362
   sim.taxi();
-  sim.run(200);  // on at 2161
+  sim.run(200); // on at 2161
   sim.stop(true);
-  require(!sim.run(600), "engines running at the stand is still the flight");  // in at 2361
+  require(!sim.run(600), "engines running at the stand is still the flight"); // in at 2361
   sim.stop(false);
   const auto flight = sim.run(60);
   require(flight.has_value(), "engines off ends it");
@@ -100,7 +108,7 @@ void test_taxi_is_no_flight() {
   sim.taxi();
   sim.run(300);
   sim.fly();
-  sim.run(2);  // a bounce
+  sim.run(2); // a bounce
   sim.stop(false);
   require(!sim.run(1200), "a taxi is not logged");
   require(!sim.timer.finish(), "nor when the sim closes");
@@ -125,7 +133,7 @@ void test_pushback_keeps_out() {
 
 void test_pause_is_not_flown() {
   Sim sim;
-  sim.fly();  // begun in the air
+  sim.fly(); // begun in the air
   sim.run(100);
   sim.s.held = true;
   sim.run(3600);
@@ -145,17 +153,17 @@ void test_circuits_and_distance() {
   for (int i = 0; i < 3; ++i) {
     sim.fly();
     for (int j = 0; j < 60; ++j) {
-      sim.s.latitude_deg += 1.0 / 60.0 / 10.0;  // a tenth of a mile
+      sim.s.latitude_deg += 1.0 / 60.0 / 10.0; // a tenth of a mile
       sim.run(1);
     }
     sim.taxi();
     sim.run(1);
     sim.fly();
-    sim.run(2);  // bounced
+    sim.run(2); // bounced
     sim.taxi();
     sim.run(10);
   }
-  sim.s.latitude_deg = 40;  // put somewhere else
+  sim.s.latitude_deg = 40; // put somewhere else
   sim.run(1);
   const auto flight = sim.timer.finish();
   require(flight.has_value() && flight->day_landings == 3, "three landings, bounces aside");

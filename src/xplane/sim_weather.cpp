@@ -35,8 +35,7 @@ constexpr double kMetarIntervalSecs = 600.0;
 class MetarWorker {
 public:
   explicit MetarWorker(const std::string &xplane_root)
-      : metar_dir_(zoal_atc::weather::metar_dir(xplane_root)),
-        thread_([this] { run(); }) {}
+      : metar_dir_(zoal_atc::weather::metar_dir(xplane_root)), thread_([this] { run(); }) {}
 
   ~MetarWorker() { stop(); }
 
@@ -92,8 +91,7 @@ private:
     }
     if (g_transport_sink) {
       const auto frame = wx::build_metar_frame(*text);
-      log_line("queue weather_metar frame bytes=" +
-               std::to_string(frame.size()));
+      log_line("queue weather_metar frame bytes=" + std::to_string(frame.size()));
       g_transport_sink->publish_text(frame);
     }
   }
@@ -165,15 +163,13 @@ void check_nearest_airport(double now_secs) {
 
   float lat = static_cast<float>(read_d(g_datarefs.latitude));
   float lon = static_cast<float>(read_d(g_datarefs.longitude));
-  const XPLMNavRef ref =
-      XPLMFindNavAid(nullptr, nullptr, &lat, &lon, nullptr, xplm_Nav_Airport);
+  const XPLMNavRef ref = XPLMFindNavAid(nullptr, nullptr, &lat, &lon, nullptr, xplm_Nav_Airport);
   if (ref == XPLM_NAV_NOT_FOUND) {
     return;
   }
   char id[32] = {};
   char name[256] = {};
-  XPLMGetNavAidInfo(ref, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                    id, name, nullptr);
+  XPLMGetNavAidInfo(ref, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, id, name, nullptr);
   if (id[0] == '\0' || g_airport_id == id) {
     return;
   }

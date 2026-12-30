@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/telemetry/telemetry_frame.hpp"
 #include "zoal_atc/transport/json_util.hpp"
 
@@ -8,18 +9,13 @@
 #include <utility>
 #include <vector>
 
+using test::require;
+
 using namespace zoal_atc::telemetry;
 using zoal_atc::transport::json_escape;
 using zoal_atc::transport::json_number;
 
 namespace {
-
-void require(bool condition, const std::string &message) {
-  if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
-    std::exit(1);
-  }
-}
 
 void require_contains(const std::string &haystack, const std::string &needle,
                       const std::string &message) {
@@ -129,15 +125,13 @@ void rate_policy_is_state_dependent() {
   TelemetryRatePolicy policy;
   require(policy.interval_secs(true, 0) < policy.interval_secs(false, 1000),
           "surface samples faster than terminal");
-  require(policy.interval_secs(false, 1000) <
-              policy.interval_secs(false, 10000),
+  require(policy.interval_secs(false, 1000) < policy.interval_secs(false, 10000),
           "terminal samples faster than enroute");
 
   require(policy.due(10.0, 0, true, 0), "never-sent is always due");
   require(!policy.due(10.05, 10.0, true, 0), "not yet due at surface rate");
   require(policy.due(10.25, 10.0, true, 0), "due after the surface interval");
-  require(!policy.due(10.6, 10.0, false, 10000),
-          "enroute waits a full second");
+  require(!policy.due(10.6, 10.0, false, 10000), "enroute waits a full second");
   require(policy.due(11.05, 10.0, false, 10000), "enroute due after 1s");
 }
 
@@ -152,8 +146,7 @@ void unit_conversions_are_correct() {
 }
 
 void json_helpers_escape_and_format() {
-  require(json_escape("say \"again\"\n") == "say \\\"again\\\"\\n",
-          "escape quotes and newline");
+  require(json_escape("say \"again\"\n") == "say \\\"again\\\"\\n", "escape quotes and newline");
   require(json_number(0) == "0", "zero renders bare");
   require(json_number(-122.115) == "-122.115", "plain decimal");
   const double nan_value = std::nan("");
@@ -163,31 +156,26 @@ void json_helpers_escape_and_format() {
 } // namespace
 
 void control_frame_parses() {
-  const std::string frame =
-      R"({"type":"telemetry_control","profile":"alert","interval_secs":0.1,)"
-      R"("add_datarefs":["sim/flightmodel/position/vh_ind_fpm2"]})";
+  const std::string frame = R"({"type":"telemetry_control","profile":"alert","interval_secs":0.1,)"
+                            R"("add_datarefs":["sim/flightmodel/position/vh_ind_fpm2"]})";
   const auto control = parse_telemetry_control(frame);
   require(control.valid, "a telemetry_control frame parses as valid");
   require(control.profile == "alert", "profile is decoded");
-  require(std::fabs(control.interval_secs - 0.1) < 1e-9,
-          "interval_secs is decoded");
+  require(std::fabs(control.interval_secs - 0.1) < 1e-9, "interval_secs is decoded");
 
   // A non-control frame is rejected.
-  const auto other = parse_telemetry_control(
-      R"({"type":"atc_reply","text":"cleared"})");
+  const auto other = parse_telemetry_control(R"({"type":"atc_reply","text":"cleared"})");
   require(!other.valid, "a non-control frame is not a control command");
 
   // Malformed JSON degrades to invalid, never throws.
-  require(!parse_telemetry_control("not json").valid,
-          "malformed control payload degrades");
+  require(!parse_telemetry_control("not json").valid, "malformed control payload degrades");
 }
 
 void controller_honors_console_then_falls_back() {
   TelemetryRateController controller;
 
   // With no command, it uses the local policy (surface fast, enroute slow).
-  require(controller.interval_secs(true, 0) <
-              controller.interval_secs(false, 10000),
+  require(controller.interval_secs(true, 0) < controller.interval_secs(false, 10000),
           "no command -> local policy governs");
 
   // A console command overrides the local rate regardless of flight state.
@@ -197,23 +185,19 @@ void controller_honors_console_then_falls_back() {
   controller.apply(alert);
   require(std::fabs(controller.interval_secs(false, 10000) - 0.1) < 1e-9,
           "commanded interval overrides the local enroute rate");
-  require(controller.due(10.15, 10.0, false, 10000),
-          "due after the commanded 0.1s even enroute");
-  require(!controller.due(10.05, 10.0, false, 10000),
-          "not yet due before the commanded interval");
+  require(controller.due(10.15, 10.0, false, 10000), "due after the commanded 0.1s even enroute");
+  require(!controller.due(10.05, 10.0, false, 10000), "not yet due before the commanded interval");
 
   // On disconnect the command clears and the local policy governs again.
   controller.reset();
-  require(controller.interval_secs(false, 10000) ==
-              TelemetryRatePolicy{}.enroute_interval_secs,
+  require(controller.interval_secs(false, 10000) == TelemetryRatePolicy{}.enroute_interval_secs,
           "reset falls back to the local enroute rate");
 
   // An invalid command is ignored (feed never stalls on a bad frame).
   TelemetryControl bad;
   bad.valid = false;
   controller.apply(bad);
-  require(controller.interval_secs(true, 0) ==
-              TelemetryRatePolicy{}.surface_interval_secs,
+  require(controller.interval_secs(true, 0) == TelemetryRatePolicy{}.surface_interval_secs,
           "invalid command is ignored, local policy stands");
 }
 
@@ -225,28 +209,23 @@ void query_frame_parses() {
   require(query.valid, "a telemetry_query frame parses as valid");
   require(query.query_id == 42, "query_id is decoded");
   require(query.datarefs.size() == 2, "both datarefs are decoded");
-  require(query.datarefs[0] == "sim/flightmodel/misc/h_ind",
-          "first dataref path is decoded");
+  require(query.datarefs[0] == "sim/flightmodel/misc/h_ind", "first dataref path is decoded");
 
   // A non-query frame is rejected; malformed JSON degrades, never throws.
   require(!parse_telemetry_query(R"({"type":"atc_reply"})").valid,
           "a non-query frame is not a query");
-  require(!parse_telemetry_query("garbage").valid,
-          "malformed query payload degrades");
+  require(!parse_telemetry_query("garbage").valid, "malformed query payload degrades");
   // An empty dataref list is valid (an empty answer round-trips).
   const auto empty =
       parse_telemetry_query(R"({"type":"telemetry_query","query_id":1,"datarefs":[]})");
-  require(empty.valid && empty.datarefs.empty(),
-          "an empty datarefs list parses");
+  require(empty.valid && empty.datarefs.empty(), "an empty datarefs list parses");
 }
 
 void query_result_frame_builds() {
   const std::vector<std::pair<std::string, double>> values = {
-      {"sim/flightmodel/misc/h_ind", 29.92},
-      {"sim/cockpit2/gauges/altitude", 3500.0}};
+      {"sim/flightmodel/misc/h_ind", 29.92}, {"sim/cockpit2/gauges/altitude", 3500.0}};
   const std::string frame = build_telemetry_query_result(42, values);
-  require_contains(frame, "\"type\":\"telemetry_query_result\"",
-                   "result frame carries its type");
+  require_contains(frame, "\"type\":\"telemetry_query_result\"", "result frame carries its type");
   require_contains(frame, "\"query_id\":42", "result frame echoes query_id");
   require_contains(frame, "\"sim/flightmodel/misc/h_ind\":29.92",
                    "result frame carries each value");
@@ -260,21 +239,17 @@ void radio_tune_frame_parses() {
   const auto tune = parse_radio_tune_command(
       R"({"type":"radio_tune","frequency_mhz":127.7,"com":1,"target":"active"})");
   require(tune.valid, "a radio_tune frame parses as valid");
-  require(std::fabs(tune.frequency_mhz - 127.7) < 1e-9,
-          "frequency_mhz is decoded");
+  require(std::fabs(tune.frequency_mhz - 127.7) < 1e-9, "frequency_mhz is decoded");
   require(tune.com == 1, "COM is decoded");
   require(tune.target == "active", "target is decoded");
 
-  const auto standby =
-      parse_radio_tune_command(R"({"type":"radio_tune","frequency_mhz":121.6})");
+  const auto standby = parse_radio_tune_command(R"({"type":"radio_tune","frequency_mhz":121.6})");
   require(standby.valid && standby.target == "standby" && standby.com == 0,
           "missing target/COM defaults to standby on selected COM");
 
   require(!parse_radio_tune_command(R"({"type":"atc_reply"})").valid,
           "a non-radio frame is not a radio tune");
-  require(!parse_radio_tune_command(
-               R"({"type":"radio_tune","frequency_mhz":200})")
-               .valid,
+  require(!parse_radio_tune_command(R"({"type":"radio_tune","frequency_mhz":200})").valid,
           "out-of-band frequency is rejected");
 }
 
@@ -288,10 +263,8 @@ void panel_tune_request_parses() {
   require(com_mhz_to_hz833(plain.command.frequency_mhz) == 118800,
           "118.8 becomes the 118800 the dataref wants");
 
-  const auto standby = parse_panel_tune_request(
-      R"({"mhz":121.725,"com":2,"target":"standby"})");
-  require(standby.command.valid && standby.command.com == 2 &&
-              standby.command.target == "standby",
+  const auto standby = parse_panel_tune_request(R"({"mhz":121.725,"com":2,"target":"standby"})");
+  require(standby.command.valid && standby.command.com == 2 && standby.command.target == "standby",
           "COM and target are honoured when given");
 
   const auto out_of_band = parse_panel_tune_request(R"({"mhz":999.999})");
@@ -300,12 +273,9 @@ void panel_tune_request_parses() {
               out_of_band.error.find("118.000-136.975") != std::string::npos,
           "the refusal names the frequency and the band");
 
-  require(!parse_panel_tune_request("{}").command.valid,
-          "a request with no frequency is refused");
-  require(!parse_panel_tune_request(R"({"mhz":118.8,"com":3})").command.valid,
-          "there is no COM3");
-  require(!parse_panel_tune_request(R"({"mhz":118.8,"target":"nav"})")
-               .command.valid,
+  require(!parse_panel_tune_request("{}").command.valid, "a request with no frequency is refused");
+  require(!parse_panel_tune_request(R"({"mhz":118.8,"com":3})").command.valid, "there is no COM3");
+  require(!parse_panel_tune_request(R"({"mhz":118.8,"target":"nav"})").command.valid,
           "an unknown target is refused");
 
   const std::string answer = build_panel_tune_answer(plain.command);

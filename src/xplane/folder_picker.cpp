@@ -10,6 +10,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+
 #include <shobjidl.h>
 #endif
 
@@ -23,6 +24,7 @@ struct FolderPicker::State {
 
 namespace {
 
+#if !defined(_WIN32)
 std::string trim_line(std::string text) {
   while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
     text.pop_back();
@@ -30,7 +32,6 @@ std::string trim_line(std::string text) {
   return text;
 }
 
-#if !defined(_WIN32)
 // Runs a dialog program and reads the folder it prints. `ran` is false when
 // the program could not be started at all.
 std::string run_dialog(const std::string &command, bool *ran) {
@@ -70,11 +71,11 @@ FolderPicker::Result ask(const std::string &prompt) {
     }
   }
   bool ran = false;
-  result.path = run_dialog("osascript -e " +
-                               shell_quoted("POSIX path of (choose folder with prompt \"" +
-                                            script + "\")") +
-                               " 2>/dev/null",
-                           &ran);
+  result.path =
+      run_dialog("osascript -e " +
+                     shell_quoted("POSIX path of (choose folder with prompt \"" + script + "\")") +
+                     " 2>/dev/null",
+                 &ran);
   if (!ran) {
     result.error = "the folder dialog could not be opened";
   }
@@ -120,13 +121,11 @@ FolderPicker::Result ask(const std::string &prompt) {
   }
 #else
   bool ran = false;
-  result.path = run_dialog("zenity --file-selection --directory --title=" +
-                               shell_quoted(prompt) + " 2>/dev/null",
-                           &ran);
+  result.path = run_dialog(
+      "zenity --file-selection --directory --title=" + shell_quoted(prompt) + " 2>/dev/null", &ran);
   if (!ran) {
-    result.path = run_dialog("kdialog --getexistingdirectory ~ --title " +
-                                 shell_quoted(prompt) + " 2>/dev/null",
-                             &ran);
+    result.path = run_dialog(
+        "kdialog --getexistingdirectory ~ --title " + shell_quoted(prompt) + " 2>/dev/null", &ran);
   }
   if (!ran) {
     result.error = "no folder dialog is installed (zenity or kdialog); type the path instead";

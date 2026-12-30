@@ -41,8 +41,8 @@ ImU32 mix(ImU32 a, ImU32 b, float t) {
     const float y = static_cast<float>((b >> shift) & 0xFF);
     return static_cast<ImU32>(std::lround(x + (y - x) * t)) << shift;
   };
-  return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) |
-         channel(IM_COL32_B_SHIFT) | channel(IM_COL32_A_SHIFT);
+  return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) | channel(IM_COL32_B_SHIFT) |
+         channel(IM_COL32_A_SHIFT);
 }
 
 // --- the typeface --------------------------------------------------------------
@@ -51,8 +51,7 @@ namespace {
 
 std::string read_file(const std::filesystem::path &path) {
   std::ifstream in(path, std::ios::binary);
-  return std::string(std::istreambuf_iterator<char>(in),
-                     std::istreambuf_iterator<char>());
+  return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 } // namespace
@@ -94,13 +93,11 @@ Typeface load_typeface(const std::filesystem::path &inter_dir,
   for (const Slot &slot : slots) {
     if (std::filesystem::exists(slot.path)) {
       // The size is only the default: ImGui 1.92 rasterizes each size asked.
-      *slot.font =
-          io.Fonts->AddFontFromFileTTF(slot.path.string().c_str(), face.css(14));
+      *slot.font = io.Fonts->AddFontFromFileTTF(slot.path.string().c_str(), face.css(14));
     }
     if (*slot.font == nullptr) {
       if (log) {
-        log("could not load " + slot.path.string() +
-            "; using ImGui's built-in font");
+        log("could not load " + slot.path.string() + "; using ImGui's built-in font");
       }
       *slot.font = io.Fonts->AddFontDefault();
     }
@@ -117,8 +114,7 @@ ImVec2 measure(ImFont *font, float size, const std::string &text, float wrap) {
 void text(ImDrawList *draw, ImFont *font, float size, ImVec2 pos, ImU32 colour,
           const std::string &value, ImU32 shadow, float wrap) {
   if (shadow != 0) {
-    draw->AddText(font, size, ImVec2(pos.x, pos.y + 1.0f), shadow,
-                  value.c_str(), nullptr, wrap);
+    draw->AddText(font, size, ImVec2(pos.x, pos.y + 1.0f), shadow, value.c_str(), nullptr, wrap);
   }
   draw->AddText(font, size, pos, colour, value.c_str(), nullptr, wrap);
 }
@@ -127,8 +123,7 @@ namespace {
 
 // Drops the last UTF-8 character of `text`.
 void pop_character(std::string &text) {
-  while (!text.empty() &&
-         (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
+  while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
     text.pop_back();
   }
   if (!text.empty()) {
@@ -146,8 +141,7 @@ const char *next_character(const char *at, const char *end) {
 
 } // namespace
 
-std::string fit(ImFont *font, float size, const std::string &value,
-                float width) {
+std::string fit(ImFont *font, float size, const std::string &value, float width) {
   if (measure(font, size, value).x <= width) {
     return value;
   }
@@ -159,23 +153,22 @@ std::string fit(ImFont *font, float size, const std::string &value,
   return cut + ellipsis;
 }
 
-float tracked_width(const Typeface &face, ImFont *font, float size,
-                    const std::string &value, float tracking) {
+float tracked_width(const Typeface &face, ImFont *font, float size, const std::string &value,
+                    float tracking) {
   float width = 0.0f;
   const char *at = value.c_str();
   const char *end = at + value.size();
   while (at < end) {
     const char *next = next_character(at, end);
-    width += font->CalcTextSizeA(size, FLT_MAX, 0.0f, at, next).x +
-             tracking * size / face.em_to_line;
+    width +=
+        font->CalcTextSizeA(size, FLT_MAX, 0.0f, at, next).x + tracking * size / face.em_to_line;
     at = next;
   }
   return width;
 }
 
-void tracked_text(ImDrawList *draw, const Typeface &face, ImFont *font,
-                  float size, ImVec2 pos, ImU32 colour,
-                  const std::string &value, float tracking, ImU32 shadow) {
+void tracked_text(ImDrawList *draw, const Typeface &face, ImFont *font, float size, ImVec2 pos,
+                  ImU32 colour, const std::string &value, float tracking, ImU32 shadow) {
   const char *at = value.c_str();
   const char *end = at + value.size();
   while (at < end) {
@@ -184,14 +177,14 @@ void tracked_text(ImDrawList *draw, const Typeface &face, ImFont *font,
       draw->AddText(font, size, ImVec2(pos.x, pos.y + 1.0f), shadow, at, next);
     }
     draw->AddText(font, size, pos, colour, at, next);
-    pos.x += font->CalcTextSizeA(size, FLT_MAX, 0.0f, at, next).x +
-             tracking * size / face.em_to_line;
+    pos.x +=
+        font->CalcTextSizeA(size, FLT_MAX, 0.0f, at, next).x + tracking * size / face.em_to_line;
     at = next;
   }
 }
 
-std::vector<std::string> wrap_lines(ImFont *font, float size,
-                                    const std::string &value, float width) {
+std::vector<std::string> wrap_lines(ImFont *font, float size, const std::string &value,
+                                    float width) {
   std::vector<std::string> lines;
   const char *at = value.c_str();
   const char *end = at + value.size();
@@ -234,11 +227,11 @@ std::string upper(std::string text) {
 
 // --- shapes ----------------------------------------------------------------------
 
-void dashed_rect(ImDrawList *draw, ImVec2 min, ImVec2 max, ImU32 colour,
-                 float rounding, ImDrawFlags corners, float dash, float gap) {
+void dashed_rect(ImDrawList *draw, ImVec2 min, ImVec2 max, ImU32 colour, float rounding,
+                 ImDrawFlags corners, float dash, float gap) {
   // Inset by half a pixel, as AddRect does, so the line sits on the edge.
-  draw->PathRect(ImVec2(min.x + 0.5f, min.y + 0.5f),
-                 ImVec2(max.x - 0.5f, max.y - 0.5f), rounding, corners);
+  draw->PathRect(ImVec2(min.x + 0.5f, min.y + 0.5f), ImVec2(max.x - 0.5f, max.y - 0.5f), rounding,
+                 corners);
   std::vector<ImVec2> points(draw->_Path.begin(), draw->_Path.end());
   draw->PathClear();
   if (points.size() < 2) {
@@ -323,8 +316,8 @@ void icon(ImDrawList *draw, Icon which, ImVec2 at, float size, ImU32 colour) {
     break;
   }
   case Icon::panel: {
-    const ImVec2 points[] = {P(0.45f, 0.15f), P(0.15f, 0.15f), P(0.15f, 0.85f),
-                             P(0.85f, 0.85f), P(0.85f, 0.55f)};
+    const ImVec2 points[] = {P(0.45f, 0.15f), P(0.15f, 0.15f), P(0.15f, 0.85f), P(0.85f, 0.85f),
+                             P(0.85f, 0.55f)};
     draw->AddPolyline(points, 5, colour, w);
     draw->AddLine(P(0.42f, 0.58f), P(0.85f, 0.15f), colour, w);
     draw->AddLine(P(0.60f, 0.15f), P(0.85f, 0.15f), colour, w);
@@ -337,8 +330,7 @@ void icon(ImDrawList *draw, Icon which, ImVec2 at, float size, ImU32 colour) {
     break;
   }
   case Icon::warn: {
-    draw->AddTriangle(P(0.5f, 0.10f), P(0.06f, 0.88f), P(0.94f, 0.88f), colour,
-                      w);
+    draw->AddTriangle(P(0.5f, 0.10f), P(0.06f, 0.88f), P(0.94f, 0.88f), colour, w);
     draw->AddLine(P(0.5f, 0.38f), P(0.5f, 0.62f), colour, w);
     draw->AddCircleFilled(P(0.5f, 0.74f), w * 0.7f, colour);
     break;

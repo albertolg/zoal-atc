@@ -1,3 +1,4 @@
+#include "test_support.hpp"
 #include "zoal_atc/gui/hud_model.hpp"
 
 #include <cstdlib>
@@ -5,26 +6,11 @@
 #include <string>
 #include <vector>
 
+using test::expect_eq;
+using test::expect_true;
+using test::g_failures;
+
 namespace {
-
-int g_failures = 0;
-
-void expect_true(bool condition, const char *label) {
-  if (condition) {
-    return;
-  }
-  std::cerr << label << ": expected true\n";
-  ++g_failures;
-}
-
-void expect_str(const std::string &got, const std::string &want,
-                const char *label) {
-  if (got == want) {
-    return;
-  }
-  std::cerr << label << ": got \"" << got << "\", want \"" << want << "\"\n";
-  ++g_failures;
-}
 
 void expect_i64(std::int64_t got, std::int64_t want, const char *label) {
   if (got == want) {
@@ -70,7 +56,7 @@ std::string joined(const std::vector<std::string> &parts) {
 void shows_a_transmission_the_moment_it_arrives() {
   HudFeed feed;
   feed.add(atc("Cleared for takeoff"), kNow);
-  expect_str(joined(texts(feed)), "Cleared for takeoff", "shown at once");
+  expect_eq(joined(texts(feed)), "Cleared for takeoff", "shown at once");
 }
 
 void keeps_only_the_newest_three() {
@@ -80,7 +66,7 @@ void keeps_only_the_newest_three() {
   feed.add(atc("two", "2026-11-07T11:59:58Z"), kNow);
   feed.add(atc("three", "2026-11-07T11:59:59Z"), kNow);
   feed.add(atc("four", kNowIso), kNow);
-  expect_str(joined(texts(feed)), "two,three,four", "newest three");
+  expect_eq(joined(texts(feed)), "two,three,four", "newest three");
 }
 
 void lets_each_line_go_a_minute_after_it_came_in() {
@@ -106,13 +92,11 @@ void fades_a_line_out_over_its_last_seconds() {
   feed.add(atc("Squawk 4521"), kNow);
   const HudLine &line = feed.lines().front();
   expect_true(!hud_line_fading(line, kNow + 10'000), "not fading early");
-  expect_true(hud_line_fading(line, kNow + kHudLifespanMs - 1'000),
-              "fading at the end");
+  expect_true(hud_line_fading(line, kNow + kHudLifespanMs - 1'000), "fading at the end");
   expect_true(hud_line_opacity(line, kNow + 10'000) == 1.0f, "fully opaque");
   const float mid = hud_line_opacity(line, kNow + kHudLifespanMs - 2'500);
   expect_true(mid > 0.49f && mid < 0.51f, "half way through the fade");
-  expect_true(hud_line_opacity(line, kNow + kHudLifespanMs) == 0.0f,
-              "gone at the end");
+  expect_true(hud_line_opacity(line, kNow + kHudLifespanMs) == 0.0f, "gone at the end");
 }
 
 // The plugin replays its newest cached line to every view that attaches. That
@@ -166,24 +150,24 @@ void shows_an_unstamped_line_since_nothing_says_it_is_old() {
 void labels_each_speaker() {
   HudEntry pilot;
   pilot.kind = "pilot";
-  expect_str(hud_speaker(pilot, "N123AB"), "N123AB", "own callsign");
-  expect_str(hud_speaker(pilot, ""), "You", "no callsign yet");
+  expect_eq(hud_speaker(pilot, "N123AB"), "N123AB", "own callsign");
+  expect_eq(hud_speaker(pilot, ""), "You", "no callsign yet");
 
   HudEntry overheard = pilot;
   overheard.overheard = true;
   overheard.spoken_by = "DAL42";
-  expect_str(hud_speaker(overheard, "N123AB"), "DAL42", "another aircraft");
+  expect_eq(hud_speaker(overheard, "N123AB"), "DAL42", "another aircraft");
   overheard.spoken_by.clear();
-  expect_str(hud_speaker(overheard, "N123AB"), "Aircraft", "unnamed aircraft");
+  expect_eq(hud_speaker(overheard, "N123AB"), "Aircraft", "unnamed aircraft");
 
   HudEntry controller = atc("x");
-  expect_str(hud_speaker(controller, "N123AB"), "Tower", "a position");
+  expect_eq(hud_speaker(controller, "N123AB"), "Tower", "a position");
   controller.spoken_by = "clearance_delivery";
-  expect_str(hud_speaker(controller, ""), "Clearance Delivery", "long name");
+  expect_eq(hud_speaker(controller, ""), "Clearance Delivery", "long name");
   controller.spoken_by = "none";
-  expect_str(hud_speaker(controller, ""), "ATC", "no seat");
+  expect_eq(hud_speaker(controller, ""), "ATC", "no seat");
   controller.spoken_by = "something_new";
-  expect_str(hud_speaker(controller, ""), "ATC", "unknown seat");
+  expect_eq(hud_speaker(controller, ""), "ATC", "unknown seat");
 }
 
 void colours_each_seat() {
@@ -205,21 +189,15 @@ void colours_each_seat() {
 
 void parses_iso8601() {
   expect_i64(parse_iso8601_ms(kNowIso).value_or(-1), kNow, "UTC");
-  expect_i64(parse_iso8601_ms("2026-11-07T12:00:00.250Z").value_or(-1),
-             kNow + 250, "milliseconds");
-  expect_i64(parse_iso8601_ms("2026-11-07T12:00:00.123456789Z").value_or(-1),
-             kNow + 123, "nanoseconds truncate");
-  expect_i64(parse_iso8601_ms("2026-11-07T13:30:00+01:30").value_or(-1),
-             kNow, "positive offset");
-  expect_i64(parse_iso8601_ms("2026-11-07T07:00:00-05:00").value_or(-1),
-             kNow, "negative offset");
-  expect_i64(parse_iso8601_ms("1970-01-01T00:00:00Z").value_or(-1), 0,
-             "epoch");
-  expect_i64(parse_iso8601_ms("2024-02-29T00:00:00Z").value_or(-1),
-             1'709'164'800'000, "leap day");
-  for (const char *bad : {"", "2026-11-07", "2026-13-01T00:00:00Z",
-                          "2026-11-07T12:00:00Q", "yesterday",
-                          "2026-11-07T12:00:00Zjunk"}) {
+  expect_i64(parse_iso8601_ms("2026-11-07T12:00:00.250Z").value_or(-1), kNow + 250, "milliseconds");
+  expect_i64(parse_iso8601_ms("2026-11-07T12:00:00.123456789Z").value_or(-1), kNow + 123,
+             "nanoseconds truncate");
+  expect_i64(parse_iso8601_ms("2026-11-07T13:30:00+01:30").value_or(-1), kNow, "positive offset");
+  expect_i64(parse_iso8601_ms("2026-11-07T07:00:00-05:00").value_or(-1), kNow, "negative offset");
+  expect_i64(parse_iso8601_ms("1970-01-01T00:00:00Z").value_or(-1), 0, "epoch");
+  expect_i64(parse_iso8601_ms("2024-02-29T00:00:00Z").value_or(-1), 1'709'164'800'000, "leap day");
+  for (const char *bad : {"", "2026-11-07", "2026-13-01T00:00:00Z", "2026-11-07T12:00:00Q",
+                          "yesterday", "2026-11-07T12:00:00Zjunk"}) {
     expect_true(!parse_iso8601_ms(bad).has_value(), bad);
   }
 }
@@ -249,8 +227,7 @@ void asks_before_starting_a_new_flight() {
   HudMenu menu = ready_open_menu();
   expect_true(menu.press_new_flight(kNow) == HudAction::none, "first arms");
   expect_true(menu.armed(), "armed");
-  expect_true(menu.press_new_flight(kNow + 1'000) == HudAction::end_flight,
-              "second confirms");
+  expect_true(menu.press_new_flight(kNow + 1'000) == HudAction::end_flight, "second confirms");
   expect_true(!menu.armed(), "disarmed once confirmed");
   menu.action_succeeded(HudAction::end_flight, kNow + 1'200);
   expect_true(menu.done() == HudAction::end_flight, "shows Started");
@@ -274,7 +251,7 @@ void shows_a_refusal_rather_than_pretending() {
   HudMenu menu = ready_open_menu();
   menu.press_reload(kNow);
   menu.action_failed(HudAction::reload_plan, "no SimBrief pilot ID");
-  expect_str(menu.error(), "no SimBrief pilot ID", "the console's words");
+  expect_eq(menu.error(), "no SimBrief pilot ID", "the console's words");
   expect_true(!menu.busy(), "no longer busy");
   expect_true(menu.done() == HudAction::none, "no done label");
   menu.dismiss_error();
@@ -297,8 +274,7 @@ void nothing_reaches_the_console_until_it_is_ready() {
   HudMenu menu;
   menu.toggle();
   expect_true(menu.press_reload(kNow) == HudAction::none, "reload disabled");
-  expect_true(menu.press_new_flight(kNow) == HudAction::none,
-              "new flight disabled");
+  expect_true(menu.press_new_flight(kNow) == HudAction::none, "new flight disabled");
   expect_true(!menu.armed(), "not even armed");
   expect_true(menu.press_open_panel() == HudAction::none, "panel disabled");
 }
@@ -323,7 +299,7 @@ void reads_the_mode_by_name() {
   expect_true(hud_mode_from_name("minimized") == HudMode::minimized, "minimized");
   expect_true(hud_mode_from_name("fixed") == HudMode::fixed, "fixed");
   expect_true(hud_mode_from_name("") == HudMode::fixed, "fixed by default");
-  expect_str(hud_mode_name(HudMode::minimized), "minimized", "named back");
+  expect_eq(hud_mode_name(HudMode::minimized), "minimized", "named back");
 }
 
 void a_fixed_hud_is_always_open() {
@@ -334,16 +310,15 @@ void a_fixed_hud_is_always_open() {
 
 void a_minimized_hud_is_its_bar_until_pointed_at() {
   HudReveal reveal;
-  expect_true(!reveal.open(HudMode::minimized, kNow, false, false, std::nullopt),
-              "closed at rest");
+  expect_true(!reveal.open(HudMode::minimized, kNow, false, false, std::nullopt), "closed at rest");
   expect_true(reveal.open(HudMode::minimized, kNow + 100, true, false, std::nullopt),
               "open under the mouse");
-  expect_true(reveal.open(HudMode::minimized, kNow + 100 + kHudHoverGraceMs - 1, false,
-                          false, std::nullopt),
+  expect_true(reveal.open(HudMode::minimized, kNow + 100 + kHudHoverGraceMs - 1, false, false,
+                          std::nullopt),
               "stays open a moment after the mouse leaves");
-  expect_true(!reveal.open(HudMode::minimized, kNow + 100 + kHudHoverGraceMs, false,
-                           false, std::nullopt),
-              "and then closes");
+  expect_true(
+      !reveal.open(HudMode::minimized, kNow + 100 + kHudHoverGraceMs, false, false, std::nullopt),
+      "and then closes");
 }
 
 void a_minimized_hud_stays_open_while_held() {
@@ -360,10 +335,8 @@ void a_transmission_pops_a_minimized_hud_open() {
   HudReveal reveal;
   const auto newest = hud_newest_call_ms(feed);
   expect_true(newest.has_value() && *newest == kNow, "the call is the newest");
-  expect_true(reveal.open(HudMode::minimized, kNow + 1'000, false, false, newest),
-              "pops open");
-  expect_true(reveal.open(HudMode::minimized, kNow + kHudPopOutMs - 1, false, false,
-                          newest),
+  expect_true(reveal.open(HudMode::minimized, kNow + 1'000, false, false, newest), "pops open");
+  expect_true(reveal.open(HudMode::minimized, kNow + kHudPopOutMs - 1, false, false, newest),
               "long enough to read it back");
   expect_true(!reveal.open(HudMode::minimized, kNow + kHudPopOutMs, false, false, newest),
               "then goes back to its bar");

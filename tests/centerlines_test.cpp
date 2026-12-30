@@ -47,13 +47,12 @@ Centerlines line_from(double e1, double n1, double e2, double n2) {
 }
 
 void only_the_airport_asked_for_and_only_its_centrelines_are_read() {
-  std::string apt = "I\n1100 Version\n\n1 668 0 0 KMDW Midway\n120 other\n" +
-                    node("111", 0, 0, "60 101") + node("115", 100, 0, "") +
-                    "1 668 0 0 KORD O'Hare\n120 centre\n" + node("111", 0, 0, "60 101") +
-                    node("111", 100, 0, "60") + node("115", 200, 0, "") + "120 edge\n" +
-                    node("111", 0, 10, "3 102") + node("115", 100, 10, "") +
-                    "1 600 0 0 KDPA Dupage\n120 after\n" + node("111", 0, 0, "1") +
-                    node("115", 50, 0, "");
+  std::string apt =
+      "I\n1100 Version\n\n1 668 0 0 KMDW Midway\n120 other\n" + node("111", 0, 0, "60 101") +
+      node("115", 100, 0, "") + "1 668 0 0 KORD O'Hare\n120 centre\n" +
+      node("111", 0, 0, "60 101") + node("111", 100, 0, "60") + node("115", 200, 0, "") +
+      "120 edge\n" + node("111", 0, 10, "3 102") + node("115", 100, 10, "") +
+      "1 600 0 0 KDPA Dupage\n120 after\n" + node("111", 0, 0, "1") + node("115", 50, 0, "");
   std::istringstream in(apt);
   const auto lines = parse_centerlines(in, "kord");
   require(lines.segments.size() == 2,
@@ -72,8 +71,8 @@ void a_curved_node_is_followed_as_a_curve() {
     << "116 " << lat_at(50) << " " << lon_at(50) << " " << lat_at(75) << " " << lon_at(50) << "\n";
   std::istringstream in(s.str());
   const auto lines = parse_centerlines(in, "KORD");
-  require(lines.segments.size() == 8, "a curved stretch in eight pieces, got " +
-                                          std::to_string(lines.segments.size()));
+  require(lines.segments.size() == 8,
+          "a curved stretch in eight pieces, got " + std::to_string(lines.segments.size()));
   const auto &mid = lines.segments[3];
   // Off the straight chord from (0,0) to (50,50), towards the south-east.
   require(east_of(mid.lon2_deg) - north_of(mid.lat2_deg) > 5.0,
@@ -84,8 +83,8 @@ void a_route_beside_the_paint_is_moved_onto_it() {
   // KORD: the network edge 20 m north of the painted line.
   const auto lines = line_from(-50, 0, 400, 0);
   const auto snapped = snap_to_centerlines({at(0, 20), at(300, 20, "27L")}, lines);
-  require(snapped.size() == 2, "a straight is one leg again, got " +
-                                   std::to_string(snapped.size()) + " points");
+  require(snapped.size() == 2,
+          "a straight is one leg again, got " + std::to_string(snapped.size()) + " points");
   for (const auto &p : snapped) {
     near(north_of(p.lat_deg), 0.0, 0.05, "on the paint");
   }

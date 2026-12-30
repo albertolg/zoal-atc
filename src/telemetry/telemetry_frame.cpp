@@ -10,8 +10,7 @@ namespace zoal_atc::telemetry {
 using transport::json_escape;
 using transport::json_number;
 
-std::string build_telemetry_frame(const TelemetrySnapshot &s,
-                                  std::string_view session_id) {
+std::string build_telemetry_frame(const TelemetrySnapshot &s, std::string_view session_id) {
   std::ostringstream out;
   out << "{\"type\":\"telemetry\",\"session_id\":\"" << json_escape(session_id)
       << "\",\"telemetry\":{";
@@ -22,14 +21,13 @@ std::string build_telemetry_frame(const TelemetrySnapshot &s,
   if (s.has_pressure_altitude) {
     out << ",\"pressure_altitude_ft\":" << json_number(s.pressure_altitude_ft);
   }
-  out
-      << ",\"height_agl_ft\":" << json_number(s.height_agl_ft)
+  out << ",\"height_agl_ft\":" << json_number(s.height_agl_ft)
       << ",\"groundspeed_kts\":" << json_number(s.groundspeed_kts)
       << ",\"indicated_airspeed_kts\":" << json_number(s.indicated_airspeed_kts)
       << ",\"vertical_speed_fpm\":" << json_number(s.vertical_speed_fpm)
       << ",\"heading_true_deg\":" << json_number(s.heading_true_deg)
-      << ",\"on_ground\":" << (s.on_ground ? "true" : "false")
-      << ",\"callsign\":\"" << json_escape(s.callsign) << "\""
+      << ",\"on_ground\":" << (s.on_ground ? "true" : "false") << ",\"callsign\":\""
+      << json_escape(s.callsign) << "\""
       << ",\"icao_type\":\"" << json_escape(s.icao_type) << "\""
       << ",\"mode_s\":" << s.mode_s_id;
 
@@ -44,13 +42,11 @@ std::string build_telemetry_frame(const TelemetrySnapshot &s,
 
   out << ",\"wind_direction_deg\":" << json_number(s.wind_direction_deg)
       << ",\"wind_speed_kt\":" << json_number(s.wind_speed_kt)
-      << ",\"visibility_m\":" << json_number(s.visibility_m)
-      << ",\"cloud_type\":" << s.cloud_type
+      << ",\"visibility_m\":" << json_number(s.visibility_m) << ",\"cloud_type\":" << s.cloud_type
       << ",\"cloud_base_ft_msl\":" << json_number(s.cloud_base_ft_msl)
       << ",\"temperature_c\":" << json_number(s.temperature_c)
       << ",\"dewpoint_c\":" << json_number(s.dewpoint_c)
-      << ",\"qnh_inhg\":" << json_number(s.qnh_inhg)
-      << ",\"qnh_hpa\":" << json_number(s.qnh_hpa);
+      << ",\"qnh_inhg\":" << json_number(s.qnh_inhg) << ",\"qnh_hpa\":" << json_number(s.qnh_hpa);
 
   out << ",\"transponder_code\":" << s.transponder_code
       << ",\"transponder_mode\":" << s.transponder_mode;
@@ -76,21 +72,17 @@ std::string build_telemetry_frame(const TelemetrySnapshot &s,
   if (s.has_render) {
     out << ",\"track_deg\":" << json_number(s.track_deg)
         << ",\"pitch_deg\":" << json_number(s.pitch_deg)
-        << ",\"roll_deg\":" << json_number(s.roll_deg)
-        << ",\"gear\":" << json_number(s.gear)
-        << ",\"flaps\":" << json_number(s.flaps)
-        << ",\"speedbrake\":" << json_number(s.speedbrake)
-        << ",\"thrust\":" << json_number(s.thrust)
-        << ",\"lights\":" << s.lights
-        << ",\"livery\":\"" << json_escape(s.livery) << "\"";
+        << ",\"roll_deg\":" << json_number(s.roll_deg) << ",\"gear\":" << json_number(s.gear)
+        << ",\"flaps\":" << json_number(s.flaps) << ",\"speedbrake\":" << json_number(s.speedbrake)
+        << ",\"thrust\":" << json_number(s.thrust) << ",\"lights\":" << s.lights << ",\"livery\":\""
+        << json_escape(s.livery) << "\"";
   }
 
   out << "}}";
   return out.str();
 }
 
-double TelemetryRatePolicy::interval_secs(bool on_ground,
-                                          double height_agl_ft) const {
+double TelemetryRatePolicy::interval_secs(bool on_ground, double height_agl_ft) const {
   if (on_ground) {
     return surface_interval_secs;
   }
@@ -100,13 +92,12 @@ double TelemetryRatePolicy::interval_secs(bool on_ground,
   return enroute_interval_secs;
 }
 
-bool TelemetryRatePolicy::due(double now_secs, double last_sent_secs,
-                              bool on_ground, double height_agl_ft) const {
+bool TelemetryRatePolicy::due(double now_secs, double last_sent_secs, bool on_ground,
+                              double height_agl_ft) const {
   if (last_sent_secs <= 0) {
     return true;
   }
-  return (now_secs - last_sent_secs) >=
-         interval_secs(on_ground, height_agl_ft);
+  return (now_secs - last_sent_secs) >= interval_secs(on_ground, height_agl_ft);
 }
 
 TelemetryControl parse_telemetry_control(const std::string &json) {
@@ -171,8 +162,7 @@ PanelTune parse_panel_tune_request(const std::string &payload_json) {
     std::ostringstream message;
     message.setf(std::ios::fixed);
     message.precision(3);
-    message << "frequency " << *mhz
-            << " is outside the COM band (118.000-136.975)";
+    message << "frequency " << *mhz << " is outside the COM band (118.000-136.975)";
     tune.error = message.str();
     return tune;
   }
@@ -185,8 +175,7 @@ PanelTune parse_panel_tune_request(const std::string &payload_json) {
     com = static_cast<int>(*requested);
   }
   std::string target = "active";
-  if (const auto requested =
-          transport::json_string_field(payload_json, "target")) {
+  if (const auto requested = transport::json_string_field(payload_json, "target")) {
     if (*requested != "active" && *requested != "standby") {
       tune.error = "tune target must be active or standby";
       return tune;
@@ -204,18 +193,16 @@ std::string build_panel_tune_answer(const RadioTuneCommand &command) {
   std::ostringstream out;
   out.setf(std::ios::fixed);
   out.precision(3);
-  out << "{\"tuned\":true,\"mhz\":" << command.frequency_mhz
-      << ",\"com\":" << command.com << ",\"target\":\""
-      << command.target << "\"}";
+  out << "{\"tuned\":true,\"mhz\":" << command.frequency_mhz << ",\"com\":" << command.com
+      << ",\"target\":\"" << command.target << "\"}";
   return out.str();
 }
 
-std::string build_telemetry_query_result(
-    std::uint64_t query_id,
-    const std::vector<std::pair<std::string, double>> &values) {
+std::string
+build_telemetry_query_result(std::uint64_t query_id,
+                             const std::vector<std::pair<std::string, double>> &values) {
   std::ostringstream out;
-  out << "{\"type\":\"telemetry_query_result\",\"query_id\":" << query_id
-      << ",\"values\":{";
+  out << "{\"type\":\"telemetry_query_result\",\"query_id\":" << query_id << ",\"values\":{";
   bool first = true;
   for (const auto &kv : values) {
     if (!first) {
@@ -237,21 +224,19 @@ void TelemetryRateController::apply(const TelemetryControl &control) {
 
 void TelemetryRateController::reset() { commanded_secs = 0; }
 
-double TelemetryRateController::interval_secs(bool on_ground,
-                                              double height_agl_ft) const {
+double TelemetryRateController::interval_secs(bool on_ground, double height_agl_ft) const {
   if (commanded_secs > 0) {
     return commanded_secs;
   }
   return local.interval_secs(on_ground, height_agl_ft);
 }
 
-bool TelemetryRateController::due(double now_secs, double last_sent_secs,
-                                  bool on_ground, double height_agl_ft) const {
+bool TelemetryRateController::due(double now_secs, double last_sent_secs, bool on_ground,
+                                  double height_agl_ft) const {
   if (last_sent_secs <= 0) {
     return true;
   }
-  return (now_secs - last_sent_secs) >=
-         interval_secs(on_ground, height_agl_ft);
+  return (now_secs - last_sent_secs) >= interval_secs(on_ground, height_agl_ft);
 }
 
 double meters_to_feet(double meters) { return meters * 3.28084; }
@@ -266,8 +251,6 @@ double pascals_to_hpa(double pascals) { return pascals / 100.0; }
 
 double com_hz833_to_mhz(int khz) { return static_cast<double>(khz) / 1000.0; }
 
-int com_mhz_to_hz833(double mhz) {
-  return static_cast<int>(std::lround(mhz * 1000.0));
-}
+int com_mhz_to_hz833(double mhz) { return static_cast<int>(std::lround(mhz * 1000.0)); }
 
 } // namespace zoal_atc::telemetry

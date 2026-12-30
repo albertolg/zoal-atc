@@ -3,8 +3,8 @@
 
 #include "zoal_atc/traffic/traffic_registry.hpp"
 
-#include <map>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>

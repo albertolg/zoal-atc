@@ -18,14 +18,14 @@ namespace zoal_atc::gui {
 
 // FlightLog is one flight's radio log, read back.
 struct FlightLogLine {
-  std::string time;      // "HH:MM:SSZ"
-  std::string speaker;   // a callsign, or the station's name
-  std::string position;  // the station's seat ("tower", ...); empty when unknown
+  std::string time;     // "HH:MM:SSZ"
+  std::string speaker;  // a callsign, or the station's name
+  std::string position; // the station's seat ("tower", ...); empty when unknown
   std::string text;
   bool pilot = false;
 };
 struct FlightLog {
-  std::string plan;  // the filed plan on one line; empty without one
+  std::string plan; // the filed plan on one line; empty without one
   std::vector<FlightLogLine> lines;
 };
 
@@ -52,8 +52,8 @@ FlightLog parse_flight_log(const std::string &text, const std::string &callsign)
 // leaves no file. flights.csv, beside the logs, has a row for every flight.
 //
 // Only the newest files are kept in each folder: keep, 20 unless the pilot
-// changed it in Settings. Zero keeps every file, and flights.csv is always kept. A file is one flight,
-// so there may be several a day.
+// changed it in Settings. Zero keeps every file, and flights.csv is always kept. A file is one
+// flight, so there may be several a day.
 class Logbook {
 public:
   static constexpr std::size_t kDefaultKeep = 20;
@@ -120,12 +120,12 @@ private:
   std::string callsign_;
   std::string language_ = "en";
   bool fuel_in_lb_ = false;
-  std::string plan_;  // the filed plan as it is written; empty without one
-  std::string file_;  // the flight's log; empty until its first line
+  std::string plan_; // the filed plan as it is written; empty without one
+  std::string file_; // the flight's log; empty until its first line
   // The plan each of the flight's files was last given.
   std::unordered_map<std::string, std::string> headed_;
   std::vector<LoggedFlight> flights_;
-  std::uint64_t flights_revision_ = 0;  // zero until flights.csv is read
+  std::uint64_t flights_revision_ = 0; // zero until flights.csv is read
   std::size_t keep_ = kDefaultKeep;
   std::unordered_set<std::string> written_;
   std::deque<std::string> written_order_;
@@ -136,6 +136,6 @@ private:
 // would refuse taken out of the callsign; "flight" when there is none.
 std::string logbook_file_name(const std::string &callsign, const std::string &at);
 
-}  // namespace zoal_atc::gui
+} // namespace zoal_atc::gui
 
-#endif  // ZOAL_ATC_GUI_LOGBOOK_HPP
+#endif // ZOAL_ATC_GUI_LOGBOOK_HPP
