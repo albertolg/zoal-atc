@@ -46,8 +46,8 @@ const Row kRows[] = {
      "La nueva versión se está descargando en segundo plano.",
      "La nouvelle version est en cours de téléchargement en arrière-plan.",
      "La nuova versione è in fase di scaricamento in background."},
-    {"The new version is installed. X-Plane uses it the next time it starts; this flight goes on "
-     "with the version it started with.",
+    {"The new version is installed. X-Plane uses it the next time it starts; this flight continues "
+     "on the current version.",
      "La nueva versión está instalada. X-Plane la usará la próxima vez que se inicie; este vuelo "
      "continúa con la versión con la que empezó.",
      "La nouvelle version est installée. X-Plane l'utilisera à son prochain démarrage ; ce vol "
@@ -61,22 +61,22 @@ const Row kRows[] = {
     {"Updates", "Actualizaciones", "Mises à jour", "Aggiornamenti"},
     {"Install updates automatically", "Instalar actualizaciones automáticamente",
      "Installer les mises à jour automatiquement", "Installa gli aggiornamenti automaticamente"},
-    {"The plugin asks GitHub for its latest release when X-Plane starts and every six hours, and "
-     "the mast says when a newer one is out. On, that version is downloaded in the background "
-     "and put in place of this one without interrupting the flight; X-Plane uses it the next "
-     "time it starts. Off, you are only told.",
-     "El plugin pregunta a GitHub por su última versión al iniciar X-Plane y cada seis horas, y "
-     "la cabecera avisa cuando hay una más reciente. Activado, esa versión se descarga en "
-     "segundo plano y sustituye a esta sin interrumpir el vuelo; X-Plane la usará la próxima vez "
-     "que se inicie. Desactivado, solo se le avisa.",
-     "Le plugin demande à GitHub sa dernière version au démarrage de X-Plane et toutes les six "
-     "heures, et le bandeau signale quand une plus récente est disponible. Activé, cette version "
-     "est téléchargée en arrière-plan et remplace celle-ci sans interrompre le vol ; X-Plane "
-     "l'utilisera à son prochain démarrage. Désactivé, vous êtes seulement prévenu.",
-     "Il plugin chiede a GitHub la sua ultima versione all'avvio di X-Plane e ogni sei ore, e "
-     "l'intestazione avvisa quando ne esiste una più recente. Attivo, quella versione viene "
-     "scaricata in background e sostituisce questa senza interrompere il volo; X-Plane la userà "
-     "al prossimo avvio. Disattivo, vieni solo avvisato."},
+    {"The plugin checks GitHub for a new release when X-Plane starts and every six hours, and "
+     "shows a label at the top of this panel when one is out. When this is on, the new version is "
+     "downloaded in the background during the flight, and X-Plane uses it the next time it starts. "
+     "When it is off, you only see the label.",
+     "El plugin busca una versión nueva en GitHub al arrancar X-Plane y cada seis horas, y muestra "
+     "una etiqueta en la parte superior de este panel cuando hay una. Activado, la versión nueva "
+     "se descarga en segundo plano durante el vuelo y X-Plane la usa la próxima vez que arranca. "
+     "Desactivado, solo ve la etiqueta.",
+     "Le plugin cherche une nouvelle version sur GitHub au démarrage de X-Plane puis toutes les "
+     "six heures, et affiche une étiquette en haut de ce panneau quand il y en a une. Activé, la "
+     "nouvelle version est téléchargée en arrière-plan pendant le vol et X-Plane l'utilise à son "
+     "prochain démarrage. Désactivé, vous ne voyez que l'étiquette.",
+     "Il plugin cerca una nuova versione su GitHub all'avvio di X-Plane e ogni sei ore, e mostra "
+     "un'etichetta in alto in questo pannello quando ce n'è una. Attivo, la nuova versione viene "
+     "scaricata in background durante il volo e X-Plane la usa al prossimo avvio. Disattivo, vedi "
+     "solo l'etichetta."},
     // Home.
     {"to ", "a ", "à ", "a "},
     {"No transmissions yet", "Aún no hay transmisiones", "Aucune transmission pour l'instant",
@@ -87,8 +87,8 @@ const Row kRows[] = {
      "Tieni premuto il pulsante di trasmissione o scrivi una trasmissione qui sotto."},
     {"Only me and ATC in the radio log", "Solo yo y ATC en el registro de radio",
      "Seulement moi et l'ATC dans le journal radio", "Solo io e ATC nel log radio"},
-    {"The radio log on Home shows only your conversation with the controller. Off, it also shows "
-     "what other aircraft and their controllers say.",
+    {"The radio log on Home shows only your conversation with the controller. When off, it also "
+     "shows what other aircraft and their controllers say.",
      "El registro de radio de Inicio muestra solo su conversación con el controlador. Desactivado, "
      "muestra también lo que dicen otras aeronaves y sus controladores.",
      "Le journal radio de l'accueil n'affiche que votre échange avec le contrôleur. Désactivé, il "
@@ -232,26 +232,21 @@ const Row kRows[] = {
      "prossimo avvio; due installazioni che copiano la stessa riga sembrano un solo aeromobile."},
     {"Cockpit", "Cabina", "Poste de pilotage", "Cockpit"},
     {"Taxi lights", "Luces de rodaje", "Feux de roulage", "Luci di rullaggio"},
-    {"The taxi route Ground cleared, once read back, lit as green lead-on lights on the stretch "
-     "ahead and a red stop bar at the hold short. Always lights it whether or not the route "
-     "matches "
-     "the runway ahead; Matching only when it does. Read when X-Plane starts.",
-     "La ruta de rodaje autorizada por Tierra, una vez leída, encendida como luces verdes de "
-     "seguimiento en el tramo por delante y una barra roja de alto en la espera. Siempre la "
-     "enciende "
-     "aunque la ruta no coincida con la pista por delante; Solo si coincide cuando lo hace. Se lee "
-     "al arrancar X-Plane.",
-     "La route de roulage autorisée par le sol, une fois lue, allumée en feux verts de suivi sur "
-     "la "
-     "portion devant et une barre rouge d'arrêt à la position d'attente. Toujours les allume, que "
-     "la "
-     "route corresponde ou non à la piste devant ; Correspondant seulement quand elle le fait. Lu "
-     "au "
-     "démarrage de X-Plane.",
-     "La rotta di rullaggio autorizzata dal Ground, una volta letta, accesa come luci verdi di "
+    {"Lights the taxi route Ground cleared, once you have read it back: green lead-on lights on "
+     "the stretch ahead and a red stop bar at the hold short. Always shows them for every route. "
+     "Matching shows them only when the route matches the runway ahead. Read when X-Plane starts.",
+     "Ilumina la ruta de rodaje autorizada por Tierra, una vez colacionada: luces verdes de "
+     "seguimiento en el tramo por delante y una barra roja de alto en la espera. Siempre las "
+     "muestra para cualquier ruta. Solo si coincide las muestra solo cuando la ruta coincide con "
+     "la pista por delante. Se lee al arrancar X-Plane.",
+     "Allume la route de roulage autorisée par le sol, une fois collationnée : feux verts de suivi "
+     "sur la portion devant et une barre rouge d'arrêt à la position d'attente. Toujours les "
+     "affiche pour toute route. Correspondant les affiche seulement quand la route correspond à la "
+     "piste devant. Lu au démarrage de X-Plane.",
+     "Accende la rotta di rullaggio autorizzata dal Ground, una volta riletta: luci verdi di "
      "seguimento sul tratto davanti e una barra rossa di stop alla posizione di attesa. Sempre le "
-     "accende anche se la rotta non corrisponde alla pista davanti; Corrispondente solo quando "
-     "corrisponde. Letto all'avvio di X-Plane."},
+     "mostra per ogni rotta. Corrispondente le mostra solo quando la rotta corrisponde alla pista "
+     "davanti. Letto all'avvio di X-Plane."},
     {"Always", "Siempre", "Toujours", "Sempre"},
     {"Matching", "Coincidiendo", "Correspondant", "Corrispondente"},
     {"Pulse rate", "Velocidad del pulso", "Vitesse du pulse", "Velocità del pulsante"},
@@ -266,26 +261,27 @@ const Row kRows[] = {
      "all'avvio di X-Plane."},
     {"Steady", "Fijo", "Fixe", "Fisso"},
     {" /s", " /s", " /s", " /s"},
-    {"Small is the one the plugin ships, and is quick everywhere. Medium (539 MB) and large "
-     "(574 MB) hear clipped and accented calls better, and take about three times as long and as "
-     "much memory. Choose a larger one only if this computer has the room. A model takes effect "
-     "from the next time X-Plane starts, and one that is not on this computer yet is downloaded "
-     "then, while the small one goes on hearing you.",
+    {"Small is the one the plugin ships, and is quick everywhere. Medium (539 MB) and large (574 "
+     "MB) understand clipped and accented calls better, but take about three times as long and "
+     "three times the memory. Choose a larger one only if this computer has the room. A new model "
+     "is used from the next time X-Plane starts. If it is not on this computer yet, it is "
+     "downloaded then, and the small one is used until the download finishes.",
      "El pequeño es el que trae el plugin y es rápido en todas partes. El mediano (539 MB) y el "
-     "grande (574 MB) entienden mejor las llamadas cortadas o con acento, y tardan unas tres veces "
-     "más y usan unas tres veces más memoria. Elija uno mayor solo si este ordenador tiene margen. "
-     "Un modelo se aplica desde el próximo arranque de X-Plane, y uno que aún no está en este "
-     "ordenador se descarga entonces, mientras el pequeño le sigue escuchando.",
+     "grande (574 MB) entienden mejor las llamadas cortadas o con acento, pero tardan unas tres "
+     "veces más y usan unas tres veces más memoria. Elija uno mayor solo si este ordenador tiene "
+     "margen. Un modelo nuevo se usa desde el próximo arranque de X-Plane. Si aún no está en este "
+     "ordenador, se descarga entonces, y se usa el pequeño hasta que termina la descarga.",
      "Le petit est celui que fournit le plugin, et il est rapide partout. Le moyen (539 Mo) et le "
-     "grand (574 Mo) comprennent mieux les appels coupés ou avec accent, et prennent environ trois "
-     "fois plus de temps et de mémoire. N'en choisissez un plus grand que si cet ordinateur a de "
-     "la marge. Un modèle s'applique dès le prochain démarrage de X-Plane, et un modèle absent de "
-     "cet ordinateur est alors téléchargé, pendant que le petit continue de vous entendre.",
-     "Il piccolo è quello fornito con il plugin ed è veloce ovunque. Il medio (539 MB) e il "
-     "grande (574 MB) capiscono meglio le chiamate troncate o con accento, e richiedono circa "
-     "il triplo del tempo e della memoria. Scegline uno più grande solo se questo computer ha "
-     "margine. Un modello vale dal prossimo avvio di X-Plane, e uno non ancora presente su questo "
-     "computer viene scaricato allora, mentre quello piccolo continua ad ascoltarti."},
+     "grand (574 Mo) comprennent mieux les appels coupés ou avec accent, mais prennent environ "
+     "trois fois plus de temps et de mémoire. N'en choisissez un plus grand que si cet ordinateur "
+     "a de la marge. Un nouveau modèle est utilisé dès le prochain démarrage de X-Plane. S'il "
+     "n'est pas encore sur cet ordinateur, il est alors téléchargé, et le petit est utilisé "
+     "jusqu'à la fin du téléchargement.",
+     "Il piccolo è quello fornito con il plugin ed è veloce ovunque. Il medio (539 MB) e il grande "
+     "(574 MB) capiscono meglio le chiamate troncate o con accento, ma richiedono circa il triplo "
+     "del tempo e della memoria. Scegline uno più grande solo se questo computer ha margine. Un "
+     "nuovo modello viene usato dal prossimo avvio di X-Plane. Se non è ancora su questo computer, "
+     "viene scaricato allora, e si usa quello piccolo fino al termine del download."},
     {"The GPU is quickest, but shares the graphics card with X-Plane. If the picture stutters as "
      "you let go of push-to-talk, move it to the CPU. The change applies from your next call.",
      "La GPU es lo más rápido, pero comparte la tarjeta gráfica con X-Plane. Si la imagen da "
@@ -309,16 +305,14 @@ const Row kRows[] = {
     {"Auto readback", "Colación automática", "Collationnement automatique", "Rilettura automatica"},
     {"On", "Sí", "Oui", "Sì"},
     {"Off", "No", "Non", "No"},
-    {"Reads back a clearance or instruction for you, with the readback button, once the "
-     "transmission "
-     "has finished playing on your radio. Off, you press the readback yourself.",
-     "Colaciona por usted una autorización o instrucción, con el botón de colación, cuando la "
-     "transmisión ha terminado de oírse en su radio. Desactivado, pulsa usted la colación.",
-     "Collationne pour vous une clairance ou une instruction, avec le bouton de collationnement, "
-     "une "
-     "fois la transmission terminée sur votre radio. Désactivé, vous appuyez vous-même.",
-     "Rilegge per te un'autorizzazione o un'istruzione, con il pulsante di rilettura, quando "
-     "la trasmissione è finita sulla tua radio. Se disattivata, premi tu la rilettura."},
+    {"Reads back each clearance or instruction for you once the controller has finished speaking. "
+     "When off, you press the readback button yourself.",
+     "Colaciona por usted cada autorización o instrucción cuando el controlador ha terminado de "
+     "hablar. Desactivado, pulsa usted el botón de colación.",
+     "Collationne pour vous chaque clairance ou instruction une fois que le contrôleur a fini de "
+     "parler. Désactivé, vous appuyez vous-même sur le bouton de collationnement.",
+     "Rilegge per te ogni autorizzazione o istruzione quando il controllore ha finito di parlare. "
+     "Se disattivata, premi tu il pulsante di rilettura."},
     {"HUD", "HUD", "HUD", "HUD"},
     {"Fixed", "Fijo", "Fixe", "Fisso"},
     {"Minimized", "Minimizado", "Réduit", "Ridotto"},
@@ -327,14 +321,14 @@ const Row kRows[] = {
     {"Layout", "Disposición", "Disposition", "Layout"},
     {"Vertical", "Vertical", "Vertical", "Verticale"},
     {"Horizontal", "Horizontal", "Horizontal", "Orizzontale"},
-    {"Vertical stacks the calls and the menu down the side. Horizontal runs them across the "
-     "screen in rows, the way the HUD was laid out before.",
+    {"Vertical stacks the calls and the menu down the side. Horizontal runs them across the screen "
+     "in rows.",
      "Vertical apila las llamadas y el menú por el lateral. Horizontal los pone en filas a lo "
-     "ancho de la pantalla, como antes.",
-     "Vertical empile les appels et le menu sur le côté. Horizontal les met en lignes sur toute "
-     "la largeur de l'écran, comme avant.",
+     "ancho de la pantalla.",
+     "Vertical empile les appels et le menu sur le côté. Horizontal les met en lignes sur toute la "
+     "largeur de l'écran.",
      "Vertical impila chiamate e menu sul lato. Orizzontale li mette in righe per tutta la "
-     "larghezza dello schermo, come prima."},
+     "larghezza dello schermo."},
     {"Fixed shows the whole HUD all the time. Minimized shows only its bar, and opens while you "
      "point at it and for a while after a controller calls you. Either way, drag the bar to put "
      "the HUD anywhere on the screen.",
@@ -356,8 +350,7 @@ const Row kRows[] = {
     {"Typing line on the HUD", "Línea de escritura en el HUD", "Ligne de saisie sur le HUD",
      "Riga di scrittura sull'HUD"},
     {"A line under the HUD's bar to type a call in and send with Enter, without opening this "
-     "panel. "
-     "Off, the HUD shows only its buttons.",
+     "panel. When off, the HUD shows only its buttons.",
      "Una línea bajo la barra del HUD para escribir una llamada y enviarla con Intro, sin abrir "
      "este "
      "panel. Desactivado, el HUD muestra solo sus botones.",
@@ -367,7 +360,8 @@ const Row kRows[] = {
      "aprire questo pannello. Se disattivata, l'HUD mostra solo i suoi pulsanti."},
     {"Transcript on the HUD", "Transcripción en el HUD", "Transcription sur le HUD",
      "Trascrizione sull'HUD"},
-    {"The last few transmissions under the HUD's buttons. Off, you hear them on the radio and read "
+    {"The last few transmissions under the HUD's buttons. When off, you hear them on the radio and "
+     "read "
      "them in this panel's radio log.",
      "Las últimas transmisiones bajo los botones del HUD. Desactivado, las oye en la radio y las "
      "lee "
@@ -379,8 +373,9 @@ const Row kRows[] = {
      "le leggi nel registro radio di questo pannello."},
     {"Other aircraft on the HUD", "Otras aeronaves en el HUD", "Autres aéronefs sur le HUD",
      "Altri aeromobili sull'HUD"},
-    {"What other aircraft and their controllers say, in the HUD's transcript. Off, the HUD shows "
-     "only your own exchanges; you still hear everyone on the radio and read them in this panel's "
+    {"What other aircraft and their controllers say, in the HUD's transcript. When off, the HUD "
+     "shows only your own exchanges; you still hear everyone on the radio and read them in this "
+     "panel's "
      "radio log.",
      "Lo que dicen otras aeronaves y sus controladores, en la transcripción del HUD. Desactivado, "
      "el "
@@ -430,25 +425,18 @@ const Row kRows[] = {
     {"Hide", "Ocultar", "Masquer", "Nascondi"},
     {"Show", "Mostrar", "Afficher", "Mostra"},
     {"Save token", "Guardar token", "Enregistrer le jeton", "Salva token"},
-    {"Authorises this aircraft with the console. Saving reconnects, so the status in the mast "
-     "tells you straight away whether it was accepted. Unlike everything else here it is stored "
-     "by the plugin, not the console \xE2\x80\x94 it has to work while the console is unreachable, "
-     "because it is how it becomes reachable. Save it empty to clear it.",
-     "Autoriza esta aeronave ante la consola. Guardarlo vuelve a conectar, así que el estado de la "
-     "barra superior le dice enseguida si se aceptó. A diferencia de todo lo demás, lo guarda el "
-     "plugin y no la consola \xE2\x80\x94 debe funcionar cuando la consola es inaccesible, porque "
-     "es "
-     "lo que la hace accesible. Guárdelo vacío para borrarlo.",
-     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état de la "
-     "barre "
-     "du haut vous dit tout de suite s'il a été accepté. Contrairement au reste, il est conservé "
-     "par "
-     "le plugin et non par la console \xE2\x80\x94 il doit fonctionner quand la console est "
-     "injoignable, car c'est ce qui la rend joignable. Enregistrez-le vide pour l'effacer.",
-     "Autorizza questo aeromobile presso la console. Salvarlo riconnette, quindi lo stato nella "
-     "barra in alto ti dice subito se è stato accettato. A differenza di tutto il resto, è "
-     "conservato dal plugin e non dalla console — deve funzionare quando la console è "
-     "irraggiungibile, perché è ciò che la rende raggiungibile. Salvalo vuoto per cancellarlo."},
+    {"Authorises this aircraft with the console. Saving reconnects, so the connection status at "
+     "the top of this panel shows straight away whether it was accepted. It is stored on this "
+     "computer, not on the console. Save it empty to clear it.",
+     "Autoriza esta aeronave ante la consola. Guardarlo vuelve a conectar, así que el estado de "
+     "conexión en la parte superior de este panel muestra enseguida si se aceptó. Se guarda en "
+     "este ordenador, no en la consola. Guárdelo vacío para borrarlo.",
+     "Autorise cet appareil auprès de la console. L'enregistrer reconnecte, donc l'état de "
+     "connexion en haut de ce panneau montre tout de suite s'il a été accepté. Il est conservé sur "
+     "cet ordinateur, pas sur la console. Enregistrez-le vide pour l'effacer.",
+     "Autorizza questo aeromobile presso la console. Salvarlo riconnette, quindi lo stato di "
+     "connessione in alto in questo pannello mostra subito se è stato accettato. È conservato su "
+     "questo computer, non sulla console. Salvalo vuoto per cancellarlo."},
     // Group flight mode (x-z7a/zoal-atc#95). "Callsign" already has a row.
     {"Group flight mode", "Modo vuelo en grupo", "Mode vol en groupe", "Modalità volo di gruppo"},
     {"Group flying: ATC calls you the callsign below instead of the one your simulator reports "
@@ -697,17 +685,14 @@ const Row kRows[] = {
     {"All views", "Todas las vistas", "Toutes les vues", "Tutte le viste"},
     {"Hide in cockpit", "Ocultar en la cabina", "Masquer en cockpit", "Nascondi in cockpit"},
     {"Traffic labels", "Etiquetas de tráfico", "Étiquettes de trafic", "Etichette del traffico"},
-    {"The callsign tags over other aircraft. Hide in cockpit leaves them for the "
-     "views from outside, where they are read best, and off draws none.",
-     "Las etiquetas con la matrícula sobre otras aeronaves. Ocultar en la cabina las "
-     "deja solo para las vistas desde fuera, donde se leen mejor, y Desactivado no "
-     "dibuja ninguna.",
-     "Les étiquettes avec l'indicatif au-dessus des autres aéronefs. Masquer en cockpit "
-     "les réserve aux vues de l'extérieur, où elles se lisent le mieux, et Non n'en "
-     "dessine aucune.",
-     "Le targette con la matricola sugli altri aeromobili. Nascondi in cockpit le "
-     "lascia solo nelle viste dall'esterno, dove si leggono meglio, e Disattivo non ne "
-     "disegna nessuna."},
+    {"The callsign tags over other aircraft. Hide in cockpit shows them only in outside views. Off "
+     "shows none.",
+     "Las etiquetas con la matrícula sobre otras aeronaves. Ocultar en la cabina las muestra solo "
+     "en las vistas exteriores. Desactivado no muestra ninguna.",
+     "Les étiquettes avec l'indicatif au-dessus des autres aéronefs. Masquer en cockpit ne les "
+     "affiche que dans les vues extérieures. Non n'en affiche aucune.",
+     "Le targette con la matricola sugli altri aeromobili. Nascondi in cockpit le mostra solo "
+     "nelle viste esterne. Disattivo non ne mostra nessuna."},
     {"Traffic is off", "El tráfico está desactivado", "Le trafic est désactivé",
      "Il traffico è disattivato"},
     {"Traffic is not running in this build.", "El tráfico no funciona en esta versión.",

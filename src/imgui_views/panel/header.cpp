@@ -53,8 +53,8 @@ UpdateWords update_words(update::UpdateNotice::Kind kind) {
             false};
   case Kind::restart:
     return {tr("Restart to use "),
-            tr("The new version is installed. X-Plane uses it the next time it starts; this "
-               "flight goes on with the version it started with."),
+            tr("The new version is installed. X-Plane uses it the next time it starts; this flight "
+               "continues on the current version."),
             true};
   case Kind::updated:
     return {tr("Updated to "), tr("The plugin was updated the last time X-Plane ran."), false};

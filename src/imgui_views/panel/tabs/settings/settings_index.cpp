@@ -176,12 +176,9 @@ void draw_token(Flow &flow, PanelSession &session, PanelViewState &state) {
   // locking the field until then would take away the one control that
   // repairs a mistyped credential.
   text_row(flow, "token", tr("Access token"),
-           tr("Authorises this aircraft with the console. Saving reconnects, so "
-              "the status in the mast tells you straight away whether it was "
-              "accepted. Unlike everything else here it is stored by the "
-              "plugin, not the console \xE2\x80\x94 it has to work while the "
-              "console is unreachable, because it is how it becomes reachable. "
-              "Save it empty to clear it."),
+           tr("Authorises this aircraft with the console. Saving reconnects, so the connection "
+              "status at the top of this panel shows straight away whether it was accepted. It is "
+              "stored on this computer, not on the console. Save it empty to clear it."),
            state.token, sizeof(state.token),
            {tr("Leave empty if the console is open"), !state.token_revealed, false,
             session.connection_loaded()},
@@ -304,29 +301,26 @@ void draw_auto_readback(Flow &flow, PanelSession &session, PanelViewState &) {
   const bool on = session.auto_readback();
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "auto_readback", tr("Auto readback"),
-             tr("Reads back a clearance or instruction for you, with the readback "
-                "button, once the transmission has finished playing on your radio. "
-                "Off, you press the readback yourself."),
+             tr("Reads back each clearance or instruction for you once the controller has finished "
+                "speaking. When off, you press the readback button yourself."),
              on, session.settings_loaded(),
              [&session, steady](bool next) { session.set_auto_readback(next, steady); });
 }
 
 void draw_stt_model(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
-  choice_row(flow, "stt_model", tr("Model"),
-             tr("Small is the one the plugin ships, and is quick everywhere. Medium "
-                "(539 MB) and large (574 MB) hear clipped and accented calls "
-                "better, and take about three times as long and as much memory. "
-                "Choose a larger one only if this computer has the room. A model "
-                "takes effect from the next time X-Plane starts, and one that is "
-                "not on this computer yet is downloaded then, while the small one "
-                "goes on hearing you."),
-             {tr("Small"), tr("Medium"), tr("Large")},
-             session.stt_model() == "small" ? 0 : (session.stt_model() == "large" ? 2 : 1),
-             session.settings_loaded(), [&session, steady](int index) {
-               session.set_stt_model(index == 0 ? "small" : (index == 2 ? "large" : "medium"),
-                                     steady);
-             });
+  choice_row(
+      flow, "stt_model", tr("Model"),
+      tr("Small is the one the plugin ships, and is quick everywhere. Medium (539 MB) and large "
+         "(574 MB) understand clipped and accented calls better, but take about three times as "
+         "long and three times the memory. Choose a larger one only if this computer has the room. "
+         "A new model is used from the next time X-Plane starts. If it is not on this computer "
+         "yet, it is downloaded then, and the small one is used until the download finishes."),
+      {tr("Small"), tr("Medium"), tr("Large")},
+      session.stt_model() == "small" ? 0 : (session.stt_model() == "large" ? 2 : 1),
+      session.settings_loaded(), [&session, steady](int index) {
+        session.set_stt_model(index == 0 ? "small" : (index == 2 ? "large" : "medium"), steady);
+      });
 }
 
 void draw_stt_device(Flow &flow, PanelSession &session, PanelViewState &) {
@@ -362,9 +356,8 @@ void draw_hud_mode(Flow &flow, PanelSession &session, PanelViewState &) {
 void draw_hud_layout(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
   choice_row(flow, "hud_layout", tr("Layout"),
-             tr("Vertical stacks the calls and the menu down the side. Horizontal "
-                "runs them across the screen in rows, the way the HUD was laid out "
-                "before."),
+             tr("Vertical stacks the calls and the menu down the side. Horizontal runs them across "
+                "the screen in rows."),
              {tr("Vertical"), tr("Horizontal")},
              session.hud_layout() == gui::HudLayout::horizontal ? 1 : 0, session.settings_loaded(),
              [&session, steady](int index) {
@@ -378,7 +371,7 @@ void draw_hud_typing(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "hud_typing", tr("Typing line on the HUD"),
              tr("A line under the HUD's bar to type a call in and send with Enter, "
-                "without opening this panel. Off, the HUD shows only its buttons."),
+                "without opening this panel. When off, the HUD shows only its buttons."),
              on, session.settings_loaded(),
              [&session, steady](bool next) { session.set_hud_typing(next, steady); });
 }
@@ -387,8 +380,8 @@ void draw_hud_transcript(Flow &flow, PanelSession &session, PanelViewState &) {
   const bool on = session.hud_transcript();
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "hud_transcript", tr("Transcript on the HUD"),
-             tr("The last few transmissions under the HUD's buttons. Off, you hear "
-                "them on the radio and read them in this panel's radio log."),
+             tr("The last few transmissions under the HUD's buttons. When off, you hear them on "
+                "the radio and read them in this panel's radio log."),
              on, session.settings_loaded(),
              [&session, steady](bool next) { session.set_hud_transcript(next, steady); });
 }
@@ -398,7 +391,7 @@ void draw_hud_overheard(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "hud_overheard", tr("Other aircraft on the HUD"),
              tr("What other aircraft and their controllers say, in the HUD's "
-                "transcript. Off, the HUD shows only your own exchanges; you still "
+                "transcript. When off, the HUD shows only your own exchanges; you still "
                 "hear everyone on the radio and read them in this panel's radio "
                 "log."),
              on, session.settings_loaded(),
@@ -421,9 +414,8 @@ void draw_label_mode(Flow &flow, PanelSession &session, PanelViewState &) {
       static_cast<int>(std::find(modes.begin(), modes.end(), chosen) - modes.begin());
   const std::uint64_t steady = steady_of(flow.canvas);
   choice_row(flow, "label_mode", tr("Traffic labels"),
-             tr("The callsign tags over other aircraft. Hide in cockpit leaves them "
-                "for the views from outside, where they are read best, and off "
-                "draws none."),
+             tr("The callsign tags over other aircraft. Hide in cockpit shows them only in outside "
+                "views. Off shows none."),
              label_mode_labels(), selected, session.settings_loaded(),
              [&session, steady](int index) {
                session.set_label_mode(label_modes()[static_cast<std::size_t>(index)], steady);
@@ -443,11 +435,10 @@ void draw_auto_update(Flow &flow, PanelSession &session, PanelViewState &) {
   const bool on = session.auto_update();
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "auto_update", tr("Install updates automatically"),
-             tr("The plugin asks GitHub for its latest release when X-Plane starts and every "
-                "six hours, and the mast says when a newer one is out. On, that version is "
-                "downloaded in the background and put in place of this one without "
-                "interrupting the flight; X-Plane uses it the next time it starts. Off, you "
-                "are only told."),
+             tr("The plugin checks GitHub for a new release when X-Plane starts and every six "
+                "hours, and shows a label at the top of this panel when one is out. When this is "
+                "on, the new version is downloaded in the background during the flight, and "
+                "X-Plane uses it the next time it starts. When it is off, you only see the label."),
              on, session.settings_loaded(),
              [&session, steady](bool next) { session.set_auto_update(next, steady); });
 }
@@ -457,7 +448,7 @@ void draw_radio_own_only(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
   toggle_row(flow, "radio_own_only", tr("Only me and ATC in the radio log"),
              tr("The radio log on Home shows only your conversation with the "
-                "controller. Off, it also shows what other aircraft and their "
+                "controller. When off, it also shows what other aircraft and their "
                 "controllers say."),
              on, session.settings_loaded(),
              [&session, steady](bool next) { session.set_radio_own_only(next, steady); });
@@ -509,10 +500,9 @@ void draw_taxi_lights(Flow &flow, PanelSession &session, PanelViewState &) {
   const std::uint64_t steady = steady_of(flow.canvas);
   choice_row(
       flow, "taxi_lights", tr("Taxi lights"),
-      tr("The taxi route Ground cleared, once read back, lit as green "
-         "lead-on lights on the stretch ahead and a red stop bar at the "
-         "hold short. Always lights it whether or not the route matches "
-         "the runway ahead; Matching only when it does. Read when "
+      tr("Lights the taxi route Ground cleared, once you have read it back: green lead-on lights "
+         "on the stretch ahead and a red stop bar at the hold short. Always shows them for every "
+         "route. Matching shows them only when the route matches the runway ahead. Read when "
          "X-Plane starts."),
       {tr("Always"), tr("Matching"), tr("Off")}, mode == "matching" ? 1 : (mode == "off" ? 2 : 0),
       session.settings_loaded(), [&session, steady](int index) {
@@ -581,11 +571,9 @@ const std::vector<Section> &settings_sections() {
          draw_client_id},
         {"token", "Access token",
          "password secret authorise authorize auth bearer login credential shared",
-         "Authorises this aircraft with the console. Saving reconnects, so the "
-         "status in the mast tells you straight away whether it was accepted. "
-         "Unlike everything else here it is stored by the plugin, not the console "
-         "\xE2\x80\x94 it has to work while the console is unreachable, because it "
-         "is how it becomes reachable. Save it empty to clear it.",
+         "Authorises this aircraft with the console. Saving reconnects, so the connection status "
+         "at the top of this panel shows straight away whether it was accepted. It is stored on "
+         "this computer, not on the console. Save it empty to clear it.",
          draw_token}}},
       {"Callsign",
        {{"group_flight", "Group flight mode", "group flying formation friends squadron multiplayer",
@@ -617,20 +605,18 @@ const std::vector<Section> &settings_sections() {
          "on that frequency speaks in.",
          draw_my_voice},
         {"auto_readback", "Auto readback", "readback read back clearance automatic repeat",
-         "Reads back a clearance or instruction for you, with the readback button, "
-         "once the transmission has finished playing on your radio. Off, you press "
-         "the readback yourself.",
+         "Reads back each clearance or instruction for you once the controller has finished "
+         "speaking. When off, you press the readback button yourself.",
          draw_auto_readback}}},
       {"Speech recognition",
        {{"stt_model", "Model",
          "whisper stt speech model transcription recognize recognise dictation "
          "download size",
-         "Small is the one the plugin ships, and is quick everywhere. Medium (539 "
-         "MB) and large (574 MB) hear clipped and accented calls better, and take "
-         "about three times as long and as much memory. Choose a larger one only "
-         "if this computer has the room. A model takes effect from the next time "
-         "X-Plane starts, and one that is not on this computer yet is downloaded "
-         "then, while the small one goes on hearing you.",
+         "Small is the one the plugin ships, and is quick everywhere. Medium (539 MB) and large "
+         "(574 MB) understand clipped and accented calls better, but take about three times as "
+         "long and three times the memory. Choose a larger one only if this computer has the room. "
+         "A new model is used from the next time X-Plane starts. If it is not on this computer "
+         "yet, it is downloaded then, and the small one is used until the download finishes.",
          draw_stt_model},
         {"stt_device", "Runs on", "gpu cpu graphics metal vulkan performance stutter device",
          "The GPU is quickest, but shares the graphics card with X-Plane. If the "
@@ -644,22 +630,22 @@ const std::vector<Section> &settings_sections() {
          "you. Either way, drag the bar to put the HUD anywhere on the screen.",
          draw_hud_mode},
         {"hud_layout", "Layout", "layout vertical horizontal arrange rows",
-         "Vertical stacks the calls and the menu down the side. Horizontal runs "
-         "them across the screen in rows, the way the HUD was laid out before.",
+         "Vertical stacks the calls and the menu down the side. Horizontal runs them across the "
+         "screen in rows.",
          draw_hud_layout},
         {"hud_typing", "Typing line on the HUD", "typing type text line send enter keyboard",
          "A line under the HUD's bar to type a call in and send with Enter, "
-         "without opening this panel. Off, the HUD shows only its buttons.",
+         "without opening this panel. When off, the HUD shows only its buttons.",
          draw_hud_typing},
         {"hud_transcript", "Transcript on the HUD",
          "transcript text captions last transmissions hud",
-         "The last few transmissions under the HUD's buttons. Off, you hear them "
-         "on the radio and read them in this panel's radio log.",
+         "The last few transmissions under the HUD's buttons. When off, you hear them on the radio "
+         "and read them in this panel's radio log.",
          draw_hud_transcript},
         {"hud_overheard", "Other aircraft on the HUD",
          "overheard other aircraft traffic listening hearing",
-         "What other aircraft and their controllers say, in the HUD's transcript. "
-         "Off, the HUD shows only your own exchanges; you still hear everyone on "
+         "What other aircraft and their controllers say, in the HUD's transcript. When off, the "
+         "HUD shows only your own exchanges; you still hear everyone on "
          "the radio and read them in this panel's radio log.",
          draw_hud_overheard},
         {"hud_scale", "Size", "scale zoom size big small hud text draw magnify",
@@ -674,18 +660,18 @@ const std::vector<Section> &settings_sections() {
        {{"theme", "Theme", "theme dark light night graphite daylight colour color appearance look",
          "Applies to this panel and the HUD, and is remembered for this aircraft.", draw_theme},
         {"label_mode", "Traffic labels", "labels callsign tags traffic other aircraft cockpit hide",
-         "The callsign tags over other aircraft. Hide in cockpit leaves them for "
-         "the views from outside, where they are read best, and off draws none.",
+         "The callsign tags over other aircraft. Hide in cockpit shows them only in outside views. "
+         "Off shows none.",
          draw_label_mode},
         {"pushback_tug", "Pushback tug", "tug pushback tractor ground vehicle traffic",
          "Shows a tug at the other aircraft while they push back.", draw_pushback_tug}}},
       {"Cockpit",
        {{"taxi_lights", "Taxi lights",
          "taxi lights greens lead on hold short runway taxiway route ground",
-         "The taxi route Ground cleared, once read back, lit as green lead-on "
-         "lights on the stretch ahead and a red stop bar at the hold short. Always "
-         "lights it whether or not the route matches the runway ahead; Matching "
-         "only when it does. Read when X-Plane starts.",
+         "Lights the taxi route Ground cleared, once you have read it back: green lead-on lights "
+         "on the stretch ahead and a red stop bar at the hold short. Always shows them for every "
+         "route. Matching shows them only when the route matches the runway ahead. Read when "
+         "X-Plane starts.",
          draw_taxi_lights},
         {"taxi_pulse", "Pulse rate", "taxi lights pulse rate speed flash run greens animation",
          "How fast the light runs along the greens toward the aircraft. 0 leaves "
@@ -694,8 +680,8 @@ const std::vector<Section> &settings_sections() {
       {"Logbook",
        {{"radio_own_only", "Only me and ATC in the radio log",
          "radio log filter own only me atc conversation",
-         "The radio log on Home shows only your conversation with the controller. "
-         "Off, it also shows what other aircraft and their controllers say.",
+         "The radio log on Home shows only your conversation with the controller. When off, it "
+         "also shows what other aircraft and their controllers say.",
          draw_radio_own_only},
         {"logbook_keep", "Logs kept", "logbook keep files disk storage delete recordings csv",
          "Your conversation with ATC is written to the logbook folder inside the "
@@ -709,11 +695,10 @@ const std::vector<Section> &settings_sections() {
       {"Updates",
        {{"auto_update", "Install updates automatically",
          "update upgrade version release new latest download github automatic auto install",
-         "The plugin asks GitHub for its latest release when X-Plane starts and every "
-         "six hours, and the mast says when a newer one is out. On, that version is "
-         "downloaded in the background and put in place of this one without "
-         "interrupting the flight; X-Plane uses it the next time it starts. Off, you "
-         "are only told.",
+         "The plugin checks GitHub for a new release when X-Plane starts and every six hours, and "
+         "shows a label at the top of this panel when one is out. When this is on, the new version "
+         "is downloaded in the background during the flight, and X-Plane uses it the next time it "
+         "starts. When it is off, you only see the label.",
          draw_auto_update}}},
   };
   return kSections;
