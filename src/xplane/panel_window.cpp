@@ -41,6 +41,7 @@ struct Panel {
   std::unique_ptr<gui::PanelSession> session;
   std::function<std::uint64_t()> steady_ms;
   std::string version;
+  update::UpdateNotice update;
   ui::Typeface face;
   ui::PanelViewState state;
   // Presses from the last frame, run from the flight loop.
@@ -91,6 +92,7 @@ void build() {
     return plugin::g_logbook ? plugin::g_logbook->read_log(flight) : std::nullopt;
   };
   frame.traffic_actions = &kTrafficActions;
+  frame.update = g_panel->update;
   g_panel->last = ui::draw_panel(*g_panel->session, g_panel->state, g_panel->face, frame);
 }
 
@@ -275,6 +277,12 @@ void show_panel() {
 void panel_settings_changed(const std::string &payload_json) {
   if (g_panel) {
     g_panel->session->on_settings_changed(payload_json);
+  }
+}
+
+void panel_update_notice(const update::UpdateNotice &notice) {
+  if (g_panel) {
+    g_panel->update = notice;
   }
 }
 

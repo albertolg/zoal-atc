@@ -30,6 +30,82 @@ void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready, const std::
   *out_left = min.x;
 }
 
+namespace {
+
+// The chip's words, with the version after them, and the sentence pointing at
+// it brings up.
+struct UpdateWords {
+  const char *chip;
+  const char *meaning;
+  bool calls; // something the pilot may want to act on, so drawn in the accent
+};
+
+UpdateWords update_words(update::UpdateNotice::Kind kind) {
+  using Kind = update::UpdateNotice::Kind;
+  switch (kind) {
+  case Kind::available:
+    return {tr("New version "),
+            tr("A newer version of the plugin is out. Turn on Settings, Updates to have it "
+               "installed for you, or download it from the plugin's releases page."),
+            true};
+  case Kind::downloading:
+    return {tr("Downloading "), tr("The new version is being downloaded in the background."),
+            false};
+  case Kind::restart:
+    return {tr("Restart to use "),
+            tr("The new version is installed. X-Plane uses it the next time it starts; this "
+               "flight goes on with the version it started with."),
+            true};
+  case Kind::updated:
+    return {tr("Updated to "), tr("The plugin was updated the last time X-Plane ran."), false};
+  case Kind::none:
+    break;
+  }
+  return {"", "", false};
+}
+
+} // namespace
+
+void update_chip(const Canvas &canvas, ImVec2 max_right, const update::UpdateNotice &notice,
+                 float *out_left) {
+  *out_left = max_right.x;
+  if (notice.kind == update::UpdateNotice::Kind::none) {
+    return;
+  }
+  const Palette &p = canvas.p;
+  const UpdateWords words = update_words(notice.kind);
+  const std::string value = words.chip + notice.version;
+  const float px = canvas.css(12.0f);
+  const float height = 26.0f;
+  const float width = 12.0f + measure(canvas.face.semibold, px, value).x + 12.0f;
+  const ImVec2 min(max_right.x - width, centred(max_right.y, kMastHeight, height));
+  const ImVec2 max(max_right.x, min.y + height);
+  canvas.draw->AddRectFilled(min, max, words.calls ? p.accent_container : p.glass_well,
+                             height * 0.5f);
+  if (!words.calls) {
+    canvas.draw->AddRect(min, max, p.border, height * 0.5f, 1.0f);
+  }
+  canvas.draw->AddText(canvas.face.semibold, px, ImVec2(min.x + 12.0f, centred(min.y, height, px)),
+                       words.calls ? p.on_accent_container : p.text_dim, value.c_str());
+  *out_left = min.x;
+
+  if (!ImGui::IsMouseHoveringRect(min, max)) {
+    return;
+  }
+  // Over whatever is drawn after the mast, under the chip and ending where it
+  // does, so it cannot run off the panel's right edge.
+  const Canvas over{canvas.face, canvas.p, ImGui::GetForegroundDrawList(), canvas.frame};
+  const float pad = 10.0f;
+  const float text_width = 300.0f;
+  const float text_height = paragraph_height(over, text_width, words.meaning, 13.0f);
+  const ImVec2 box_max(max.x, max.y + 6.0f + text_height + pad * 2.0f);
+  const ImVec2 box_min(max.x - text_width - pad * 2.0f, max.y + 6.0f);
+  over.draw->AddRectFilled(box_min, box_max, p.raised, kRadius);
+  over.draw->AddRect(box_min, box_max, p.border_strong, kRadius, 1.0f);
+  paragraph(over, ImVec2(box_min.x + pad, box_min.y + pad), text_width, words.meaning, p.text,
+            13.0f);
+}
+
 // The round handle the HUD uses, so the two read as one instrument.
 bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter, Icon which,
                   ImU32 colour) {
@@ -60,6 +136,8 @@ void mast(const Canvas &canvas, PanelSession &session, ImVec2 min, float width,
   float chip_left = 0.0f;
   status_chip(canvas, ImVec2(right - close_d - 10.0f, min.y), session.reachable(),
               tr("Console ") + gui::describe_link(session.link()), &chip_left);
+  float update_left = 0.0f;
+  update_chip(canvas, ImVec2(chip_left - 8.0f, min.y), canvas.frame.update, &update_left);
 
   const float eyebrow_px = 11.0f;
   const float title_px = 20.0f;

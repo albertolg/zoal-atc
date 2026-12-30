@@ -164,6 +164,8 @@ public:
   bool fuel_in_lb() const { return fuel_in_lb_; }
   bool hud_typing() const { return hud_typing_; }
   bool pushback_tug() const { return pushback_tug_; }
+  // Whether a newer release of the plugin is installed or only announced.
+  bool auto_update() const { return auto_update_; }
   bool hud_transcript() const { return hud_transcript_; }
   bool hud_overheard() const { return hud_overheard_; }
   // Home's radio log keeps only this cockpit's exchanges with ATC.
@@ -239,6 +241,7 @@ public:
   void set_fuel_in_lb(bool in_lb, std::uint64_t steady_ms);
   void set_hud_typing(bool on, std::uint64_t steady_ms);
   void set_pushback_tug(bool on, std::uint64_t steady_ms);
+  void set_auto_update(bool on, std::uint64_t steady_ms);
   void set_hud_transcript(bool on, std::uint64_t steady_ms);
   void set_hud_overheard(bool on, std::uint64_t steady_ms);
   void set_radio_own_only(bool on, std::uint64_t steady_ms);
@@ -327,6 +330,7 @@ private:
   bool fuel_in_lb_ = false;
   bool hud_typing_ = true;
   bool pushback_tug_ = true;
+  bool auto_update_ = false;
   bool hud_transcript_ = true;
   bool hud_overheard_ = true;
   bool radio_own_only_ = false;

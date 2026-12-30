@@ -52,8 +52,14 @@ cmake -E rm -rf \
   "${dist_dir}"/zoal-atc-linux-*
 cmake -E make_directory "${release_dir}"
 
-echo "==> Building macOS ${mac_arch} release"
-make -C "${repo_root}" plugin
+# One version for all three builds, resolved here: the Linux container is
+# given the tree without .git, so it cannot ask git itself. Passed to the
+# builds only, not exported, so package-release.sh goes on writing "dev" into
+# a local tree's skunkcrafts_updater.cfg unless a release sets the tag.
+build_version="${ZOAL_ATC_VERSION:-$(git -C "${repo_root}" describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo dev)}"
+
+echo "==> Building macOS ${mac_arch} release (${build_version})"
+make -C "${repo_root}" plugin ZOAL_ATC_VERSION="${build_version}"
 "${repo_root}/scripts/package-release.sh" \
   mac_x64 \
   "${repo_root}/build-plugin/zoal_atc.xpl" \
@@ -62,7 +68,8 @@ make -C "${repo_root}" plugin
 
 echo "==> Building Windows x64 release"
 windows_stage="${stage_dir}/windows-x64"
-"${repo_root}/scripts/build-windows-on-mac.sh" "${windows_stage}"
+ZOAL_ATC_BUILD_VERSION="${build_version}" \
+  "${repo_root}/scripts/build-windows-on-mac.sh" "${windows_stage}"
 "${repo_root}/scripts/package-release.sh" \
   win_x64 \
   "${windows_stage}/win_x64/zoal-atc.xpl" \
@@ -81,6 +88,7 @@ docker run \
   --platform linux/amd64 \
   --volume "${repo_root}:/src:ro" \
   --volume "${dist_dir}:/out" \
+  --env "ZOAL_ATC_BUILD_VERSION=${build_version}" \
   "${linux_builder_image}" \
   /src/scripts/build-linux-release-in-docker.sh /out
 "${repo_root}/scripts/verify-release-tree.sh" "${release_dir}" lin_x64

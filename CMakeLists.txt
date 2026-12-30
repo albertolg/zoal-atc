@@ -1,10 +1,37 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(zoal_atc
-    VERSION 0.1.0
     DESCRIPTION "zoal-atc X-Plane edge plugin"
     LANGUAGES CXX
 )
+
+# The version is the release tag, never a number kept here. `make` passes
+# ZOAL_ATC_VERSION: the tag being released (the release workflow exports it),
+# or what `git describe` says of this checkout. Configured without one - cmake
+# run by hand, or a cross-build script - it is asked of git here, and a tree
+# with no tag to describe is "dev". The tag's leading "v" is not part of it.
+set(ZOAL_ATC_VERSION "" CACHE STRING "The plugin's version: a release tag, or git describe's output")
+set(_zoal_atc_version "${ZOAL_ATC_VERSION}")
+if(_zoal_atc_version STREQUAL "" AND DEFINED ENV{ZOAL_ATC_VERSION})
+    set(_zoal_atc_version "$ENV{ZOAL_ATC_VERSION}")
+endif()
+if(_zoal_atc_version STREQUAL "")
+    find_package(Git QUIET)
+    if(Git_FOUND)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" describe --tags --match "v[0-9]*" --dirty
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            OUTPUT_VARIABLE _zoal_atc_version
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+    endif()
+endif()
+if(_zoal_atc_version STREQUAL "")
+    set(_zoal_atc_version "dev")
+endif()
+string(REGEX REPLACE "^v" "" _zoal_atc_version "${_zoal_atc_version}")
+message(STATUS "zoal-atc version: ${_zoal_atc_version}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -108,6 +135,9 @@ add_library(zoal_atc_core STATIC
     src/models/model_store.cpp
     src/models/curl_fetcher.cpp
     src/models/model_provisioner.cpp
+    src/update/version.cpp
+    src/update/release_files.cpp
+    src/update/updater.cpp
 )
 
 target_include_directories(zoal_atc_core
@@ -262,6 +292,7 @@ if(ZOAL_ATC_BUILD_PLUGIN)
         src/xplane/plugin_runtime.cpp
         src/xplane/plugin_settings.cpp
         src/xplane/plugin_typeface.cpp
+        src/xplane/plugin_update.cpp
         src/xplane/sim_datarefs.cpp
         src/xplane/sim_telemetry.cpp
         src/xplane/sim_weather.cpp
@@ -294,8 +325,11 @@ if(ZOAL_ATC_BUILD_PLUGIN)
         XPLM420=1
         XPLM430=1
         XPLM440=1
-        ZOAL_ATC_VERSION="${PROJECT_VERSION}"
     )
+    # On the one file that says it, so a new commit - which changes what git
+    # describes - recompiles that file and not the whole plugin.
+    set_property(SOURCE src/xplane/xplane_plugin.cpp APPEND PROPERTY
+        COMPILE_DEFINITIONS ZOAL_ATC_VERSION="${_zoal_atc_version}")
 
     if(APPLE)
         target_compile_definitions(zoal_atc PRIVATE APL=1 IBM=0 LIN=0)
@@ -497,6 +531,8 @@ if(ZOAL_ATC_BUILD_TESTS)
     zoal_atc_add_test(zoal_atc_centerlines_tests tests/centerlines_test.cpp)
     zoal_atc_add_test(zoal_atc_lead_on_lights_tests tests/lead_on_lights_test.cpp)
     zoal_atc_add_test(zoal_atc_scenery_match_tests tests/scenery_match_test.cpp)
+    zoal_atc_add_test(zoal_atc_update_files_tests tests/update_files_test.cpp)
+    zoal_atc_add_test(zoal_atc_updater_tests tests/updater_test.cpp)
     zoal_atc_add_test(zoal_atc_model_store_tests tests/model_store_test.cpp)
     # It reads ensure-models.sh's pins, which the manifest must agree with.
     target_compile_definitions(zoal_atc_model_store_tests PRIVATE

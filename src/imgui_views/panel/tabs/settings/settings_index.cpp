@@ -439,6 +439,19 @@ void draw_pushback_tug(Flow &flow, PanelSession &session, PanelViewState &) {
              [&session, steady](bool next) { session.set_pushback_tug(next, steady); });
 }
 
+void draw_auto_update(Flow &flow, PanelSession &session, PanelViewState &) {
+  const bool on = session.auto_update();
+  const std::uint64_t steady = steady_of(flow.canvas);
+  toggle_row(flow, "auto_update", tr("Install updates automatically"),
+             tr("The plugin asks GitHub for its latest release when X-Plane starts and every "
+                "six hours, and the mast says when a newer one is out. On, that version is "
+                "downloaded in the background and put in place of this one without "
+                "interrupting the flight; X-Plane uses it the next time it starts. Off, you "
+                "are only told."),
+             on, session.settings_loaded(),
+             [&session, steady](bool next) { session.set_auto_update(next, steady); });
+}
+
 void draw_radio_own_only(Flow &flow, PanelSession &session, PanelViewState &) {
   const bool on = session.radio_own_only();
   const std::uint64_t steady = steady_of(flow.canvas);
@@ -693,6 +706,15 @@ const std::vector<Section> &settings_sections() {
          draw_logbook_keep},
         {"fuel_unit", "Fuel in", "fuel kg lb pounds kilograms unit weight",
          "For the Logbook tab and the flight logs. flights.csv is always in kg.", draw_fuel_unit}}},
+      {"Updates",
+       {{"auto_update", "Install updates automatically",
+         "update upgrade version release new latest download github automatic auto install",
+         "The plugin asks GitHub for its latest release when X-Plane starts and every "
+         "six hours, and the mast says when a newer one is out. On, that version is "
+         "downloaded in the background and put in place of this one without "
+         "interrupting the flight; X-Plane uses it the next time it starts. Off, you "
+         "are only told.",
+         draw_auto_update}}},
   };
   return kSections;
 }

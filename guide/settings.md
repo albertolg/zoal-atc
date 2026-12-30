@@ -10,7 +10,7 @@ ATC is out of reach — which is when you are most likely to be changing it.
 ## Finding a setting
 
 The sections are down the left and the settings of the chosen one are on the
-right. Nine sections cover everything, so instead of scrolling past all of it
+right. Ten sections cover everything, so instead of scrolling past all of it
 you scroll through one subject at a time.
 
 Type in **Search settings** and the list on the right narrows to what matches,
@@ -41,6 +41,7 @@ section you were on back.
 | **Appearance** | The theme, and when the callsign tags over other aircraft are drawn. |
 | **Cockpit** | The taxi route lit in the cockpit once Ground has read it back. |
 | **Logbook** | What the radio log keeps, and the fuel unit. |
+| **Updates** | Whether a new version of the plugin is installed for you, or only announced. |
 
 ![The panel's Settings tab with the HUD section chosen: the sections down the left with HUD highlighted, and on the right each setting as a label with its control on the same line and its help underneath](images/panel-settings-hud.png)
 
@@ -58,6 +59,30 @@ shows from your next flight:
 
 The whisper **device** is the exception among the speech settings: it applies
 from your next call, not the next start.
+
+## Updates
+
+The plugin asks GitHub for its latest release when X-Plane starts, and every six
+hours while it runs. When a newer one is out, the top of the panel says so, to
+the left of the console's status: **New version v1.10.0**. Point at it for what
+it means.
+
+![The top of the panel with a chip reading New version v1.10.0 to the left of the console's status, and under it the explanation that pointing at the chip brings up](images/panel-update.png)
+
+That is all it does unless you turn on *Updates › Install updates
+automatically*. With it on, the new version is downloaded in the background and
+put in place of the one you have — only the files that changed, each checked
+before anything is replaced. Your flight is not interrupted: it goes on with the
+version it started with, and the panel now reads **Restart to use v1.10.0**. The
+next time X-Plane starts it loads the new version, and the panel says **Updated
+to v1.10.0** for that session.
+
+Your settings, your logbook and the speech models are left as they are. If a
+download fails, nothing is changed and it is tried again at the next check.
+
+With the setting off you can still update by hand: download the release and
+replace the plugin folder, keeping its `logbook` folder, or use Skunkcrafts
+Updater, which the plugin is set up for.
 
 ## Where they are kept
 

@@ -87,6 +87,13 @@ panel_only panel-settings-search settings "HUD:whisper"
 crop panel-settings-search 1120x400+0+0
 png "$work/panel-settings-search.ppm" panel-settings-search
 
+# The mast when a newer release is out, pointed at so its meaning shows. The
+# mouse is where the chip is at this width; check it if the mast's right side
+# changes.
+panel_only panel-update home update-available 800 34
+crop panel-update 1120x150+0+0
+png "$work/panel-update.ppm" panel-update
+
 hud hud-typing 2-ground "" "Ottawa Ground, TEST123, ready to taxi"
 for scene in "$scenes"/*.json; do
   name=$(basename "$scene" .json)

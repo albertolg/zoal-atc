@@ -157,6 +157,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          # The tag is the plugin's version: make hands it to CMake, which
+          # stamps it into the .xpl, and package-release.sh writes it into
+          # skunkcrafts_updater.cfg.
           ZOAL_ATC_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           CODESIGN_IDENTITY: ${{ runner.os == 'macOS' && env.HAS_SIGNING == 'true' && secrets.CODESIGN_IDENTITY || '' }}
         run: |
@@ -275,7 +278,25 @@ jobs:
               --json databaseId \
               --jq '.databaseId'
           )"
-          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" -f draft=false
+          # "Latest" is said outright rather than left to GitHub: publishing a
+          # draft with draft=false alone left v1.7.0 marked Latest after v1.8.0
+          # was out, and releases/latest is what an installed plugin asks to
+          # learn there is a newer version (src/update/updater.cpp). It is
+          # true for the highest version published, so a dispatch that
+          # re-packages an older tag does not take the mark back.
+          highest="$(
+            {
+              gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                --jq '.[] | select((.draft | not) and (.prerelease | not)) | .tag_name'
+              printf '%s\n' "${RELEASE_TAG}"
+            } | sort -V | tail -n 1
+          )"
+          make_latest=false
+          if [ "${highest}" = "${RELEASE_TAG}" ]; then
+            make_latest=true
+          fi
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
+            -f draft=false -f make_latest="${make_latest}"
 
   prune-releases:
     name: Prune old releases

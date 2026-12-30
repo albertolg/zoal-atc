@@ -6,6 +6,7 @@
 #include "plugin_flight_log.hpp"
 #include "plugin_models.hpp"
 #include "plugin_runtime.hpp"
+#include "plugin_update.hpp"
 #include "sim_datarefs.hpp"
 #include "sim_telemetry.hpp"
 #include "traffic_layer.hpp"
@@ -176,7 +177,8 @@ std::string settings_json() {
       << R"(","myVoice":)" << g_my_voice << R"(,"autoReadback":)"
       << (g_auto_readback ? "true" : "false") << R"(,"hudTyping":)"
       << (g_hud_typing ? "true" : "false") << R"(,"pushbackTug":)"
-      << (g_pushback_tug ? "true" : "false") << R"(,"hudTranscript":)"
+      << (g_pushback_tug ? "true" : "false") << R"(,"autoUpdate":)"
+      << (g_auto_update ? "true" : "false") << R"(,"hudTranscript":)"
       << (g_hud_transcript ? "true" : "false") << R"(,"hudOverheard":)"
       << (g_hud_overheard ? "true" : "false") << R"(,"radioOwnOnly":)"
       << (g_radio_own_only ? "true" : "false") << R"(,"groupFlight":)"
@@ -232,6 +234,7 @@ void load_call_settings(const std::string &text) {
   g_stt_on_cpu = config_value(text, "stt_device").value_or("") == "cpu";
   g_hud_typing = config_value(text, "hud_typing").value_or("true") != "false";
   g_pushback_tug = config_value(text, "pushback_tug").value_or("true") != "false";
+  g_auto_update = config_value(text, "auto_update").value_or("false") == "true";
   g_hud_transcript = config_value(text, "hud_transcript").value_or("true") != "false";
   g_hud_overheard = config_value(text, "hud_overheard").value_or("true") != "false";
   g_radio_own_only = config_value(text, "radio_own_only").value_or("false") == "true";
@@ -408,6 +411,18 @@ std::optional<LocalAnswer> save_logbook_preferences(const std::string &payload_j
     if (g_logbook) {
       g_logbook->set_fuel_in_lb(g_fuel_in_lb);
     }
+  }
+  return std::nullopt;
+}
+
+// Whether a newer release is installed or only announced. Turning it on
+// installs one that is already out.
+std::optional<LocalAnswer> save_auto_update(const std::string &payload_json) {
+  if (const auto on = zoal_atc::transport::json_bool_field(payload_json, "autoUpdate")) {
+    if (auto failed = save("auto_update", bool_text(*on))) {
+      return *failed;
+    }
+    set_auto_update(*on);
   }
   return std::nullopt;
 }
@@ -609,8 +624,9 @@ LocalAnswer save_settings(const std::string &payload_json) {
       return refused("unknown theme: " + *theme_field);
     }
   }
-  for (const auto step : {save_pilot_id, save_callsign, save_language, save_logbook_preferences,
-                          save_own_voice, save_hud_choices, save_hud_position, save_whisper}) {
+  for (const auto step :
+       {save_pilot_id, save_callsign, save_language, save_logbook_preferences, save_own_voice,
+        save_auto_update, save_hud_choices, save_hud_position, save_whisper}) {
     if (auto failed = step(payload_json)) {
       return *failed;
     }

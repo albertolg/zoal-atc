@@ -91,6 +91,8 @@ The code is split so that almost everything builds and tests without X-Plane:
 | `src/telemetry/` | Telemetry frame builder and TCAS traffic filtering. |
 | `src/weather/` | METAR extraction from X-Plane's real-weather files. |
 | `src/transport/` | WebSocket client, endpoint/config parsing, reconnect pacing, bounded queues, JSON helpers. |
+| `src/models/` | The model manifest, the store that proves a model's bytes, the provisioner that fetches what is missing, and the `curl` fetcher both it and the updater download with. |
+| `src/update/` | The plugin's own updates: the version as a release tag (`version`), the release branch's file list and its CRC-32 (`release_files`), and the `Updater` that checks GitHub and installs a newer release. |
 | `src/gui/` | Panel and HUD *models*: `PanelSession`, `HudSession`, `GuiBridge` (the `console.request` / `console.event` bridge), frame codecs, themes, layout, font metrics. |
 | `src/imgui_views/` | ImGui drawing for the panel and the HUD, and a small widget kit — shared by the plugin and `panel_preview`. |
 | `src/imgui_views/panel/` | The panel, one file per thing it draws: its own layer (`theme`, `canvas`, `widgets`, `header`), `components/` for what two or more tabs share, and `tabs/<name>/` per tab. |
@@ -148,6 +150,22 @@ them: it needs a console. Use it when debugging plugin↔console conversations.
   aircraft or airport is loaded, or the sim closes). Its times end the log and
   add a row to `logbook/flights.csv`, which is never pruned. Pauses and replays
   are not counted; night is the sun more than 6° below the horizon.
+- **Updates.** A thread asks GitHub's API for the latest release when the
+  plugin starts and every six hours, and the panel's mast says when its tag is
+  newer than this build. With `auto_update = true` in `zoal_atc.cfg` (Settings
+  › Updates; off by default) that release is then installed: the `release`
+  branch's `skunkcrafts_updater.cfg` must name the same tag, the files of this
+  platform whose CRC-32 differs from the whitelist's are downloaded to
+  `update/staging/` in the plugin folder, each is checked, and only then are
+  they moved into place. A file that is there is renamed to `<name>.old`
+  first, never written into, so the loaded `.xpl` and its libraries are not
+  disturbed and the session goes on with the version it started; a failure
+  part-way moves everything back. X-Plane loads the new version at its next
+  start, where `update/installed.txt` is read once to say so and to clear the
+  `.old` files Windows would not delete while they were loaded. A build that
+  is not exactly a tag (anything `git describe` added to) is told about a
+  release but never replaced by one. The models are not part of it: the new
+  plugin fetches whichever it pins, as any install does.
 - **Telemetry rate** is console-controlled through `telemetry_control`; the
   plugin falls back to a local policy before the first command and after a
   disconnect. Non-finite or out-of-range traffic positions are dropped before
@@ -203,7 +221,18 @@ lexicon.
   their results, the failed one rebuilds and uploads into the same draft, and
   `Publish GitHub release` then runs on its own. Only a dispatch rebuilds all
   three platforms.
-- The project version is in `CMakeLists.txt` (`project(... VERSION ...)`).
+- **The version is the release tag**, and is written nowhere in the tree. The
+  release workflow exports the tag as `ZOAL_ATC_VERSION`; `make plugin` passes
+  that to CMake, or, when it is unset, what `git describe --tags` says of the
+  checkout (`v1.9.0-3-gf48a42f` between tags, `dev` where git has no tag to
+  describe). The leading `v` is dropped, and the result is what the mast and
+  X-Plane's plugin list show. To build as a particular version, say so:
+  `make install-plugin ZOAL_ATC_VERSION=v1.8.0`.
+- **The plugin updates itself from the `release` branch**, the one the
+  `updater` job publishes for Skunkcrafts: the same files, the same CRC-32
+  whitelist, no second artifact. So that job is part of a release now, not an
+  extra — a release whose `updater` job failed is announced in the panel but
+  cannot be installed from it.
 
 ## Conventions
 

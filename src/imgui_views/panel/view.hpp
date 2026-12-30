@@ -6,6 +6,7 @@
 #include "zoal_atc/gui/logbook.hpp"
 #include "zoal_atc/gui/panel_session.hpp"
 #include "zoal_atc/gui/traffic_panel.hpp"
+#include "zoal_atc/update/updater.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -107,6 +108,8 @@ struct PanelFrame {
   const gui::LogbookStats *logbook = nullptr;
   // Reads a flight's radio log from disk, after the frame. A null one opens none.
   std::optional<gui::FlightLog> (*read_log)(const gui::LoggedFlight &) = nullptr;
+  // What the mast says about the plugin's own updates; nothing by default.
+  update::UpdateNotice update;
 };
 
 struct PanelViewResult {

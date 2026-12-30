@@ -660,6 +660,20 @@ int main(int argc, char **argv) {
 
   std::vector<std::function<void()>> later;
   ui::PanelFrame frame{"0.1.0", 0, wall, &later};
+  // The mast's word on the plugin's own updates, in each of its states, on a
+  // version a release could follow.
+  if (mode.rfind("update-", 0) == 0) {
+    frame.version = "1.9.0";
+  }
+  if (mode == "update-available") {
+    frame.update = {update::UpdateNotice::Kind::available, "v1.10.0"};
+  } else if (mode == "update-downloading") {
+    frame.update = {update::UpdateNotice::Kind::downloading, "v1.10.0"};
+  } else if (mode == "update-restart") {
+    frame.update = {update::UpdateNotice::Kind::restart, "v1.10.0"};
+  } else if (mode == "update-updated") {
+    frame.update = {update::UpdateNotice::Kind::updated, "v1.10.0"};
+  }
 
   // The Traffic tab: a few of the console's aircraft round CYQT, one tracked
   // and followed ("traffic" mode "empty" shows none).

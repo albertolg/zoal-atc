@@ -2,6 +2,7 @@
 #define ZOAL_ATC_XPLANE_PANEL_WINDOW_HPP
 
 #include "zoal_atc/gui/gui_bridge.hpp"
+#include "zoal_atc/update/updater.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -49,6 +50,9 @@ void show_panel();
 
 // The plugin's settings.changed notice (a theme saved).
 void panel_settings_changed(const std::string &payload_json);
+
+// What the mast says about the plugin's own updates, whenever that changes.
+void panel_update_notice(const update::UpdateNotice &notice);
 
 } // namespace zoal_atc::xplane
 

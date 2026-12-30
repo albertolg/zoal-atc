@@ -15,6 +15,14 @@ constexpr float kTabsHeight = 36.0f;
 void status_chip(const Canvas &canvas, ImVec2 max_right, bool ready, const std::string &value,
                  float *out_left);
 
+// What there is to say about the plugin's own updates, ending at `max_right`
+// (left of the console's verdict): a new version is out, is on its way, is
+// waiting for a restart, or has just been installed. Pointing at it says what
+// that means. Draws nothing, and leaves `out_left` at the edge it was given,
+// when there is nothing to say.
+void update_chip(const Canvas &canvas, ImVec2 max_right, const update::UpdateNotice &notice,
+                 float *out_left);
+
 // The round handle the HUD uses, so the two read as one instrument.
 bool round_button(const Canvas &canvas, const char *id, ImVec2 centre, float diameter, Icon which,
                   ImU32 colour);

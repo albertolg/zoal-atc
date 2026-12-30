@@ -38,6 +38,11 @@ ZOAL_ATC_FREETYPE_SOURCE ?= $(ROOT_DIR)/.cache/freetype-$(FREETYPE_VERSION)
 # checksum in scripts/inter-version.txt.
 INTER_VERSION := $(shell cut -d' ' -f1 "$(ROOT_DIR)/scripts/inter-version.txt")
 ZOAL_ATC_INTER ?= $(ROOT_DIR)/.cache/inter-$(INTER_VERSION)
+# The plugin's version is its release tag: the one being released, which the
+# release workflow exports as ZOAL_ATC_VERSION, or otherwise what git says of
+# this checkout (v1.9.0-3-gf48a42f between tags). A tree git cannot describe -
+# a shallow clone, an archive - is "dev".
+ZOAL_ATC_VERSION ?= $(shell git -C "$(ROOT_DIR)" describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo dev)
 LOCAL_XPLANE_PLUGIN_DIR ?= $(HOME)/X-Plane 12/Resources/plugins/zoal-atc
 
 # SDK 4.4.0 (X-Plane 12.4.4): the panel-graphics ImGui helpers the panel and
@@ -247,7 +252,7 @@ models:
 	ZOAL_ATC_MODELS="$(ZOAL_ATC_MODELS)" "$(ROOT_DIR)/scripts/ensure-models.sh"
 
 plugin: $(SDK_SENTINEL) $(MINIAUDIO_SENTINEL) whisper-src imgui-src freetype-src sherpa-onnx
-	cmake -S . -B "$(PLUGIN_BUILD_DIR)" $(CMAKE_GENERATOR) -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" -DZOAL_ATC_BUILD_PLUGIN=ON -DZOAL_ATC_BUILD_TESTS=OFF -DATC_XPLANE_SDK="$(ATC_XPLANE_SDK)" -DZOAL_ATC_WHISPER_SOURCE="$(ZOAL_ATC_WHISPER_SOURCE)" -DZOAL_ATC_IMGUI_SOURCE="$(ZOAL_ATC_IMGUI_SOURCE)" -DZOAL_ATC_FREETYPE_SOURCE="$(ZOAL_ATC_FREETYPE_SOURCE)" -DZOAL_ATC_SHERPA_ONNX="$(ZOAL_ATC_SHERPA_ONNX)"
+	cmake -S . -B "$(PLUGIN_BUILD_DIR)" $(CMAKE_GENERATOR) -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" -DZOAL_ATC_BUILD_PLUGIN=ON -DZOAL_ATC_BUILD_TESTS=OFF -DZOAL_ATC_VERSION="$(ZOAL_ATC_VERSION)" -DATC_XPLANE_SDK="$(ATC_XPLANE_SDK)" -DZOAL_ATC_WHISPER_SOURCE="$(ZOAL_ATC_WHISPER_SOURCE)" -DZOAL_ATC_IMGUI_SOURCE="$(ZOAL_ATC_IMGUI_SOURCE)" -DZOAL_ATC_FREETYPE_SOURCE="$(ZOAL_ATC_FREETYPE_SOURCE)" -DZOAL_ATC_SHERPA_ONNX="$(ZOAL_ATC_SHERPA_ONNX)"
 	$(PLUGIN_BUILD_ENV) cmake --build "$(PLUGIN_BUILD_DIR)" --target zoal_atc
 
 # The panel rendered off-screen in every theme, Home and Settings, from the

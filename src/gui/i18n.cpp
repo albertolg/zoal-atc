@@ -29,6 +29,54 @@ const Row kRows[] = {
     {"subscribing", "suscribiendo", "abonnement", "sottoscrizione"},
     {"connected (", "conectada (", "connectée (", "connessa ("},
     {" in flight)", " en curso)", " en cours)", " in corso)"},
+    // The mast's word on the plugin's own updates: a prefix, then the version.
+    {"New version ", "Nueva versión ", "Nouvelle version ", "Nuova versione "},
+    {"Downloading ", "Descargando ", "Téléchargement de ", "Scaricamento di "},
+    {"Restart to use ", "Reinicie para usar ", "Redémarrez pour utiliser ", "Riavvia per usare "},
+    {"Updated to ", "Actualizado a ", "Mis à jour vers ", "Aggiornato a "},
+    {"A newer version of the plugin is out. Turn on Settings, Updates to have it installed for "
+     "you, or download it from the plugin's releases page.",
+     "Hay una versión más reciente del plugin. Active Ajustes, Actualizaciones para que se "
+     "instale sola, o descárguela desde la página de versiones del plugin.",
+     "Une version plus récente du plugin est disponible. Activez Réglages, Mises à jour pour "
+     "qu'elle s'installe toute seule, ou téléchargez-la depuis la page des versions du plugin.",
+     "È disponibile una versione più recente del plugin. Attiva Impostazioni, Aggiornamenti per "
+     "farla installare da sola, oppure scaricala dalla pagina delle versioni del plugin."},
+    {"The new version is being downloaded in the background.",
+     "La nueva versión se está descargando en segundo plano.",
+     "La nouvelle version est en cours de téléchargement en arrière-plan.",
+     "La nuova versione è in fase di scaricamento in background."},
+    {"The new version is installed. X-Plane uses it the next time it starts; this flight goes on "
+     "with the version it started with.",
+     "La nueva versión está instalada. X-Plane la usará la próxima vez que se inicie; este vuelo "
+     "continúa con la versión con la que empezó.",
+     "La nouvelle version est installée. X-Plane l'utilisera à son prochain démarrage ; ce vol "
+     "continue avec la version avec laquelle il a commencé.",
+     "La nuova versione è installata. X-Plane la userà al prossimo avvio; questo volo prosegue "
+     "con la versione con cui è iniziato."},
+    {"The plugin was updated the last time X-Plane ran.",
+     "El plugin se actualizó la última vez que se ejecutó X-Plane.",
+     "Le plugin a été mis à jour lors de la dernière utilisation de X-Plane.",
+     "Il plugin è stato aggiornato l'ultima volta che X-Plane è stato eseguito."},
+    {"Updates", "Actualizaciones", "Mises à jour", "Aggiornamenti"},
+    {"Install updates automatically", "Instalar actualizaciones automáticamente",
+     "Installer les mises à jour automatiquement", "Installa gli aggiornamenti automaticamente"},
+    {"The plugin asks GitHub for its latest release when X-Plane starts and every six hours, and "
+     "the mast says when a newer one is out. On, that version is downloaded in the background "
+     "and put in place of this one without interrupting the flight; X-Plane uses it the next "
+     "time it starts. Off, you are only told.",
+     "El plugin pregunta a GitHub por su última versión al iniciar X-Plane y cada seis horas, y "
+     "la cabecera avisa cuando hay una más reciente. Activado, esa versión se descarga en "
+     "segundo plano y sustituye a esta sin interrumpir el vuelo; X-Plane la usará la próxima vez "
+     "que se inicie. Desactivado, solo se le avisa.",
+     "Le plugin demande à GitHub sa dernière version au démarrage de X-Plane et toutes les six "
+     "heures, et le bandeau signale quand une plus récente est disponible. Activé, cette version "
+     "est téléchargée en arrière-plan et remplace celle-ci sans interrompre le vol ; X-Plane "
+     "l'utilisera à son prochain démarrage. Désactivé, vous êtes seulement prévenu.",
+     "Il plugin chiede a GitHub la sua ultima versione all'avvio di X-Plane e ogni sei ore, e "
+     "l'intestazione avvisa quando ne esiste una più recente. Attivo, quella versione viene "
+     "scaricata in background e sostituisce questa senza interrompere il volo; X-Plane la userà "
+     "al prossimo avvio. Disattivo, vieni solo avvisato."},
     // Home.
     {"to ", "a ", "à ", "a "},
     {"No transmissions yet", "Aún no hay transmisiones", "Aucune transmission pour l'instant",

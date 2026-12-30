@@ -50,7 +50,13 @@ Privacy & Security → Microphone.
 
 ### Updating
 
-zoal-atc works with the **Skunkcrafts Updater**. Once you have installed a
+The panel tells you when a newer version is out: a **New version** label at
+its top, left of the console's status. Turn on **Settings → Updates → Install
+updates automatically** and the plugin downloads it in the background and
+swaps it in without interrupting your flight; X-Plane uses it the next time it
+starts.
+
+zoal-atc also works with the **Skunkcrafts Updater**. Once you have installed a
 release zip, the updater finds the `skunkcrafts_updater.cfg` in the `zoal-atc`
 folder and keeps the plugin up to date for you. The voice and speech models
 are not part of these updates, and you don't need to do anything about them:

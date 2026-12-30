@@ -22,7 +22,8 @@ rsync -a \
   --exclude node_modules \
   /src/ "${work_dir}/"
 
-make -C "${work_dir}" plugin
+# The tree is copied without .git, so the version comes from the host.
+make -C "${work_dir}" plugin ${ZOAL_ATC_BUILD_VERSION:+ZOAL_ATC_VERSION="${ZOAL_ATC_BUILD_VERSION}"}
 "${work_dir}/scripts/package-release.sh" \
   lin_x64 \
   "${work_dir}/build-plugin/zoal_atc.xpl" \

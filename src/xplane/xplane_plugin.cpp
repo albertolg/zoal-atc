@@ -5,6 +5,7 @@
 //   plugin_config     zoal_atc.cfg: the endpoint, identity and preferences
 //   plugin_settings   the panel's local actions (settings, token, radio tune)
 //   plugin_models     whisper and the controllers' voices, fetched and loaded
+//   plugin_update     the plugin's own releases, announced and installed
 //   plugin_receiver   the thread reading the console's frames
 //   plugin_ptt        the push-to-talk command
 //   plugin_new_flight a new flight noticed in the sim
@@ -25,6 +26,7 @@
 #include "plugin_receiver.hpp"
 #include "plugin_runtime.hpp"
 #include "plugin_settings.hpp"
+#include "plugin_update.hpp"
 #include "sim_datarefs.hpp"
 #include "sim_telemetry.hpp"
 #include "sim_weather.hpp"
@@ -59,6 +61,14 @@ constexpr const char *kNativePathsFeature = "XPLM_USE_NATIVE_PATHS";
 // aircraft wait for the pilot here to hear it before they act on it
 // (x-z7a/atc#1135).
 constexpr const char *kHeardAckCapability = "heard_ack_v1";
+
+// The release tag this build was made from (CMakeLists.txt); "dev" when it was
+// built from a tree git could not describe.
+#ifdef ZOAL_ATC_VERSION
+constexpr const char *kVersion = ZOAL_ATC_VERSION;
+#else
+constexpr const char *kVersion = "dev";
+#endif
 
 XPLMFlightLoopID g_flight_loop = nullptr;
 
@@ -111,6 +121,7 @@ void process_gui_bridge() {
 
 float flight_loop_callback(float, float, int, void *) {
   service_models();
+  service_update();
   tick_ptt();
   process_gui_bridge();
   process_atc_replies();
@@ -131,11 +142,7 @@ float flight_loop_callback(float, float, int, void *) {
 // The HUD first: the panel's menu finds the HUD's toggle command by name.
 void start_windows() {
   zoal_atc::xplane::PanelConfig panel_config;
-#ifdef ZOAL_ATC_VERSION
-  panel_config.plugin_version = ZOAL_ATC_VERSION;
-#else
-  panel_config.plugin_version = "dev";
-#endif
+  panel_config.plugin_version = kVersion;
   panel_config.bridge = &g_gui_bridge;
   panel_config.steady_ms = monotonic_ms;
   zoal_atc::xplane::HudCockpit cockpit;
@@ -219,11 +226,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
   // XPLMGetSystemPath return POSIX paths instead of legacy HFS paths.
   XPLMEnableFeature(kNativePathsFeature, 1);
 
-#ifdef ZOAL_ATC_VERSION
-  std::snprintf(name, 256, "zoal-atc v%s", ZOAL_ATC_VERSION);
-#else
-  std::snprintf(name, 256, "zoal-atc");
-#endif
+  std::snprintf(name, 256, "zoal-atc %s", kVersion);
   std::snprintf(sig, 256, "ai.zoal.atc");
   std::snprintf(desc, 256, "Audio-driven ATC AI edge plugin");
 
@@ -254,6 +257,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     const std::string plugin_root = zoal_atc::gui::plugin_root_from_binary_path(binary);
 
     start_logbook(plugin_root);
+    start_update(plugin_root, kVersion);
     // A model is loaded now when it is already here and this build's, so its
     // capability goes in the first hello.
     prepare_models(zoal_atc::gui::join_path(plugin_root, "models"), &endpoint.capabilities);
@@ -308,6 +312,7 @@ PLUGIN_API void XPluginStop() {
     g_flight_loop = nullptr;
   }
   g_models.reset(); // stops a download in progress and joins its thread
+  stop_update();    // the same for a release being fetched
 
   stop_ptt();
   stop_weather(); // joins the worker before the sink goes away
