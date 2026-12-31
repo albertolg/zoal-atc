@@ -155,7 +155,7 @@ below; small fields combine some of these.
 | Oceanic | Oceanic | Position reports over each reporting point | Report acknowledgements, levels and the handoff at the edge of the ocean area. No radar. |
 | Arrival | Approach | Check in with your altitude and the ATIS or "have the field" | Vectors, descents, speeds, the approach clearance and a handoff to Tower. |
 | Landing | Tower | *"Tower, Delta 123, ILS 24 at 8 miles"* | The landing clearance with the wind, or a go-around if the runway is not clear. |
-| Taxi in | Ground | *"Ground, Delta 123, clear of 24 at Kilo"* | A taxi route to the gate. |
+| Taxi in | Ground | *"Ground, Delta 123, clear of 24 at Kilo"* | A taxi route to the gate. If another aircraft takes that gate while you taxi, Ground gives you a new one without being asked: *"Gate A52 is occupied, taxi to Gate A48 via ..."*. |
 
 ### What each controller offers
 
@@ -245,7 +245,13 @@ no arrival in your flight plan you may be cleared direct without asking.
 At a busy airport in the United States landing on parallel runways, Approach tells
 you to expect the ILS even in good weather. Report the field in sight, or ask for
 the visual, if you want it. Your turn to base can come a little later than you
-expect, or with a climb, when it would lead you towards another arrival.
+expect, or with a climb, when it would lead you towards another arrival. If you
+are too close beside your final to turn onto it, you first get one more heading,
+about 20 degrees away from it, and the base after that.
+
+Tower may answer your call on final with *"continue"* and clear you to land a little
+later, when an aircraft is about to cross your runway and you are more than four
+miles out. Keep flying the approach; you do not have to call again.
 
 A few airports, like Queenstown, have only approaches that **curve between
 mountains** down to the runway, and there you fly the published path:
@@ -329,6 +335,11 @@ the next hold short: *"continue taxi, hold short of runway two seven left"*.
 
 Cross only when Tower clears you across, and go promptly: the runway is held for
 you for a few minutes, not for good.
+
+Where the crossing is a long one, round the end of a runway for instance, Tower
+holds you for an arrival that is still four or five miles out: *"hold short of
+runway three five left, traffic four mile final"*. A short crossing waits only for
+one inside about three miles.
 
 If you have not moved when that time is up, or the runway is needed first, Tower
 takes the clearance back: *"cancel crossing clearance, hold position, hold short
